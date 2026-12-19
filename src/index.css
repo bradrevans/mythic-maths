@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-500: #EA580C;
+  --accent-600: #C2410C;
+  --accent-700: #9A3412;
+}
+
+.font-logo {
+  font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+}
+
+@keyframes gentleHop {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-gentleHop {
+  animation: gentleHop 0.65s ease-in-out infinite;
+}
+
+@keyframes trophySparkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(18deg);
+  }
+}
+
+.animate-trophySparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: trophySparkle 1.8s ease-in-out infinite;
+}
+
+@layer base {
+  body {
+    background-color: #FAFAFA;
+    color: #171717;
+    font-family: 'Nunito', 'Quicksand', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  html.dark body {
+    background-color: #0F0F12;
+    color: #F4F4F5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+.no-spinner::-webkit-outer-spin-button,
+.no-spinner::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.no-spinner {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

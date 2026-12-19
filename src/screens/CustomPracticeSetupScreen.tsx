@@ -1,0 +1,1057 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Button } from '../components/common/Button';
+import { resolveTemplateConfig, STARTER_TEMPLATES, StarterTemplate } from '../data/starterTemplates';
+import {
+  buildEligiblePool,
+  isCountsTowardFluency,
+  normalizeCustomConfig,
+} from '../engine/customPicker';
+import { CustomPracticeConfig, SavedCustomPreset } from '../engine/types';
+import { SavedQuestCard } from '../practice/SavedQuestCard';
+import { VisualArrayHint } from '../practice/VisualArrayHint';
+import { useSanctuary } from '../state/SanctuaryContext';
+
+const ALL_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const QUESTION_COUNTS = [5, 10, 15, 20, 25, 30];
+const DURATION_OPTIONS = [30, 60, 90, 120, 180];
+const PER_Q_SECONDS = [4, 6, 8, 10, 15];
+
+const BLANK_CUSTOM_CONFIG: CustomPracticeConfig = {
+  selectedTables: [],
+  maxSecondFactor: 10,
+  selectedSecondFactors: [],
+  multiplierScope: 'selected_as_first',
+  sessionLimitType: 'questions',
+  questionCount: 10,
+  durationSeconds: 60,
+  timerMode: 'none',
+  perQuestionSeconds: 10,
+  questionOrder: 'smart_mix',
+  showVisualHintBeforeAnswer: false,
+  showVisualHintOnWrong: true,
+  allowRetryOnWrong: true,
+  bountiesEnabled: true,
+  autoSubmitOverride: null,
+};
+
+const accentBtnStyle = (active: boolean): React.CSSProperties | undefined =>
+  active
+    ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+    : undefined;
+
+const accentBtnClass = (active: boolean) =>
+  active
+    ? 'text-white shadow-xs'
+    : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400';
+
+function parseBuilderStepFromPath(rawPathname: string): 'manage' | 'choose' | 'configure' {
+  const pathname = rawPathname.replace(/\/+$/, '') || '/';
+  if (pathname === '/quests/new' || pathname.startsWith('/quests/new/')) return 'choose';
+  if (pathname === '/quests/builder' || pathname.startsWith('/quests/builder/')) return 'configure';
+  return 'manage';
+}
+
+export const CustomPracticeSetupScreen: React.FC = () => {
+  const { state, navigate, saveCustomPreset, deleteCustomPreset } = useSanctuary();
+  const profile = state.profile;
+
+  const [builderStep, setBuilderStep] = useState<'manage' | 'choose' | 'configure'>(() =>
+    typeof window !== 'undefined' ? parseBuilderStepFromPath(window.location.pathname) : 'manage'
+  );
+  const [selectedTemplate, setSelectedTemplate] = useState<StarterTemplate | null>(null);
+
+  const [draftConfig, setDraftConfig] = useState<CustomPracticeConfig>(BLANK_CUSTOM_CONFIG);
+  const [questName, setQuestName] = useState<string>('');
+  const [editingPresetId, setEditingPresetId] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPop = (e: PopStateEvent) => {
+      const bStep = e.state?.builderStep;
+      if (bStep === 'manage' || bStep === 'choose' || bStep === 'configure') {
+        setBuilderStep(bStep);
+      } else {
+        setBuilderStep(parseBuilderStepFromPath(window.location.pathname));
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const goBuilderStep = (next: 'manage' | 'choose' | 'configure') => {
+    if (typeof window !== 'undefined') {
+      const path =
+        next === 'manage'
+          ? '/quests'
+          : next === 'choose'
+          ? '/quests/new'
+          : '/quests/builder';
+      window.history.pushState(
+        { screen: 'custom_setup', shopOpen: false, builderStep: next },
+        '',
+        path
+      );
+    }
+    setBuilderStep(next);
+  };
+
+  const hasValidFactors =
+    draftConfig.selectedTables.length > 0 &&
+    (draftConfig.selectedSecondFactors?.length ?? 0) > 0;
+
+  const normalized = useMemo(() => normalizeCustomConfig(draftConfig), [draftConfig]);
+  const poolSize = useMemo(
+    () => (hasValidFactors ? buildEligiblePool(normalized).length : 0),
+    [hasValidFactors, normalized]
+  );
+  const countsTowardFluency = useMemo(
+    () => isCountsTowardFluency(normalized),
+    [normalized]
+  );
+
+  if (!profile) return null;
+
+  const activeSecondFactors = draftConfig.selectedSecondFactors ?? [];
+
+  const toggleTable = (table: number) => {
+    setDraftConfig((prev) => {
+      const exists = prev.selectedTables.includes(table);
+      const next = exists
+        ? prev.selectedTables.filter((t) => t !== table)
+        : [...prev.selectedTables, table].sort((a, b) => a - b);
+      return { ...prev, selectedTables: next };
+    });
+  };
+
+  const toggleSecondFactor = (factor: number) => {
+    setDraftConfig((prev) => {
+      const current = prev.selectedSecondFactors ?? [];
+      const exists = current.includes(factor);
+      const next = exists
+        ? current.filter((f) => f !== factor)
+        : [...current, factor].sort((a, b) => a - b);
+      return {
+        ...prev,
+        selectedSecondFactors: next,
+        maxSecondFactor: next.length > 0 ? Math.max(...next) : 10,
+      };
+    });
+  };
+
+  const updateConfig = (patch: Partial<CustomPracticeConfig>) => {
+    setDraftConfig((prev) => {
+      const merged = { ...prev, ...patch };
+      let timerMode = merged.timerMode;
+      if (merged.sessionLimitType === 'duration_seconds') {
+        timerMode = 'global_countdown';
+      } else if (timerMode === 'global_countdown') {
+        timerMode = 'none';
+      }
+      const bountiesEnabled =
+        merged.questionOrder === 'sequential' || merged.showVisualHintBeforeAnswer
+          ? false
+          : true;
+      return { ...merged, timerMode, bountiesEnabled };
+    });
+  };
+
+  const startFreshCustom = () => {
+    setDraftConfig({ ...BLANK_CUSTOM_CONFIG, selectedTables: [], selectedSecondFactors: [] });
+    setQuestName('');
+    setEditingPresetId(undefined);
+    goBuilderStep('configure');
+  };
+
+  const customiseFromTemplate = (t: StarterTemplate) => {
+    const resolved = resolveTemplateConfig(t, state.factStats);
+    const secondFactors =
+      resolved.selectedSecondFactors ??
+      Array.from({ length: resolved.maxSecondFactor }, (_, i) => i + 1);
+    setDraftConfig({ ...resolved, selectedSecondFactors: secondFactors });
+    setQuestName(t.name);
+    setEditingPresetId(undefined);
+    goBuilderStep('configure');
+  };
+
+  const handleEditPreset = (preset: SavedCustomPreset) => {
+    const secondFactors =
+      preset.config.selectedSecondFactors ??
+      Array.from({ length: preset.config.maxSecondFactor }, (_, i) => i + 1);
+    setDraftConfig({ ...preset.config, selectedSecondFactors: secondFactors });
+    setQuestName(preset.name);
+    setEditingPresetId(preset.id);
+    goBuilderStep('configure');
+  };
+
+  const handleSaveAndReturn = async () => {
+    if (!hasValidFactors) return;
+    await saveCustomPreset(questName.trim() || 'Custom Quest', normalized, editingPresetId);
+    navigate('practice');
+  };
+
+  const pageTitle =
+    builderStep === 'manage'
+      ? 'Manage Quests'
+      : builderStep === 'choose'
+      ? 'Create New Quest'
+      : editingPresetId
+      ? 'Edit Quest'
+      : 'Custom Quest Builder';
+
+  const pageSubtitle =
+    builderStep === 'manage'
+      ? 'Edit or delete saved maths sessions, or create a new one for your child.'
+      : builderStep === 'choose'
+      ? 'Choose a ready-made template or create a custom maths session for your child.'
+      : 'Configure tables, timers, and visual scaffolding for your child.';
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 pb-20">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-neutral-100">
+            {pageTitle}
+          </h1>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">{pageSubtitle}</p>
+        </div>
+        <div className="flex gap-2">
+          {builderStep === 'choose' && (
+            <Button variant="secondary" onClick={() => setBuilderStep('manage')}>
+              ← Manage Quests
+            </Button>
+          )}
+          {builderStep === 'configure' && (
+            <Button
+              variant="secondary"
+              onClick={() => setBuilderStep(editingPresetId ? 'manage' : 'choose')}
+            >
+              ← Back
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => navigate('practice')}>
+            Back to Hub
+          </Button>
+        </div>
+      </div>
+
+      {builderStep === 'manage' ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5">
+            <div>
+              <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                Saved Quests ({profile.savedCustomPresets.length})
+              </h2>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                These appear on the Practice Hub for your child to play.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setSelectedTemplate(null);
+                goBuilderStep('choose');
+              }}
+            >
+              + Create New Quest
+            </Button>
+          </div>
+
+          {profile.savedCustomPresets.length > 0 && (
+            <div className="grid grid-cols-1 gap-3">
+              {profile.savedCustomPresets.map((p) => (
+                <SavedQuestCard
+                  key={p.id}
+                  preset={p}
+                  actions={
+                    <>
+                      <Button size="sm" variant="secondary" onClick={() => handleEditPreset(p)}>
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void deleteCustomPreset(p.id)}
+                        aria-label={`Delete ${p.name}`}
+                      >
+                        Delete
+                      </Button>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : builderStep === 'choose' ? (
+        /* Equal 50/50 split between Create Custom and Starter Template */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+          {/* Option 1: Build Custom from Scratch */}
+          <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+                Option 1: Create Custom Quest
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                Start with a blank slate and choose everything yourself for your child:
+              </p>
+              <ul className="space-y-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400 list-disc pl-5">
+                <li>Exact first &amp; second multipliers (1× through 12×)</li>
+                <li>Question count, timed sprint, or endless mode</li>
+                <li>Untimed, soft visual ring, or hard per-question timer</li>
+                <li>Sequential or smart-mix order, dot helpers, and gentle retries</li>
+              </ul>
+            </div>
+
+            <Button variant="primary" size="lg" className="w-full" onClick={startFreshCustom}>
+              Create Custom Quest →
+            </Button>
+          </section>
+
+          {/* Option 2: Starter Templates */}
+          <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+                  Option 2: Use a Starter Template
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Pick a ready-made session to save straight to the Practice Hub, or customise it first.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                {STARTER_TEMPLATES.map((t) => {
+                  const isPicked = selectedTemplate?.id === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedTemplate(t)}
+                      style={isPicked ? { borderColor: 'var(--accent-500)' } : undefined}
+                      className={`rounded-2xl border-2 p-3 text-left ${
+                        isPicked
+                          ? 'bg-neutral-100 dark:bg-neutral-800 shadow-sm'
+                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 hover:border-neutral-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-extrabold text-sm text-neutral-900 dark:text-neutral-100">
+                          {t.name}
+                        </span>
+                        <span className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-2 py-0.5 text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
+                          {t.badge}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-neutral-600 dark:text-neutral-300">
+                        {t.subtitle}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedTemplate && (
+              <div className="rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-4 space-y-3">
+                <div>
+                  <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
+                    Selected: {selectedTemplate.name}
+                  </div>
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {selectedTemplate.subtitle}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => customiseFromTemplate(selectedTemplate)}
+                    className="flex-1"
+                  >
+                    Customise First
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={async () => {
+                      const resolved = resolveTemplateConfig(selectedTemplate, state.factStats);
+                      await saveCustomPreset(selectedTemplate.name, resolved);
+                      navigate('practice');
+                    }}
+                    className="flex-1"
+                  >
+                    Save
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        /* Step 2: Configure Custom Quest */
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 space-y-5">
+            {/* 1. Tables & Range */}
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  1. Tables &amp; Range
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Pick which times tables appear (first number) and which multipliers to pair them with (second number).
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                    First Number (Times Tables)
+                  </div>
+                  <div className="flex gap-2 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => updateConfig({ selectedTables: [...ALL_TABLES] })}
+                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-neutral-400">·</span>
+                    <button
+                      type="button"
+                      onClick={() => updateConfig({ selectedTables: [] })}
+                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {ALL_TABLES.map((t) => {
+                    const active = draftConfig.selectedTables.includes(t);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => toggleTable(t)}
+                        style={accentBtnStyle(active)}
+                        className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(active)}`}
+                      >
+                        {t}×
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                    Second Number (Multipliers)
+                  </div>
+                  <div className="flex gap-2 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateConfig({
+                          selectedSecondFactors: [...ALL_TABLES],
+                          maxSecondFactor: 12,
+                        })
+                      }
+                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-neutral-400">·</span>
+                    <button
+                      type="button"
+                      onClick={() => updateConfig({ selectedSecondFactors: [] })}
+                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {ALL_TABLES.map((f) => {
+                    const active = activeSecondFactors.includes(f);
+                    return (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => toggleSecondFactor(f)}
+                        style={accentBtnStyle(active)}
+                        className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(active)}`}
+                      >
+                        ×{f}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400 mb-2">
+                  Direction Scope
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => updateConfig({ multiplierScope: 'selected_as_first' })}
+                    style={accentBtnStyle(draftConfig.multiplierScope === 'selected_as_first')}
+                    className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
+                      draftConfig.multiplierScope === 'selected_as_first'
+                    )}`}
+                  >
+                    Selected First (2×4)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateConfig({ multiplierScope: 'both_directions' })}
+                    style={accentBtnStyle(draftConfig.multiplierScope === 'both_directions')}
+                    className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
+                      draftConfig.multiplierScope === 'both_directions'
+                    )}`}
+                  >
+                    Both Ways (2×4 &amp; 4×2)
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Session Length & Timer */}
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  2. Session Length &amp; Timer
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Choose how the session ends (number of questions, timed sprint, or endless) and whether each question has a countdown.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'questions', label: 'Question Count' },
+                    { id: 'duration_seconds', label: 'Timed Sprint' },
+                    { id: 'endless', label: 'Endless' },
+                  ] as const
+                ).map((opt) => {
+                  const active = draftConfig.sessionLimitType === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateConfig({ sessionLimitType: opt.id })}
+                      style={accentBtnStyle(active)}
+                      className={`min-h-[44px] px-4 rounded-xl font-bold text-sm border-2 ${accentBtnClass(active)}`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {draftConfig.sessionLimitType === 'questions' && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {QUESTION_COUNTS.map((cnt) => {
+                      const active = draftConfig.questionCount === cnt;
+                      return (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => updateConfig({ questionCount: cnt })}
+                          style={accentBtnStyle(active)}
+                          className={`min-h-[44px] rounded-xl font-bold text-sm border-2 ${accentBtnClass(active)}`}
+                        >
+                          {cnt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    style={
+                      !QUESTION_COUNTS.includes(draftConfig.questionCount)
+                        ? { borderColor: 'var(--accent-500)' }
+                        : undefined
+                    }
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-2.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="custom-q-count"
+                        className="block text-xs font-extrabold text-neutral-800 dark:text-neutral-200"
+                      >
+                        Custom Question Count
+                      </label>
+                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Pick any amount from 1 to 100
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="Decrease question count"
+                        onClick={() =>
+                          updateConfig({ questionCount: Math.max(1, draftConfig.questionCount - 1) })
+                        }
+                        className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                      >
+                        -
+                      </button>
+                      <input
+                        id="custom-q-count"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={draftConfig.questionCount}
+                        onChange={(e) => {
+                          const val = Math.max(1, Math.min(100, Number(e.target.value) || 1));
+                          updateConfig({ questionCount: val });
+                        }}
+                        className="no-spinner w-16 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Increase question count"
+                        onClick={() =>
+                          updateConfig({ questionCount: Math.min(100, draftConfig.questionCount + 1) })
+                        }
+                        className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {draftConfig.sessionLimitType === 'duration_seconds' && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {DURATION_OPTIONS.map((sec) => {
+                      const active = draftConfig.durationSeconds === sec;
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => updateConfig({ durationSeconds: sec })}
+                          style={accentBtnStyle(active)}
+                          className={`min-h-[44px] rounded-xl font-bold text-sm border-2 ${accentBtnClass(active)}`}
+                        >
+                          {sec}s
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    style={
+                      !DURATION_OPTIONS.includes(draftConfig.durationSeconds)
+                        ? { borderColor: 'var(--accent-500)' }
+                        : undefined
+                    }
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-2.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="custom-duration-sec"
+                        className="block text-xs font-extrabold text-neutral-800 dark:text-neutral-200"
+                      >
+                        Custom Sprint Duration
+                      </label>
+                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Pick any length from 10 to 600 seconds
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="Decrease sprint duration"
+                        onClick={() =>
+                          updateConfig({
+                            durationSeconds: Math.max(10, draftConfig.durationSeconds - 5),
+                          })
+                        }
+                        className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                      >
+                        -
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <input
+                          id="custom-duration-sec"
+                          type="number"
+                          min={10}
+                          max={600}
+                          value={draftConfig.durationSeconds}
+                          onChange={(e) => {
+                            const val = Math.max(10, Math.min(600, Number(e.target.value) || 10));
+                            updateConfig({ durationSeconds: val });
+                          }}
+                          className="no-spinner w-16 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
+                        />
+                        <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                          s
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Increase sprint duration"
+                        onClick={() =>
+                          updateConfig({
+                            durationSeconds: Math.min(600, draftConfig.durationSeconds + 5),
+                          })
+                        }
+                        className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {draftConfig.sessionLimitType !== 'duration_seconds' && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                    Per-Question Timer
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { id: 'none', label: 'Untimed' },
+                        { id: 'per_question_soft', label: 'Soft Visual Ring' },
+                        { id: 'per_question_hard', label: 'Hard Countdown' },
+                      ] as const
+                    ).map((tm) => {
+                      const active = draftConfig.timerMode === tm.id;
+                      return (
+                        <button
+                          key={tm.id}
+                          type="button"
+                          onClick={() => updateConfig({ timerMode: tm.id })}
+                          style={accentBtnStyle(active)}
+                          className={`min-h-[44px] px-3.5 rounded-xl font-bold text-sm border-2 ${accentBtnClass(active)}`}
+                        >
+                          {tm.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {draftConfig.timerMode === 'none'
+                      ? 'Untimed: No clock or countdown. Your child can take all the time they need.'
+                      : draftConfig.timerMode === 'per_question_soft'
+                      ? 'Soft Visual Ring: Shows a gentle countdown bar to encourage steady recall, but never cuts off or fails a question if time runs out.'
+                      : 'Hard Countdown: Automatically moves on and shows the answer when the timer hits 0s.'}
+                  </p>
+
+                  {(draftConfig.timerMode === 'per_question_soft' ||
+                    draftConfig.timerMode === 'per_question_hard') && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="grid grid-cols-5 gap-2">
+                        {PER_Q_SECONDS.map((s) => {
+                          const active = draftConfig.perQuestionSeconds === s;
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => updateConfig({ perQuestionSeconds: s })}
+                              style={accentBtnStyle(active)}
+                              className={`min-h-[40px] rounded-xl font-bold text-xs border-2 ${accentBtnClass(active)}`}
+                            >
+                              {s}s
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div
+                        style={
+                          !PER_Q_SECONDS.includes(draftConfig.perQuestionSeconds)
+                            ? { borderColor: 'var(--accent-500)' }
+                            : undefined
+                        }
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-2.5"
+                      >
+                        <div>
+                          <label
+                            htmlFor="custom-per-q-sec"
+                            className="block text-xs font-extrabold text-neutral-800 dark:text-neutral-200"
+                          >
+                            Custom Time per Question
+                          </label>
+                          <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                            Pick any time from 2 to 60 seconds
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            aria-label="Decrease seconds per question"
+                            onClick={() =>
+                              updateConfig({
+                                perQuestionSeconds: Math.max(2, draftConfig.perQuestionSeconds - 1),
+                              })
+                            }
+                            className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                          >
+                            -
+                          </button>
+                          <div className="flex items-center gap-1">
+                            <input
+                              id="custom-per-q-sec"
+                              type="number"
+                              min={2}
+                              max={60}
+                              value={draftConfig.perQuestionSeconds}
+                              onChange={(e) => {
+                                const val = Math.max(2, Math.min(60, Number(e.target.value) || 2));
+                                updateConfig({ perQuestionSeconds: val });
+                              }}
+                              className="no-spinner w-16 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
+                            />
+                            <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                              s
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Increase seconds per question"
+                            onClick={() =>
+                              updateConfig({
+                                perQuestionSeconds: Math.min(60, draftConfig.perQuestionSeconds + 1),
+                              })
+                            }
+                            className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* 3. Order & Learning Aids */}
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  3. Order &amp; Learning Aids
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Control how questions are ordered and whether your child sees visual dot helpers or gets a gentle retry on mistakes.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'smart_mix', label: 'Smart Mix (Recommended)' },
+                    { id: 'random', label: 'Random Shuffle' },
+                    { id: 'sequential', label: 'Sequential (1×, 2×, 3×...)' },
+                  ] as const
+                ).map((ord) => {
+                  const active = draftConfig.questionOrder === ord.id;
+                  return (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => updateConfig({ questionOrder: ord.id })}
+                      style={accentBtnStyle(active)}
+                      className={`min-h-[44px] px-3.5 rounded-xl font-bold text-sm border-2 ${accentBtnClass(active)}`}
+                    >
+                      {ord.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {draftConfig.questionOrder === 'smart_mix'
+                  ? 'Smart Mix: Prioritises facts your child finds tricky or hasn’t practiced much (approx. 70%), while mixing in confident facts (approx. 30%) to keep momentum high.'
+                  : draftConfig.questionOrder === 'random'
+                  ? 'Random Shuffle: Picks evenly at random from all selected facts.'
+                  : 'Sequential: Walks through each selected table in order (1×, 2×, 3×...) to build pattern recognition.'}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <label className="flex items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draftConfig.showVisualHintBeforeAnswer}
+                    onChange={(e) =>
+                      updateConfig({ showVisualHintBeforeAnswer: e.target.checked })
+                    }
+                    style={{ accentColor: 'var(--accent-500)' }}
+                    className="h-5 w-5"
+                  />
+                  <div>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Helper Dots On</div>
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Show dot array before answering (disables 2× Coin Bounties)
+                    </div>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draftConfig.showVisualHintOnWrong}
+                    onChange={(e) =>
+                      updateConfig({ showVisualHintOnWrong: e.target.checked })
+                    }
+                    style={{ accentColor: 'var(--accent-500)' }}
+                    className="h-5 w-5"
+                  />
+                  <div>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Visual Explanation on Mistakes</div>
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">Show dot array with the answer</div>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draftConfig.allowRetryOnWrong}
+                    onChange={(e) => updateConfig({ allowRetryOnWrong: e.target.checked })}
+                    style={{ accentColor: 'var(--accent-500)' }}
+                    className="h-5 w-5"
+                  />
+                  <div>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Gentle Retry</div>
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">Re-queue missed facts once</div>
+                  </div>
+                </label>
+              </div>
+
+              {/* Live Preview of Learning Aids */}
+              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-4 space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                  Preview: What Your Child Will See
+                </div>
+                {!draftConfig.showVisualHintBeforeAnswer &&
+                !draftConfig.showVisualHintOnWrong &&
+                !draftConfig.allowRetryOnWrong &&
+                !draftConfig.bountiesEnabled ? (
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Clean focus mode: questions appear without dot helpers, mistake explanations, retries, or bonus bounties.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(draftConfig.bountiesEnabled ||
+                      draftConfig.allowRetryOnWrong ||
+                      draftConfig.showVisualHintBeforeAnswer) && (
+                      <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2.5 text-center flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                            Question Card
+                          </div>
+                          {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
+                            <div className="flex flex-wrap justify-center gap-1.5">
+                              {draftConfig.bountiesEnabled && (
+                                <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-neutral-900 shadow-xs">
+                                  2× Bounty Fact
+                                </span>
+                              )}
+                              {draftConfig.allowRetryOnWrong && (
+                                <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-3 py-1 text-xs font-bold text-sky-800 dark:text-sky-200">
+                                  Second Look
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+                            3 × 4 = ?
+                          </div>
+                          {draftConfig.showVisualHintBeforeAnswer && (
+                            <VisualArrayHint factorA={3} factorB={4} />
+                          )}
+                        </div>
+                        {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
+                          <div className="space-y-1 text-[10px] text-neutral-500 dark:text-neutral-400 pt-1">
+                            {draftConfig.bountiesEnabled && (
+                              <div>
+                                <strong>2× Bounty Fact:</strong> Tricky facts worth double coins.
+                              </div>
+                            )}
+                            {draftConfig.allowRetryOnWrong && (
+                              <div>
+                                <strong>Second Look:</strong> Shown when a missed fact returns.
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {draftConfig.showVisualHintOnWrong && (
+                      <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2 text-center">
+                        <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                          After a Mistake (Visual Explanation)
+                        </div>
+                        <div className="text-lg font-black text-orange-700 dark:text-orange-300">
+                          3 × 4 = 12
+                        </div>
+                        <VisualArrayHint factorA={3} factorB={4} showAnswer />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* Right Sidebar: Live Preview & Save */}
+          <div className="space-y-5">
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4 shadow-sm">
+              <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">Quest Summary</h2>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-neutral-500 dark:text-neutral-400 font-semibold">Eligible Facts</span>
+                  <span className="font-black text-neutral-900 dark:text-neutral-100">{poolSize} facts</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500 dark:text-neutral-400 font-semibold">Fluency Tracking</span>
+                  <span
+                    className={`font-bold ${
+                      countsTowardFluency ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'
+                    }`}
+                  >
+                    {countsTowardFluency ? 'Timed Fluency' : 'Untimed / Guided'}
+                  </span>
+                </div>
+              </div>
+
+              {!hasValidFactors && (
+                <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                  Pick at least one first number and one second number to save.
+                </p>
+              )}
+
+              <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                  Quest Name (max 24 chars)
+                </label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={questName}
+                  placeholder="My Custom Quest"
+                  onChange={(e) => setQuestName(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100 focus:border-neutral-400 focus:outline-none"
+                />
+                <Button
+                  variant="primary"
+                  disabled={!hasValidFactors}
+                  onClick={() => void handleSaveAndReturn()}
+                  className="w-full"
+                >
+                  Save
+                </Button>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,98 @@
+import { createContext, useContext } from 'react';
+import {
+  AccentColor,
+  AttemptRecord,
+  CustomPracticeConfig,
+  EquippedSlots,
+  FactStatsSummary,
+  LearnerProfile,
+  LearnerSettings,
+  PenId,
+  PracticeSession,
+  SpeciesId,
+} from '../engine/types';
+
+export type AppScreen =
+  | 'sanctuary'
+  | 'practice'
+  | 'atlas'
+  | 'parents'
+  | 'custom_setup'
+  | 'active_practice'
+  | 'session_summary';
+
+export interface SessionSummaryData {
+  session: PracticeSession;
+  questLabel: string;
+  newlyEarnedRelics: string[];
+  upgradedFactKeys: string[];
+  coinsBreakdown: {
+    modeCoins: number;
+    streakBonus: number;
+    firstFluentBonus: number;
+    relicBonus: number;
+    completionBonus: number;
+  };
+}
+
+export interface SanctuaryState {
+  isLoading: boolean;
+  profile: LearnerProfile | null;
+  attempts: AttemptRecord[];
+  sessions: PracticeSession[];
+  everFluentMap: Record<string, boolean>;
+  factStats: Record<string, FactStatsSummary>;
+  dailyBonusCoins: number;
+  activeScreen: AppScreen;
+  shopOpen: boolean;
+  activeQuestConfig: CustomPracticeConfig | null;
+  activeQuestLabel: string;
+  activePresetId?: string;
+  lastSessionSummary: SessionSummaryData | null;
+  parentUnlocked: boolean;
+}
+
+export interface SanctuaryContextValue {
+  state: SanctuaryState;
+  navigate: (screen: AppScreen) => void;
+  setParentUnlocked: (unlocked: boolean) => void;
+  setShopOpen: (open: boolean) => void;
+  dismissDailyBonus: () => void;
+  completeOnboarding: (params: {
+    speciesId: SpeciesId;
+    petName: string;
+    firstQuestName?: string;
+    firstQuestConfig?: CustomPracticeConfig | null;
+    parentPin?: string | null;
+    accentColor?: AccentColor;
+  }) => Promise<void>;
+  startQuest: (config: CustomPracticeConfig, label: string, presetId?: string) => void;
+  finishPracticeSession: (params: {
+    sessionAttempts: AttemptRecord[];
+    session: PracticeSession;
+    newlyEarnedRelics: string[];
+    newlyFluentKeys: string[];
+    upgradedFactKeys: string[];
+    coinsBreakdown: SessionSummaryData['coinsBreakdown'];
+  }) => Promise<void>;
+  saveCustomPreset: (name: string, config: CustomPracticeConfig, existingId?: string) => Promise<boolean>;
+  deleteCustomPreset: (id: string) => Promise<void>;
+  switchActivePen: (penId: PenId) => Promise<void>;
+  buyShopItem: (itemId: string) => Promise<boolean>;
+  equipShopItem: (penId: PenId, slot: keyof EquippedSlots, itemId: string | undefined) => Promise<void>;
+  unlockPen: (penId: PenId, customName: string) => Promise<boolean>;
+  updateSettings: (partial: Partial<LearnerSettings>) => Promise<void>;
+  exportDataJson: () => Promise<string>;
+  importDataJson: (json: string) => Promise<void>;
+  resetAllData: () => Promise<void>;
+}
+
+export const SanctuaryContext = createContext<SanctuaryContextValue | null>(null);
+
+export function useSanctuary(): SanctuaryContextValue {
+  const ctx = useContext(SanctuaryContext);
+  if (!ctx) {
+    throw new Error('useSanctuary must be used inside SanctuaryProvider');
+  }
+  return ctx;
+}

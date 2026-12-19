@@ -1,0 +1,691 @@
+import React, { useCallback, useEffect, useMemo, useReducer } from 'react';
+import { soundEngine } from '../audio/soundEngine';
+import { getLockedPenUnlockPrices, PENS } from '../data/pens';
+import { SHOP_ITEMS_BY_ID } from '../data/shopCatalog';
+import { systemClock } from '../engine/clock';
+import { calculateDailyReturnBonus } from '../engine/economy';
+import { computeAllFactStats } from '../engine/mastery';
+import {
+  AccentColor,
+  AttemptRecord,
+  CustomPracticeConfig,
+  EquippedSlots,
+  FactStatsSummary,
+  LearnerProfile,
+  LearnerSettings,
+  PenId,
+  PracticeSession,
+  SavedCustomPreset,
+  SpeciesId,
+} from '../engine/types';
+import { LocalStorageAdapter } from '../storage/LocalStorageAdapter';
+import { createDefaultProfile } from '../storage/migrations';
+import {
+  AppScreen,
+  SanctuaryContext,
+  SanctuaryState,
+  SessionSummaryData,
+} from './SanctuaryContext';
+
+const SCREEN_PATHS: Record<AppScreen, string> = {
+  sanctuary: '/sanctuary',
+  practice: '/practice',
+  atlas: '/atlas',
+  parents: '/parents',
+  custom_setup: '/quests',
+  active_practice: '/play',
+  session_summary: '/summary',
+};
+
+function parseRouteFromPath(rawPathname: string): { screen: AppScreen; shopOpen: boolean } {
+  const pathname = rawPathname.replace(/\/+$/, '') || '/';
+  if (pathname === '/shop') return { screen: 'sanctuary', shopOpen: true };
+  for (const [screen, path] of Object.entries(SCREEN_PATHS)) {
+    if (pathname === path || pathname.startsWith(`${path}/`)) {
+      return { screen: screen as AppScreen, shopOpen: false };
+    }
+  }
+  return { screen: 'sanctuary', shopOpen: false };
+}
+
+type Action =
+  | {
+      type: 'INIT_LOADED';
+      profile: LearnerProfile;
+      attempts: AttemptRecord[];
+      sessions: PracticeSession[];
+      everFluentMap: Record<string, boolean>;
+      factStats: Record<string, FactStatsSummary>;
+      dailyBonusCoins: number;
+    }
+  | { type: 'SET_PROFILE'; profile: LearnerProfile }
+  | { type: 'NAVIGATE'; screen: AppScreen }
+  | { type: 'SET_SHOP_OPEN'; open: boolean }
+  | { type: 'DISMISS_DAILY_BONUS' }
+  | { type: 'SET_PARENT_UNLOCKED'; unlocked: boolean }
+  | { type: 'SYNC_HISTORY'; screen: AppScreen; shopOpen: boolean }
+  | { type: 'START_QUEST'; config: CustomPracticeConfig; label: string; presetId?: string }
+  | {
+      type: 'SESSION_FINISHED';
+      profile: LearnerProfile;
+      attempts: AttemptRecord[];
+      sessions: PracticeSession[];
+      everFluentMap: Record<string, boolean>;
+      factStats: Record<string, FactStatsSummary>;
+      summary: SessionSummaryData;
+    };
+
+function getInitialState(): SanctuaryState {
+  const initial =
+    typeof window !== 'undefined'
+      ? parseRouteFromPath(window.location.pathname)
+      : { screen: 'sanctuary' as AppScreen, shopOpen: false };
+  return {
+    isLoading: true,
+    profile: null,
+    attempts: [],
+    sessions: [],
+    everFluentMap: {},
+    factStats: {},
+    dailyBonusCoins: 0,
+    activeScreen: initial.screen,
+    shopOpen: initial.shopOpen,
+    activeQuestConfig: null,
+    activeQuestLabel: 'Custom Quest',
+    lastSessionSummary: null,
+    parentUnlocked: false,
+  };
+}
+
+const CHILD_SCREENS: ReadonlySet<AppScreen> = new Set([
+  'sanctuary',
+  'practice',
+  'atlas',
+  'active_practice',
+  'session_summary',
+]);
+
+function reducer(state: SanctuaryState, action: Action): SanctuaryState {
+  switch (action.type) {
+    case 'INIT_LOADED':
+      return {
+        ...state,
+        isLoading: false,
+        profile: action.profile,
+        attempts: action.attempts,
+        sessions: action.sessions,
+        everFluentMap: action.everFluentMap,
+        factStats: action.factStats,
+        dailyBonusCoins: action.dailyBonusCoins,
+      };
+    case 'SET_PROFILE':
+      return { ...state, profile: action.profile };
+    case 'SET_PARENT_UNLOCKED':
+      return { ...state, parentUnlocked: action.unlocked };
+    case 'NAVIGATE':
+      return {
+        ...state,
+        activeScreen: action.screen,
+        shopOpen: false,
+        parentUnlocked: CHILD_SCREENS.has(action.screen) ? false : state.parentUnlocked,
+      };
+    case 'SET_SHOP_OPEN':
+      return { ...state, shopOpen: action.open };
+    case 'SYNC_HISTORY':
+      return {
+        ...state,
+        activeScreen: action.screen,
+        shopOpen: action.shopOpen,
+        parentUnlocked: CHILD_SCREENS.has(action.screen) ? false : state.parentUnlocked,
+      };
+    case 'DISMISS_DAILY_BONUS':
+      return { ...state, dailyBonusCoins: 0 };
+    case 'START_QUEST':
+      return {
+        ...state,
+        activeQuestConfig: action.config,
+        activeQuestLabel: action.label,
+        activePresetId: action.presetId,
+        activeScreen: 'active_practice',
+        shopOpen: false,
+      };
+    case 'SESSION_FINISHED':
+      return {
+        ...state,
+        profile: action.profile,
+        attempts: action.attempts,
+        sessions: action.sessions,
+        everFluentMap: action.everFluentMap,
+        factStats: action.factStats,
+        lastSessionSummary: action.summary,
+        activeScreen: 'session_summary',
+      };
+    default:
+      return state;
+  }
+}
+
+export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, dispatch] = useReducer(reducer, undefined, getInitialState);
+  const adapter = useMemo(() => new LocalStorageAdapter(systemClock), []);
+
+  const loadAllFromStorage = useCallback(async () => {
+    const [profile, attempts, sessions, everFluentMap] = await Promise.all([
+      adapter.loadProfile(),
+      adapter.getAllAttempts(),
+      adapter.getAllSessions(),
+      adapter.getEverFluentMap(),
+    ]);
+
+    const today = systemClock.todayDateString();
+    const now = systemClock.nowMs();
+    let updatedProfile = profile;
+    let dailyBonusCoins = 0;
+
+    if (profile.onboardingCompleted) {
+      const bonus = calculateDailyReturnBonus(
+        profile.lastLoginDate,
+        today,
+        profile.lastActiveTimestamp,
+        now
+      );
+      if (bonus > 0) {
+        dailyBonusCoins = bonus;
+        updatedProfile = {
+          ...profile,
+          coins: profile.coins + bonus,
+          lifetimeCoinsEarned: profile.lifetimeCoinsEarned + bonus,
+          lastLoginDate: today,
+          lastActiveTimestamp: now,
+        };
+        await adapter.saveProfile(updatedProfile);
+      } else if (profile.lastLoginDate !== today) {
+        updatedProfile = {
+          ...profile,
+          lastLoginDate: today,
+          lastActiveTimestamp: now,
+        };
+        await adapter.saveProfile(updatedProfile);
+      }
+    }
+
+    soundEngine.setEnabled(updatedProfile.settings.soundEnabled);
+
+    const factStats = computeAllFactStats(attempts, {
+      rollingWindowSize: updatedProfile.settings.rollingWindowSize,
+      fluencyThresholdMs: updatedProfile.settings.fluencyThresholdMs,
+      everFluentMap,
+    });
+
+    dispatch({
+      type: 'INIT_LOADED',
+      profile: updatedProfile,
+      attempts,
+      sessions,
+      everFluentMap,
+      factStats,
+      dailyBonusCoins,
+    });
+  }, [adapter]);
+
+  useEffect(() => {
+    loadAllFromStorage();
+  }, [loadAllFromStorage]);
+
+  // Sync browser history (Back / Forward buttons on mobile & desktop)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initial = parseRouteFromPath(window.location.pathname);
+    const isKnownSubpath =
+      initial.shopOpen ||
+      initial.screen !== 'sanctuary' ||
+      window.location.pathname === '/sanctuary';
+    const targetPath = isKnownSubpath ? window.location.pathname : '/sanctuary';
+    if (!window.history.state || window.history.state.screen !== initial.screen) {
+      window.history.replaceState(
+        {
+          ...(window.history.state ?? {}),
+          screen: initial.screen,
+          shopOpen: initial.shopOpen,
+        },
+        '',
+        targetPath
+      );
+      dispatch({ type: 'SYNC_HISTORY', screen: initial.screen, shopOpen: initial.shopOpen });
+    }
+    const onPopState = (e: PopStateEvent) => {
+      if (e.state?.screen) {
+        dispatch({
+          type: 'SYNC_HISTORY',
+          screen: e.state.screen as AppScreen,
+          shopOpen: Boolean(e.state.shopOpen),
+        });
+      } else {
+        const parsed = parseRouteFromPath(window.location.pathname);
+        dispatch({ type: 'SYNC_HISTORY', screen: parsed.screen, shopOpen: parsed.shopOpen });
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const persistProfile = useCallback(
+    async (next: LearnerProfile) => {
+      await adapter.saveProfile(next);
+      dispatch({ type: 'SET_PROFILE', profile: next });
+    },
+    [adapter]
+  );
+
+  const setParentUnlocked = useCallback((unlocked: boolean) => {
+    dispatch({ type: 'SET_PARENT_UNLOCKED', unlocked });
+  }, []);
+
+  const navigate = useCallback((screen: AppScreen) => {
+    if (typeof window !== 'undefined') {
+      const current = window.history.state;
+      if (current?.screen !== screen || current?.shopOpen) {
+        window.history.pushState({ screen, shopOpen: false }, '', SCREEN_PATHS[screen]);
+      }
+    }
+    dispatch({ type: 'NAVIGATE', screen });
+  }, []);
+
+  const setShopOpen = useCallback(
+    (open: boolean) => {
+      if (typeof window !== 'undefined') {
+        if (open) {
+          window.history.pushState(
+            { screen: state.activeScreen, shopOpen: true },
+            '',
+            '/shop'
+          );
+        } else if (window.history.state?.shopOpen) {
+          window.history.back();
+          return;
+        }
+      }
+      dispatch({ type: 'SET_SHOP_OPEN', open });
+    },
+    [state.activeScreen]
+  );
+
+  const dismissDailyBonus = useCallback(() => {
+    dispatch({ type: 'DISMISS_DAILY_BONUS' });
+  }, []);
+
+  const completeOnboarding = useCallback(
+    async (params: {
+      speciesId: SpeciesId;
+      petName: string;
+      firstQuestName?: string;
+      firstQuestConfig?: CustomPracticeConfig | null;
+      parentPin?: string | null;
+      accentColor?: AccentColor;
+    }) => {
+      const now = systemClock.nowMs();
+      const today = systemClock.todayDateString();
+      const base = createDefaultProfile(today, now, params.speciesId, params.petName);
+      const savedPresets: SavedCustomPreset[] = params.firstQuestConfig
+        ? [
+            {
+              id: `quest-${now}`,
+              name: (params.firstQuestName ?? 'First Maths').slice(0, 24),
+              createdAt: now,
+              config: params.firstQuestConfig,
+            },
+          ]
+        : [];
+      const completed: LearnerProfile = {
+        ...base,
+        settings: {
+          ...base.settings,
+          theme: state.profile?.settings.theme ?? 'dark',
+          accentColor: params.accentColor ?? state.profile?.settings.accentColor ?? 'orange',
+          parentPin: params.parentPin ?? base.settings.parentPin,
+        },
+        savedCustomPresets: savedPresets,
+        onboardingCompleted: true,
+        lastActiveTimestamp: now,
+      };
+      await persistProfile(completed);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ screen: 'sanctuary', shopOpen: false }, '', '/sanctuary');
+      }
+      dispatch({ type: 'NAVIGATE', screen: 'sanctuary' });
+    },
+    [persistProfile, state.profile?.settings.accentColor, state.profile?.settings.theme]
+  );
+
+  const startQuest = useCallback(
+    (config: CustomPracticeConfig, label: string, presetId?: string) => {
+      if (typeof window !== 'undefined') {
+        window.history.pushState(
+          { screen: 'active_practice', shopOpen: false },
+          '',
+          '/play'
+        );
+      }
+      dispatch({ type: 'START_QUEST', config, label, presetId });
+    },
+    []
+  );
+
+  const finishPracticeSession = useCallback(
+    async (params: {
+      sessionAttempts: AttemptRecord[];
+      session: PracticeSession;
+      newlyEarnedRelics: string[];
+      newlyFluentKeys: string[];
+      upgradedFactKeys: string[];
+      coinsBreakdown: SessionSummaryData['coinsBreakdown'];
+    }) => {
+      if (!state.profile) return;
+
+      for (const att of params.sessionAttempts) {
+        await adapter.recordAttempt(att);
+      }
+      await adapter.recordSession(params.session);
+
+      const nextEverFluent = { ...state.everFluentMap };
+      for (const key of params.newlyFluentKeys) {
+        if (!nextEverFluent[key]) {
+          nextEverFluent[key] = true;
+          const [a, b] = key.split('x').map(Number);
+          await adapter.markFactEverFluent(a, b);
+        }
+      }
+
+      const allAttempts = [...state.attempts, ...params.sessionAttempts];
+      const allSessions = [...state.sessions, params.session];
+      const totalEarned = params.session.coinsEarned + params.session.completionBonus;
+      const activePet = state.profile.pets[state.profile.activePetId];
+      const updatedQuestionsWithPet =
+        activePet.totalQuestionsWithPet + params.session.totalQuestions;
+      const newBondLevel = Math.max(1, 1 + Math.floor(updatedQuestionsWithPet / 20));
+
+      const nextProfile: LearnerProfile = {
+        ...state.profile,
+        coins: state.profile.coins + totalEarned,
+        lifetimeCoinsEarned: state.profile.lifetimeCoinsEarned + totalEarned,
+        earnedRelics: Array.from(
+          new Set([...state.profile.earnedRelics, ...params.newlyEarnedRelics])
+        ),
+        pets: {
+          ...state.profile.pets,
+          [state.profile.activePetId]: {
+            ...activePet,
+            totalQuestionsWithPet: updatedQuestionsWithPet,
+            bondLevel: newBondLevel,
+          },
+        },
+        lastActiveTimestamp: systemClock.nowMs(),
+      };
+
+      await adapter.saveProfile(nextProfile);
+
+      const factStats = computeAllFactStats(allAttempts, {
+        rollingWindowSize: nextProfile.settings.rollingWindowSize,
+        fluencyThresholdMs: nextProfile.settings.fluencyThresholdMs,
+        everFluentMap: nextEverFluent,
+      });
+
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(
+          { screen: 'session_summary', shopOpen: false },
+          '',
+          '/summary'
+        );
+      }
+
+      dispatch({
+        type: 'SESSION_FINISHED',
+        profile: nextProfile,
+        attempts: allAttempts,
+        sessions: allSessions,
+        everFluentMap: nextEverFluent,
+        factStats,
+        summary: {
+          session: params.session,
+          questLabel: state.activeQuestLabel,
+          newlyEarnedRelics: params.newlyEarnedRelics,
+          upgradedFactKeys: params.upgradedFactKeys,
+          coinsBreakdown: params.coinsBreakdown,
+        },
+      });
+    },
+    [adapter, state.activeQuestLabel, state.attempts, state.everFluentMap, state.profile, state.sessions]
+  );
+
+  const saveCustomPreset = useCallback(
+    async (name: string, config: CustomPracticeConfig, existingId?: string): Promise<boolean> => {
+      if (!state.profile) return false;
+      const cleanName = name.trim().slice(0, 24) || 'My Quest';
+      const existing = state.profile.savedCustomPresets;
+
+      let nextPresets: SavedCustomPreset[];
+      if (existingId) {
+        nextPresets = existing.map((p) =>
+          p.id === existingId ? { ...p, name: cleanName, config } : p
+        );
+      } else {
+        nextPresets = [
+          ...existing,
+          {
+            id: `quest-${systemClock.nowMs()}`,
+            name: cleanName,
+            createdAt: systemClock.nowMs(),
+            config,
+          },
+        ];
+      }
+
+      await persistProfile({ ...state.profile, savedCustomPresets: nextPresets });
+      return true;
+    },
+    [persistProfile, state.profile]
+  );
+
+  const deleteCustomPreset = useCallback(
+    async (id: string) => {
+      if (!state.profile) return;
+      const nextPresets = state.profile.savedCustomPresets.filter((p) => p.id !== id);
+      await persistProfile({ ...state.profile, savedCustomPresets: nextPresets });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const switchActivePen = useCallback(
+    async (penId: PenId) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const speciesId = PENS[penId].speciesId;
+      await persistProfile({
+        ...state.profile,
+        activePenId: penId,
+        activePetId: speciesId,
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const buyShopItem = useCallback(
+    async (itemId: string): Promise<boolean> => {
+      if (!state.profile) return false;
+      const item = SHOP_ITEMS_BY_ID[itemId];
+      if (!item || item.slot === 'pen_unlock') return false;
+      if (state.profile.unlockedItems.includes(itemId)) return true;
+      if (state.profile.coins < item.price) return false;
+
+      // Auto-equip into active pen if compatible
+      const activePen = state.profile.pens[state.profile.activePenId];
+      const canEquipInActive =
+        item.scope === 'universal' || item.penId === state.profile.activePenId;
+      const nextEquipped = canEquipInActive
+        ? { ...activePen.equippedSlots, [item.slot]: itemId }
+        : activePen.equippedSlots;
+
+      const equippedCount = Object.values(nextEquipped).filter(Boolean).length;
+      const nextProfile: LearnerProfile = {
+        ...state.profile,
+        coins: state.profile.coins - item.price,
+        unlockedItems: [...state.profile.unlockedItems, itemId],
+        pens: {
+          ...state.profile.pens,
+          [state.profile.activePenId]: {
+            ...activePen,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + equippedCount,
+          },
+        },
+      };
+      await persistProfile(nextProfile);
+      soundEngine.playPurchase();
+      return true;
+    },
+    [persistProfile, state.profile]
+  );
+
+  const equipShopItem = useCallback(
+    async (penId: PenId, slot: keyof EquippedSlots, itemId: string | undefined) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const nextEquipped: EquippedSlots = { ...pen.equippedSlots };
+      if (itemId) {
+        nextEquipped[slot] = itemId;
+      } else {
+        delete nextEquipped[slot];
+      }
+      const equippedCount = Object.values(nextEquipped).filter(Boolean).length;
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + equippedCount,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const unlockPen = useCallback(
+    async (penId: PenId, customName: string): Promise<boolean> => {
+      if (!state.profile) return false;
+      if (state.profile.pens[penId]?.unlocked) return true;
+      const prices = getLockedPenUnlockPrices(state.profile.pens);
+      const price = prices[penId];
+      if (state.profile.coins < price) return false;
+
+      const speciesId = PENS[penId].speciesId;
+      const now = systemClock.nowMs();
+      const nextProfile: LearnerProfile = {
+        ...state.profile,
+        coins: state.profile.coins - price,
+        activePenId: penId,
+        activePetId: speciesId,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...state.profile.pens[penId],
+            unlocked: true,
+          },
+        },
+        pets: {
+          ...state.profile.pets,
+          [speciesId]: {
+            ...state.profile.pets[speciesId],
+            customName: customName.trim().slice(0, 16) || state.profile.pets[speciesId].customName,
+            adoptedAtTimestamp: now,
+          },
+        },
+      };
+      await persistProfile(nextProfile);
+      soundEngine.playCelebration();
+      return true;
+    },
+    [persistProfile, state.profile]
+  );
+
+  const updateSettings = useCallback(
+    async (partial: Partial<LearnerSettings>) => {
+      if (!state.profile) return;
+      const nextSettings: LearnerSettings = {
+        ...state.profile.settings,
+        ...partial,
+      };
+      soundEngine.setEnabled(nextSettings.soundEnabled);
+      await persistProfile({ ...state.profile, settings: nextSettings });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const exportDataJson = useCallback(() => adapter.exportJson(), [adapter]);
+
+  const importDataJson = useCallback(
+    async (json: string) => {
+      await adapter.importJson(json);
+      await loadAllFromStorage();
+    },
+    [adapter, loadAllFromStorage]
+  );
+
+  const resetAllData = useCallback(async () => {
+    await adapter.resetAllData();
+    await loadAllFromStorage();
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({ screen: 'sanctuary', shopOpen: false }, '', '/sanctuary');
+    }
+    dispatch({ type: 'NAVIGATE', screen: 'sanctuary' });
+  }, [adapter, loadAllFromStorage]);
+
+  const value = useMemo(
+    () => ({
+      state,
+      navigate,
+      setParentUnlocked,
+      setShopOpen,
+      dismissDailyBonus,
+      completeOnboarding,
+      startQuest,
+      finishPracticeSession,
+      saveCustomPreset,
+      deleteCustomPreset,
+      switchActivePen,
+      buyShopItem,
+      equipShopItem,
+      unlockPen,
+      updateSettings,
+      exportDataJson,
+      importDataJson,
+      resetAllData,
+    }),
+    [
+      state,
+      navigate,
+      setParentUnlocked,
+      setShopOpen,
+      dismissDailyBonus,
+      completeOnboarding,
+      startQuest,
+      finishPracticeSession,
+      saveCustomPreset,
+      deleteCustomPreset,
+      switchActivePen,
+      buyShopItem,
+      equipShopItem,
+      unlockPen,
+      updateSettings,
+      exportDataJson,
+      importDataJson,
+      resetAllData,
+    ]
+  );
+
+  return <SanctuaryContext.Provider value={value}>{children}</SanctuaryContext.Provider>;
+};

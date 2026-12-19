@@ -1,0 +1,189 @@
+import {
+  DEFAULT_FLUENCY_THRESHOLD_MS,
+  DEFAULT_ROLLING_WINDOW_SIZE,
+  LearnerProfile,
+  PenId,
+  SpeciesId,
+} from '../engine/types';
+
+export const CURRENT_SCHEMA_VERSION = 1;
+
+export function getSystemDefaultTheme(): 'light' | 'dark' {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+export function createDefaultProfile(
+  todayDate: string,
+  nowMs: number,
+  starterSpecies: SpeciesId = 'dragon',
+  starterPetName = 'Spark'
+): LearnerProfile {
+  const starterPen: PenId =
+    starterSpecies === 'dragon'
+      ? 'ember_nest'
+      : starterSpecies === 'gryphon'
+      ? 'windspire_roost'
+      : 'starlight_glade';
+
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    profileId: `learner-${nowMs}`,
+    coins: 0,
+    lifetimeCoinsEarned: 0,
+    activePetId: starterSpecies,
+    activePenId: starterPen,
+    pets: {
+      dragon: {
+        speciesId: 'dragon',
+        displayName: 'Ember Dragon',
+        customName: starterSpecies === 'dragon' ? starterPetName : 'Spark',
+        bondLevel: 1,
+        totalQuestionsWithPet: 0,
+        adoptedAtTimestamp: starterSpecies === 'dragon' ? nowMs : 0,
+      },
+      gryphon: {
+        speciesId: 'gryphon',
+        displayName: 'Breeze Gryphon',
+        customName: starterSpecies === 'gryphon' ? starterPetName : 'Gust',
+        bondLevel: 1,
+        totalQuestionsWithPet: 0,
+        adoptedAtTimestamp: starterSpecies === 'gryphon' ? nowMs : 0,
+      },
+      unicorn: {
+        speciesId: 'unicorn',
+        displayName: 'Starlight Unicorn',
+        customName: starterSpecies === 'unicorn' ? starterPetName : 'Luma',
+        bondLevel: 1,
+        totalQuestionsWithPet: 0,
+        adoptedAtTimestamp: starterSpecies === 'unicorn' ? nowMs : 0,
+      },
+    },
+    pens: {
+      ember_nest: {
+        penId: 'ember_nest',
+        unlocked: starterPen === 'ember_nest',
+        equippedSlots: {},
+        cozyLevel: 1,
+      },
+      windspire_roost: {
+        penId: 'windspire_roost',
+        unlocked: starterPen === 'windspire_roost',
+        equippedSlots: {},
+        cozyLevel: 1,
+      },
+      starlight_glade: {
+        penId: 'starlight_glade',
+        unlocked: starterPen === 'starlight_glade',
+        equippedSlots: {},
+        cozyLevel: 1,
+      },
+    },
+    unlockedItems: [],
+    earnedRelics: [],
+    savedCustomPresets: [],
+    settings: {
+      soundEnabled: true,
+      reducedMotion: false,
+      autoSubmitOnMatch: false,
+      fluencyThresholdMs: DEFAULT_FLUENCY_THRESHOLD_MS,
+      rollingWindowSize: DEFAULT_ROLLING_WINDOW_SIZE,
+      lockCustomSetupBehindGate: true,
+      showTemplatesOnPracticeHub: false,
+      parentPin: null,
+      theme: 'dark',
+      accentColor: 'orange',
+    },
+    lastLoginDate: todayDate,
+    lastActiveTimestamp: nowMs,
+    onboardingCompleted: false,
+  };
+}
+
+/**
+ * Safely migrates a parsed profile object from older or partial schemas to schemaVersion 1.
+ */
+export function migrateProfile(
+  raw: unknown,
+  todayDate: string,
+  nowMs: number
+): LearnerProfile {
+  const base = createDefaultProfile(todayDate, nowMs);
+  if (!raw || typeof raw !== 'object') {
+    return base;
+  }
+
+  const candidate = raw as Partial<LearnerProfile>;
+
+  const merged: LearnerProfile = {
+    ...base,
+    ...candidate,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    coins: typeof candidate.coins === 'number' && candidate.coins >= 0 ? candidate.coins : 0,
+    lifetimeCoinsEarned:
+      typeof candidate.lifetimeCoinsEarned === 'number' && candidate.lifetimeCoinsEarned >= 0
+        ? candidate.lifetimeCoinsEarned
+        : 0,
+    pets: {
+      dragon: { ...base.pets.dragon, ...(candidate.pets?.dragon ?? {}) },
+      gryphon: { ...base.pets.gryphon, ...(candidate.pets?.gryphon ?? {}) },
+      unicorn: { ...base.pets.unicorn, ...(candidate.pets?.unicorn ?? {}) },
+    },
+    pens: {
+      ember_nest: {
+        ...base.pens.ember_nest,
+        ...(candidate.pens?.ember_nest ?? {}),
+        equippedSlots: { ...(candidate.pens?.ember_nest?.equippedSlots ?? {}) },
+      },
+      windspire_roost: {
+        ...base.pens.windspire_roost,
+        ...(candidate.pens?.windspire_roost ?? {}),
+        equippedSlots: { ...(candidate.pens?.windspire_roost?.equippedSlots ?? {}) },
+      },
+      starlight_glade: {
+        ...base.pens.starlight_glade,
+        ...(candidate.pens?.starlight_glade ?? {}),
+        equippedSlots: { ...(candidate.pens?.starlight_glade?.equippedSlots ?? {}) },
+      },
+    },
+    unlockedItems: Array.isArray(candidate.unlockedItems)
+      ? Array.from(new Set(candidate.unlockedItems))
+      : [],
+    earnedRelics: Array.isArray(candidate.earnedRelics)
+      ? Array.from(new Set(candidate.earnedRelics))
+      : [],
+    savedCustomPresets: Array.isArray(candidate.savedCustomPresets)
+      ? candidate.savedCustomPresets
+      : [],
+    settings: {
+      ...base.settings,
+      ...(candidate.settings ?? {}),
+      lockCustomSetupBehindGate:
+        candidate.settings?.lockCustomSetupBehindGate !== undefined
+          ? Boolean(candidate.settings.lockCustomSetupBehindGate)
+          : true,
+      showTemplatesOnPracticeHub:
+        candidate.settings?.showTemplatesOnPracticeHub !== undefined
+          ? Boolean(candidate.settings.showTemplatesOnPracticeHub)
+          : false,
+      theme:
+        candidate.settings?.theme === 'dark' || candidate.settings?.theme === 'light'
+          ? candidate.settings.theme
+          : 'dark',
+      accentColor: candidate.settings?.accentColor ?? 'orange',
+    },
+    lastLoginDate:
+      typeof candidate.lastLoginDate === 'string' && candidate.lastLoginDate.length > 0
+        ? candidate.lastLoginDate
+        : todayDate,
+    onboardingCompleted: Boolean(candidate.onboardingCompleted),
+  };
+
+  return merged;
+}
