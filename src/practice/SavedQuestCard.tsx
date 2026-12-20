@@ -208,7 +208,7 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
       {/* Right: Square 12x12 Array (× / ÷) or Number Range Card (+ / −) */}
       {isGridOp ? (
         <div
-          className="inline-block max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-3.5 shrink-0 self-start md:self-center space-y-2.5"
+          className="w-full md:w-auto max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-3.5 shrink-0 self-start md:self-center space-y-2.5"
           aria-label={`${enabledKeys.size} enabled ${opMeta.label.toLowerCase()} facts`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -223,21 +223,21 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
             </span>
           </div>
           <div
-            className="grid gap-[3px] w-max"
-            style={{ gridTemplateColumns: '28px repeat(12, 16px)' }}
+            className="grid gap-[3px] w-full md:w-[253px]"
+            style={{ gridTemplateColumns: '25px repeat(12, minmax(0, 1fr))' }}
           >
             <div className="h-4" />
             {GRID_NUMS.map((c) => (
               <div
                 key={`col-${c}`}
-                className="h-4 w-4 flex items-center justify-center text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400"
+                className="h-4 w-full flex items-center justify-center text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400"
               >
                 {operation === 'division' ? `=${c}` : `×${c}`}
               </div>
             ))}
             {GRID_NUMS.map((r) => (
               <React.Fragment key={`row-${r}`}>
-                <div className="h-4 pr-1 flex items-center justify-end text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400">
+                <div className="pr-1 flex items-center justify-end text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400">
                   {operation === 'division' ? `÷${r}` : `${r}×`}
                 </div>
                 {GRID_NUMS.map((c) => {
@@ -252,7 +252,7 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
                           : `${r} × ${c}`
                       }
                       style={active ? { backgroundColor: 'var(--accent-500)' } : undefined}
-                      className={`h-4 w-4 rounded-[3px] ${
+                      className={`aspect-square w-full rounded-[3px] ${
                         active ? '' : 'bg-neutral-200/80 dark:bg-neutral-700/80'
                       }`}
                     />
@@ -264,7 +264,7 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
         </div>
       ) : (
         <div
-          className="w-full md:w-[272px] rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-4 shrink-0 self-start md:self-center flex flex-col justify-between gap-3"
+          className="w-full md:w-[283px] rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-4 shrink-0 self-start md:self-center flex flex-col justify-between gap-3"
           aria-label={`${opMeta.label} ${rangeBand.label}`}
         >
           <div className="flex items-center justify-between gap-2">
