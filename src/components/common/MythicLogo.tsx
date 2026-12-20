@@ -60,7 +60,7 @@ export const MythicLogo: React.FC<MythicLogoProps> = ({ size = 56, className = '
       ))}
 
       {/* Stylized M #1 */}
-      <g transform="translate(2, 22) scale(0.88)">
+      <g transform="translate(-11, 14) scale(0.92)">
         <path
           d="M 88 150 C 102 142 122 144 130 158 L 157 220 L 198 154 L 201 154 L 210 226 C 213 248 226 265 245 267 L 245 270 C 215 274 195 256 191 224 L 187 187 L 157 248 L 154 248 L 122 184 L 119 235 C 119 242 122 245 127 246 L 127 248 L 100 248 L 100 246 C 106 245 109 242 110 234 L 116 164 C 111 154 100 150 88 152 Z"
           fill={MYTHIC_GOLD}
@@ -68,7 +68,7 @@ export const MythicLogo: React.FC<MythicLogoProps> = ({ size = 56, className = '
       </g>
 
       {/* Stylized M #2 */}
-      <g transform="translate(106, 26) scale(0.88)">
+      <g transform="translate(98, 18) scale(0.92)">
         <path
           d="M 88 150 C 102 142 122 144 130 158 L 157 220 L 198 154 L 201 154 L 210 226 C 213 248 226 265 245 267 L 245 270 C 215 274 195 256 191 224 L 187 187 L 157 248 L 154 248 L 122 184 L 119 235 C 119 242 122 245 127 246 L 127 248 L 100 248 L 100 246 C 106 245 109 242 110 234 L 116 164 C 111 154 100 150 88 152 Z"
           fill={MYTHIC_GOLD}
