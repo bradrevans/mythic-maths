@@ -1,4 +1,9 @@
 import React, { useMemo } from 'react';
+import {
+  getTemplateOperation,
+  STARTER_TEMPLATES,
+  YEAR_GROUP_OPTIONS,
+} from '../data/starterTemplates';
 import { RANGE_BAND_META } from '../engine/analytics';
 import { buildEligiblePool, estimatePoolSize } from '../engine/customPicker';
 import { getRangeBandForValue, makeOperationFactKey } from '../engine/mastery';
@@ -101,14 +106,38 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
       ? 'Random'
       : 'Sequential';
 
+  const matchedTemplate = useMemo(() => {
+    const cleanName = preset.name.trim().toLowerCase();
+    return STARTER_TEMPLATES.find(
+      (t) =>
+        t.name.trim().toLowerCase() === cleanName &&
+        getTemplateOperation(t) === operation
+    );
+  }, [operation, preset.name]);
+  const stageMeta = matchedTemplate
+    ? YEAR_GROUP_OPTIONS.find((y) => y.id === matchedTemplate.stage)
+    : undefined;
+
   const content = (
     <>
       {/* Left: Quest details + Play CTA or custom actions */}
       <div className="flex flex-col justify-between gap-3.5 min-w-0 flex-1">
         <div className="space-y-1">
-          <span className="block text-xl font-black text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
-            {preset.name}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xl font-black text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
+              {preset.name}
+            </span>
+            {matchedTemplate && (
+              <span
+                title={
+                  stageMeta ? `${stageMeta.label} (${stageMeta.ages})` : matchedTemplate.badge
+                }
+                className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200 shrink-0"
+              >
+                {matchedTemplate.badge}
+              </span>
+            )}
+          </div>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-300">
             {opMeta.label} ({opMeta.symbol}) ·{' '}
             {isGridOp
@@ -179,25 +208,36 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
       {/* Right: Square 12x12 Array (× / ÷) or Number Range Card (+ / −) */}
       {isGridOp ? (
         <div
-          className="inline-block max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-2.5 shrink-0 self-start md:self-center"
+          className="inline-block max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-3.5 shrink-0 self-start md:self-center space-y-2.5"
           aria-label={`${enabledKeys.size} enabled ${opMeta.label.toLowerCase()} facts`}
         >
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 px-2.5 py-1 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
+              {enabledKeys.size} {enabledKeys.size === 1 ? 'fact' : 'facts'}
+            </span>
+            <span
+              style={{ backgroundColor: 'var(--accent-500)' }}
+              className="h-9 w-9 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-xs shrink-0"
+            >
+              {opMeta.symbol}
+            </span>
+          </div>
           <div
-            className="grid gap-[2px] w-max"
-            style={{ gridTemplateColumns: '24px repeat(12, 14px)' }}
+            className="grid gap-[3px] w-max"
+            style={{ gridTemplateColumns: '28px repeat(12, 16px)' }}
           >
-            <div className="h-3.5" />
+            <div className="h-4" />
             {GRID_NUMS.map((c) => (
               <div
                 key={`col-${c}`}
-                className="h-3.5 w-3.5 flex items-center justify-center text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400"
+                className="h-4 w-4 flex items-center justify-center text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400"
               >
                 {operation === 'division' ? `=${c}` : `×${c}`}
               </div>
             ))}
             {GRID_NUMS.map((r) => (
               <React.Fragment key={`row-${r}`}>
-                <div className="h-3.5 pr-1 flex items-center justify-end text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400">
+                <div className="h-4 pr-1 flex items-center justify-end text-[9px] font-extrabold text-neutral-500 dark:text-neutral-400">
                   {operation === 'division' ? `÷${r}` : `${r}×`}
                 </div>
                 {GRID_NUMS.map((c) => {
@@ -212,7 +252,7 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
                           : `${r} × ${c}`
                       }
                       style={active ? { backgroundColor: 'var(--accent-500)' } : undefined}
-                      className={`h-3.5 w-3.5 rounded-[3px] ${
+                      className={`h-4 w-4 rounded-[3px] ${
                         active ? '' : 'bg-neutral-200/80 dark:bg-neutral-700/80'
                       }`}
                     />
@@ -224,18 +264,18 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
         </div>
       ) : (
         <div
-          className="w-full md:w-[228px] rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-4 shrink-0 self-start md:self-center flex flex-col justify-between gap-3"
+          className="w-full md:w-[272px] rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-4 shrink-0 self-start md:self-center flex flex-col justify-between gap-3"
           aria-label={`${opMeta.label} ${rangeBand.label}`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span
-              style={{ backgroundColor: 'var(--accent-500)' }}
-              className="h-9 w-9 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-xs"
-            >
-              {opMeta.symbol}
-            </span>
             <span className="rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 px-2.5 py-1 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
               {rangeBand.label}
+            </span>
+            <span
+              style={{ backgroundColor: 'var(--accent-500)' }}
+              className="h-9 w-9 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-xs shrink-0"
+            >
+              {opMeta.symbol}
             </span>
           </div>
           <div className="space-y-1">

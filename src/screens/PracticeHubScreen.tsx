@@ -1,13 +1,32 @@
 import React, { useMemo, useState } from 'react';
 import { AdultGateModal } from '../components/common/AdultGateModal';
 import { Button } from '../components/common/Button';
-import { resolveTemplateConfig, STARTER_TEMPLATES } from '../data/starterTemplates';
+import {
+  getTemplateOperation,
+  getTemplateOperationBadge,
+  resolveTemplateConfig,
+  STARTER_TEMPLATES,
+} from '../data/starterTemplates';
+import { MathOperation } from '../engine/types';
 import { QuestCardStats, SavedQuestCard } from '../practice/SavedQuestCard';
 import { useSanctuary } from '../state/SanctuaryContext';
+
+const OPERATION_FILTER_TABS: Array<{
+  id: 'all' | MathOperation;
+  label: string;
+  shortLabel: string;
+}> = [
+  { id: 'all', label: 'All', shortLabel: 'All' },
+  { id: 'addition', label: '+ Addition', shortLabel: '+ Add' },
+  { id: 'subtraction', label: '− Subtraction', shortLabel: '− Sub' },
+  { id: 'multiplication', label: '× Multiplication', shortLabel: '× Mult' },
+  { id: 'division', label: '÷ Division', shortLabel: '÷ Div' },
+];
 
 export const PracticeHubScreen: React.FC = () => {
   const { state, navigate, setParentUnlocked, startQuest } = useSanctuary();
   const [gateOpen, setGateOpen] = useState(false);
+  const [operationFilter, setOperationFilter] = useState<'all' | MathOperation>('all');
 
   const profile = state.profile;
 
@@ -72,6 +91,18 @@ export const PracticeHubScreen: React.FC = () => {
   const isLocked = profile.settings.lockCustomSetupBehindGate;
   const showTemplates = profile.settings.showTemplatesOnPracticeHub;
 
+  const filteredPresets =
+    operationFilter === 'all'
+      ? profile.savedCustomPresets
+      : profile.savedCustomPresets.filter(
+          (p) => (p.config.operation ?? 'multiplication') === operationFilter
+        );
+
+  const filteredTemplates =
+    operationFilter === 'all'
+      ? STARTER_TEMPLATES
+      : STARTER_TEMPLATES.filter((t) => getTemplateOperation(t) === operationFilter);
+
   const handleEditQuests = () => {
     if (isLocked) {
       setGateOpen(true);
@@ -94,10 +125,46 @@ export const PracticeHubScreen: React.FC = () => {
         </Button>
       </div>
 
+      {/* Operation Filter */}
+      {(profile.savedCustomPresets.length > 0 || showTemplates) && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+          <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400 sm:w-20 shrink-0">
+            Operation
+          </span>
+          <div className="grid grid-cols-5 gap-1 flex-1 rounded-xl border border-neutral-200/80 dark:border-neutral-700/80 bg-neutral-200/75 dark:bg-neutral-900 p-1">
+            {OPERATION_FILTER_TABS.map((op) => {
+              const active = operationFilter === op.id;
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  onClick={() => setOperationFilter(op.id)}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--accent-500)', color: '#ffffff' }
+                      : undefined
+                  }
+                  className={`rounded-lg px-1.5 py-1.5 text-[11px] font-black transition-colors truncate ${
+                    active
+                      ? 'shadow-sm'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'
+                  }`}
+                  title={op.label}
+                >
+                  <span className="hidden md:inline">{op.label}</span>
+                  <span className="md:hidden">{op.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Saved Quests */}
       <section className="space-y-3">
         <h2 className="text-sm font-extrabold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
-          Saved Quests ({profile.savedCustomPresets.length})
+          Saved Quests ({filteredPresets.length}
+          {operationFilter !== 'all' ? ` of ${profile.savedCustomPresets.length}` : ''})
         </h2>
 
         {profile.savedCustomPresets.length === 0 ? (
@@ -110,9 +177,18 @@ export const PracticeHubScreen: React.FC = () => {
               Parent: Set Up First Session
             </Button>
           </div>
+        ) : filteredPresets.length === 0 ? (
+          <div className="rounded-3xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-6 text-center space-y-3">
+            <p className="text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+              No saved quests for this operation yet.
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => setOperationFilter('all')}>
+              Show All Quests
+            </Button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
-            {profile.savedCustomPresets.map((preset) => (
+            {filteredPresets.map((preset) => (
               <SavedQuestCard
                 key={preset.id}
                 preset={preset}
@@ -131,25 +207,36 @@ export const PracticeHubScreen: React.FC = () => {
             Starter Templates
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {STARTER_TEMPLATES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  const resolved = resolveTemplateConfig(t, state.factStats);
-                  startQuest(resolved, t.name);
-                }}
-                className="rounded-2xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-4 text-left hover:border-amber-400"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-black text-neutral-900 dark:text-neutral-100">{t.name}</span>
-                  <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">
-                    {t.badge}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{t.subtitle}</p>
-              </button>
-            ))}
+            {filteredTemplates.map((t) => {
+              const opBadge = getTemplateOperationBadge(t);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    const resolved = resolveTemplateConfig(t, state.factStats);
+                    startQuest(resolved, t.name);
+                  }}
+                  className="rounded-2xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-4 text-left hover:border-amber-400"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-neutral-900 dark:text-neutral-100">{t.name}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        title={opBadge.fullLabel}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${opBadge.className}`}
+                      >
+                        {opBadge.label}
+                      </span>
+                      <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+                        {t.badge}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{t.subtitle}</p>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
