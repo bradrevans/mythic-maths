@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '../components/common/Button';
 import { MYTHIC_GOLD, MythicLogo } from '../components/common/MythicLogo';
+import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import {
   ACCENT_COLOR_OPTIONS,
@@ -12,6 +13,7 @@ import {
   CurriculumStage,
   getTemplateOperation,
   resolveTemplateConfig,
+  sortTemplatesByCurriculum,
   STARTER_TEMPLATES,
   YEAR_GROUP_OPTIONS,
 } from '../data/starterTemplates';
@@ -147,14 +149,16 @@ export const OnboardingScreen: React.FC = () => {
       ? null
       : YEAR_GROUP_OPTIONS.find((y) => y.id === selectedStage) ?? null;
 
-  const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
-    if (t.isDynamicWeakSpots) return false;
-    if (selectedOperation !== 'all' && getTemplateOperation(t) !== selectedOperation) {
-      return false;
-    }
-    if (selectedStage !== 'all' && t.stage !== selectedStage) return false;
-    return true;
-  });
+  const displayedTemplates = sortTemplatesByCurriculum(
+    STARTER_TEMPLATES.filter((t) => {
+      if (t.isDynamicWeakSpots) return false;
+      if (selectedOperation !== 'all' && getTemplateOperation(t) !== selectedOperation) {
+        return false;
+      }
+      if (selectedStage !== 'all' && t.stage !== selectedStage) return false;
+      return true;
+    })
+  );
 
   return (
     <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
@@ -433,82 +437,13 @@ export const OnboardingScreen: React.FC = () => {
               </div>
             ) : (
               <div className="h-[510px] flex flex-col justify-between gap-3 pt-1">
-                <div className="space-y-2 min-h-0 flex-1 flex flex-col">
-                  {/* Operation Filter */}
-                  <div className="flex flex-wrap gap-1.5 shrink-0">
-                    {(
-                      [
-                        { id: 'all', label: 'All Operations' },
-                        { id: 'multiplication', label: 'Multiplication (×)' },
-                        { id: 'division', label: 'Division (÷)' },
-                        { id: 'addition', label: 'Addition (+)' },
-                        { id: 'subtraction', label: 'Subtraction (−)' },
-                      ] as const
-                    ).map((op) => {
-                      const active = selectedOperation === op.id;
-                      return (
-                        <button
-                          key={op.id}
-                          type="button"
-                          onClick={() => setSelectedOperation(op.id)}
-                          style={
-                            active
-                              ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                              : undefined
-                          }
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                            active
-                              ? 'text-white'
-                              : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                          }`}
-                        >
-                          {op.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Year Filter */}
-                  <div className="flex flex-wrap gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedStage('all')}
-                      style={
-                        selectedStage === 'all'
-                          ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                          : undefined
-                      }
-                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                        selectedStage === 'all'
-                          ? 'text-white'
-                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                      }`}
-                    >
-                      All Years
-                    </button>
-                    {YEAR_GROUP_OPTIONS.map((yg) => {
-                      const active = selectedStage === yg.id;
-                      return (
-                        <button
-                          key={yg.id}
-                          type="button"
-                          onClick={() => setSelectedStage(yg.id)}
-                          style={
-                            active
-                              ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                              : undefined
-                          }
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                            active
-                              ? 'text-white'
-                              : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                          }`}
-                        >
-                          {yg.label} ({yg.ages})
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
+                  <TemplateFilterBar
+                    selectedOperation={selectedOperation}
+                    onSelectOperation={setSelectedOperation}
+                    selectedStage={selectedStage}
+                    onSelectStage={setSelectedStage}
+                  />
 
                   {/* Fixed-height curriculum guidance box */}
                   <div className="h-[60px] shrink-0 flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100 overflow-y-auto">

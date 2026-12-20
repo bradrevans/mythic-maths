@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
+import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
 import {
   CurriculumStage,
   getTemplateOperation,
   resolveTemplateConfig,
+  sortTemplatesByCurriculum,
   STARTER_TEMPLATES,
   StarterTemplate,
   YEAR_GROUP_OPTIONS,
@@ -372,13 +374,15 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 stageFilter === 'all'
                   ? null
                   : YEAR_GROUP_OPTIONS.find((y) => y.id === stageFilter) ?? null;
-              const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
-                if (operationFilter !== 'all' && getTemplateOperation(t) !== operationFilter) {
-                  return false;
-                }
-                if (stageFilter !== 'all' && t.stage !== stageFilter) return false;
-                return true;
-              });
+              const displayedTemplates = sortTemplatesByCurriculum(
+                STARTER_TEMPLATES.filter((t) => {
+                  if (operationFilter !== 'all' && getTemplateOperation(t) !== operationFilter) {
+                    return false;
+                  }
+                  if (stageFilter !== 'all' && t.stage !== stageFilter) return false;
+                  return true;
+                })
+              );
               const singlePicked =
                 selectedTemplateIds.length === 1
                   ? STARTER_TEMPLATES.find((t) => t.id === selectedTemplateIds[0]) ?? null
@@ -398,82 +402,13 @@ export const CustomPracticeSetupScreen: React.FC = () => {
 
               return (
                 <div className="h-[510px] flex flex-col justify-between gap-3 pt-1">
-                  <div className="space-y-2 min-h-0 flex-1 flex flex-col">
-                    {/* Operation Filter */}
-                    <div className="flex flex-wrap gap-1.5 shrink-0">
-                      {(
-                        [
-                          { id: 'all', label: 'All Operations' },
-                          { id: 'multiplication', label: 'Multiplication (×)' },
-                          { id: 'division', label: 'Division (÷)' },
-                          { id: 'addition', label: 'Addition (+)' },
-                          { id: 'subtraction', label: 'Subtraction (−)' },
-                        ] as const
-                      ).map((op) => {
-                        const active = operationFilter === op.id;
-                        return (
-                          <button
-                            key={op.id}
-                            type="button"
-                            onClick={() => setOperationFilter(op.id)}
-                            style={
-                              active
-                                ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                                : undefined
-                            }
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                              active
-                                ? 'text-white'
-                                : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                            }`}
-                          >
-                            {op.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Year Filter */}
-                    <div className="flex flex-wrap gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setStageFilter('all')}
-                        style={
-                          stageFilter === 'all'
-                            ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                            : undefined
-                        }
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                          stageFilter === 'all'
-                            ? 'text-white'
-                            : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                        }`}
-                      >
-                        All Years
-                      </button>
-                      {YEAR_GROUP_OPTIONS.map((yg) => {
-                        const active = stageFilter === yg.id;
-                        return (
-                          <button
-                            key={yg.id}
-                            type="button"
-                            onClick={() => setStageFilter(yg.id)}
-                            style={
-                              active
-                                ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                                : undefined
-                            }
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                              active
-                                ? 'text-white'
-                                : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                            }`}
-                          >
-                            {yg.label} ({yg.ages})
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
+                    <TemplateFilterBar
+                      selectedOperation={operationFilter}
+                      onSelectOperation={setOperationFilter}
+                      selectedStage={stageFilter}
+                      onSelectStage={setStageFilter}
+                    />
 
                     {/* Fixed-height curriculum guidance box */}
                     <div className="h-[60px] shrink-0 flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100 overflow-y-auto">

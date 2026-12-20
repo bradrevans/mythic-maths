@@ -68,6 +68,36 @@ export function getTemplateOperation(template: StarterTemplate): MathOperation {
   return template.operation ?? template.config.operation ?? 'multiplication';
 }
 
+const STAGE_ORDER: Record<CurriculumStage, number> = {
+  y1: 0,
+  y2: 1,
+  y3: 2,
+  y4: 3,
+  y5_6: 4,
+};
+
+const OPERATION_ORDER: Record<MathOperation, number> = {
+  addition: 0,
+  subtraction: 1,
+  multiplication: 2,
+  division: 3,
+};
+
+/**
+ * Sorts templates by school year first (Reception/Y1 -> Y5-6), then by curriculum
+ * operation order (Addition -> Subtraction -> Multiplication -> Division).
+ */
+export function sortTemplatesByCurriculum(templates: StarterTemplate[]): StarterTemplate[] {
+  return [...templates].sort((a, b) => {
+    const stageDiff = STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage];
+    if (stageDiff !== 0) return stageDiff;
+    return (
+      OPERATION_ORDER[getTemplateOperation(a)] -
+      OPERATION_ORDER[getTemplateOperation(b)]
+    );
+  });
+}
+
 export const STARTER_TEMPLATES: StarterTemplate[] = [
   // Reception / Year 1 (Ages 4–6)
   {
