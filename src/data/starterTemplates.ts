@@ -161,13 +161,13 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y2_both_ways',
     name: 'Year 2 Both Ways',
-    subtitle: '2×, 5×, 10× (up to ×12) • Both Ways • Soft 12s • 10 Qs',
+    subtitle: '2×, 5×, 10× (up to ×10) • Both Ways • Soft 12s • 10 Qs',
     badge: 'Year 2',
     stage: 'y2',
     config: {
       selectedTables: [2, 5, 10],
-      maxSecondFactor: 12,
-      selectedSecondFactors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      maxSecondFactor: 10,
+      selectedSecondFactors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
       multiplierScope: 'both_directions',
       sessionLimitType: 'questions',
       questionCount: 10,
