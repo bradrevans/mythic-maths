@@ -244,7 +244,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Sync browser history (Back / Forward buttons on mobile & desktop)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !state.profile?.onboardingCompleted) return;
     const initial = parseRouteFromPath(window.location.pathname);
     const isKnownSubpath =
       initial.shopOpen ||
@@ -277,7 +277,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [state.profile?.onboardingCompleted]);
 
   const persistProfile = useCallback(
     async (next: LearnerProfile) => {
