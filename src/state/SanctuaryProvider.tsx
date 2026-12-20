@@ -639,7 +639,11 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await adapter.resetAllData();
     await loadAllFromStorage();
     if (typeof window !== 'undefined') {
-      window.history.replaceState({ screen: 'sanctuary', shopOpen: false }, '', '/sanctuary');
+      window.history.replaceState(
+        { screen: 'sanctuary', shopOpen: false, onboardingStep: 1 },
+        '',
+        '/onboarding/1'
+      );
     }
     dispatch({ type: 'NAVIGATE', screen: 'sanctuary' });
   }, [adapter, loadAllFromStorage]);
