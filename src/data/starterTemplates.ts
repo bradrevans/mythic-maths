@@ -68,6 +68,40 @@ export function getTemplateOperation(template: StarterTemplate): MathOperation {
   return template.operation ?? template.config.operation ?? 'multiplication';
 }
 
+const TEMPLATE_OP_BADGE_META: Record<
+  MathOperation,
+  { label: string; fullLabel: string; className: string }
+> = {
+  addition: {
+    label: '+ Add',
+    fullLabel: '+ Addition',
+    className:
+      'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200',
+  },
+  subtraction: {
+    label: '− Sub',
+    fullLabel: '− Subtraction',
+    className:
+      'bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-200',
+  },
+  multiplication: {
+    label: '× Mult',
+    fullLabel: '× Multiplication',
+    className:
+      'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-200',
+  },
+  division: {
+    label: '÷ Div',
+    fullLabel: '÷ Division',
+    className:
+      'bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-200',
+  },
+};
+
+export function getTemplateOperationBadge(template: StarterTemplate) {
+  return TEMPLATE_OP_BADGE_META[getTemplateOperation(template)];
+}
+
 const STAGE_ORDER: Record<CurriculumStage, number> = {
   y1: 0,
   y2: 1,

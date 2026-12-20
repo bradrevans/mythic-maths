@@ -11,10 +11,11 @@ import {
   CORE_TABLES,
   FactState,
   FactStatsSummary,
-  MathOperation,
   NUMBER_RANGE_BANDS,
 } from '../../engine/types';
 import {
+  getBandTrophyTier,
+  getDivisionTableTier,
   getTableTrophyTier,
   TrophyGraphic,
   TrophyTier,
@@ -109,7 +110,6 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
   earnedRelics,
   attempts = [],
 }) => {
-  const [activeOp, setActiveOp] = useState<MathOperation>('multiplication');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const relicSet = new Set(earnedRelics);
 
@@ -123,22 +123,16 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     [attempts]
   );
 
-  const activeGridStats =
-    activeOp === 'division' ? divisionStats : factStats;
-
-  const selectedStat = selectedKey ? activeGridStats[selectedKey] : null;
-
   const attemptCountsByFact = useMemo(() => {
     const map: Record<string, { total: number; correct: number }> = {};
     for (const a of attempts) {
-      if ((a.operation ?? 'multiplication') !== activeOp) continue;
       const key = getAttemptFactKey(a);
       if (!map[key]) map[key] = { total: 0, correct: 0 };
       map[key].total += 1;
       if (a.isCorrect) map[key].correct += 1;
     }
     return map;
-  }, [attempts, activeOp]);
+  }, [attempts]);
 
   const attemptedKeys = useMemo(
     () => new Set(Object.keys(attemptCountsByFact)),
@@ -191,56 +185,15 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     },
   };
 
-  const selectedRaw = selectedKey ? attemptCountsByFact[selectedKey] : undefined;
-
-  const resolveTier = (factKey: string): StarTierStyle => {
-    const state = activeGridStats[factKey]?.state ?? 'UNSEEN';
+  const resolveTier = (op: 'multiplication' | 'division', factKey: string): StarTierStyle => {
+    const stats = op === 'division' ? divisionStats : factStats;
+    const state = stats[factKey]?.state ?? 'UNSEEN';
     const raw = attemptCountsByFact[factKey];
     if (state === 'UNSEEN' && raw && raw.total > 0) {
       return STAR_TIERS.STARTED;
     }
     return STAR_TIERS[state];
   };
-
-  const getDivisionTableTier = (table: number): TrophyTier => {
-    const tableStats = CORE_TABLES.map(
-      (b) => divisionStats[makeOperationFactKey('division', table, b)]
-    );
-    const states = tableStats.map((s) => s?.state ?? 'UNSEEN');
-    const anyAttempted = CORE_TABLES.some((b) =>
-      attemptedKeys.has(makeOperationFactKey('division', table, b))
-    );
-    if (
-      tableStats.every(
-        (s) => s?.state === 'FLUENT' && (s.rollingMedianLatencyMs ?? Infinity) <= 2500
-      )
-    ) {
-      return 'diamond';
-    }
-    if (states.every((s) => s === 'FLUENT')) return 'platinum';
-    if (states.every((s) => s === 'STEADY_UNTIMED' || s === 'FLUENT')) return 'gold';
-    if (states.every((s) => s !== 'UNSEEN')) return 'silver';
-    if (anyAttempted || states.some((s) => s !== 'UNSEEN')) return 'bronze';
-    return 'none';
-  };
-
-  const getBandTrophyTier = (bandKey: string, stat?: FactStatsSummary): TrophyTier => {
-    const raw = attemptCountsByFact[bandKey];
-    if (!stat || stat.state === 'UNSEEN') {
-      return raw && raw.total > 0 ? 'bronze' : 'none';
-    }
-    if (stat.state === 'FLUENT' && (stat.rollingMedianLatencyMs ?? Infinity) <= 3000) {
-      return 'diamond';
-    }
-    if (stat.state === 'FLUENT') return 'platinum';
-    if (stat.state === 'STEADY_UNTIMED') return 'gold';
-    if (stat.totalAttemptsCount >= 10 && stat.rollingAccuracy >= 0.7) return 'silver';
-    return 'bronze';
-  };
-
-  const isGridOp = activeOp === 'multiplication' || activeOp === 'division';
-  const activeBandStats =
-    activeOp === 'addition' ? additionBandStats : subtractionBandStats;
 
   const TROPHY_GUIDE_ITEMS: Array<{
     label: string;
@@ -254,114 +207,32 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     { label: 'Diamond', hint: 'All mastered', tier: 'diamond' },
   ];
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-neutral-100">
-            Trophies
-          </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Earn Bronze to Diamond trophies across Multiplication, Division, Addition, and Subtraction!
-          </p>
-        </div>
+  const renderRangeSection = (op: 'addition' | 'subtraction') => {
+    const isAddition = op === 'addition';
+    const bandStats = isAddition ? additionBandStats : subtractionBandStats;
+    const prefix = isAddition ? 'add' : 'sub';
 
-        {/* Operation Tabs */}
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              { id: 'multiplication', label: '× Multiplication' },
-              { id: 'division', label: '÷ Division' },
-              { id: 'addition', label: '+ Addition' },
-              { id: 'subtraction', label: '− Subtraction' },
-            ] as const
-          ).map((tab) => {
-            const active = activeOp === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveOp(tab.id);
-                  setSelectedKey(null);
-                }}
-                style={
-                  active
-                    ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                    : undefined
-                }
-                className={`rounded-xl border-2 px-3 py-1.5 text-xs font-black transition-colors ${
-                  active
-                    ? 'text-white'
-                    : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Trophy Shelf Showcase */}
-      <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
-        <div className="mb-1">
-          <span className="text-sm font-black">
-            {activeOp === 'multiplication'
-              ? 'Table Trophies (2×–12×)'
-              : activeOp === 'division'
-              ? 'Division Trophies (÷2–÷12)'
-              : activeOp === 'addition'
-              ? 'Addition Range Trophies (Up to 10,000)'
-              : 'Subtraction Range Trophies (Up to 10,000)'}
-          </span>
-        </div>
-        <p className="text-xs text-amber-100/90 mb-4">
-          {isGridOp
-            ? 'Practice any fact in a table for Bronze, try all facts for Silver, reach steady answers for Gold, build speed for Platinum, and master every fact at speed for Diamond.'
-            : 'Practice any band for Bronze, build steady accuracy for Gold, get fast for Platinum, and master the band at speed for Diamond.'}
-        </p>
-
-        {/* Responsive Trophy Shelf */}
-        {isGridOp ? (
-          <div className="flex flex-wrap justify-center gap-3">
-            {CORE_TABLES.map((t) => {
-              const tier =
-                activeOp === 'division'
-                  ? getDivisionTableTier(t)
-                  : getTableTrophyTier(t, relicSet, factStats, attemptedKeys);
-              const pill = TROPHY_PILL_STYLES[tier];
-              return (
-                <div
-                  key={t}
-                  className="w-[88px] sm:w-[132px] flex flex-col items-center"
-                >
-                  <div className="w-full flex flex-col items-center">
-                    <div className="h-16 flex items-end justify-center">
-                      {tier !== 'none' && (
-                        <svg viewBox="-8 -6 38 42" className="w-14 h-16">
-                          <TrophyGraphic tier={tier} />
-                        </svg>
-                      )}
-                    </div>
-                    <div className="w-full h-2.5 rounded-full bg-amber-600 border-b-2 border-amber-950/60 shadow-sm mb-2" />
-                  </div>
-                  <span
-                    style={pill.style}
-                    className={`w-full rounded-full px-2 py-0.5 text-center text-[11px] truncate ${pill.className}`}
-                  >
-                    {activeOp === 'division' ? `÷${t}` : `${t}×`} {pill.label}
-                  </span>
-                </div>
-              );
-            })}
+    return (
+      <section key={op} className="space-y-4">
+        <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
+          <div className="mb-1">
+            <span className="text-sm font-black">
+              {isAddition
+                ? '+ Addition Range Trophies (Up to 10,000)'
+                : '− Subtraction Range Trophies (Up to 10,000)'}
+            </span>
           </div>
-        ) : (
+          <p className="text-xs text-amber-100/90 mb-4">
+            Practice any band for Bronze, build steady accuracy for Gold, get fast for Platinum, and master the band at speed for Diamond.
+          </p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {NUMBER_RANGE_BANDS.map((bandMax) => {
-              const bandKey = `${activeOp === 'addition' ? 'add' : 'sub'}:${bandMax}`;
+              const bandKey = `${prefix}:${bandMax}`;
               const bandMeta = RANGE_BAND_META[bandMax];
-              const tier = getBandTrophyTier(bandKey, activeBandStats[bandKey]);
+              const tier = getBandTrophyTier(
+                bandStats[bandKey],
+                attemptCountsByFact[bandKey]?.total ?? 0
+              );
               const pill = TROPHY_PILL_STYLES[tier];
               return (
                 <div key={bandMax} className="flex flex-col items-center">
@@ -385,159 +256,13 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
               );
             })}
           </div>
-        )}
-
-        {/* Built-in Trophy Guide */}
-        <div className="mt-5 pt-3 border-t border-amber-700/70">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200/90 mb-2">
-            Trophy Guide
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {TROPHY_GUIDE_ITEMS.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-2xl bg-amber-950/55 border border-amber-700/60 p-2 flex flex-col items-center text-center"
-              >
-                <svg viewBox="-8 -6 38 44" className="w-8 h-8">
-                  <TrophyGraphic tier={item.tier} />
-                </svg>
-                <div className="text-[11px] font-black text-white leading-tight">
-                  {item.label}
-                </div>
-                <div className="text-[10px] text-amber-200/80">{item.hint}</div>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
 
-      {/* Coloured 1-5 Star Legend */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-        {LEGEND_ORDER.map((tierKey) => {
-          const tier = STAR_TIERS[tierKey];
-          return (
-            <div
-              key={tierKey}
-              className={`flex items-center justify-center rounded-full border px-3 py-1.5 text-xs font-extrabold shadow-xs text-center ${tier.border}`}
-              style={{
-                backgroundColor: tier.bg,
-                backgroundImage: tier.backgroundImage,
-                boxShadow: tier.boxShadow,
-                color: tier.text,
-              }}
-            >
-              <span>{tier.label}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 12x12 Grid (× / ÷) OR Curriculum Range Bands (+ / −) */}
-      {isGridOp ? (
-        <>
-          <div className="overflow-x-auto overflow-y-hidden rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-700 p-5 shadow-sm">
-            <div className="min-w-[540px] p-1">
-              <div
-                className="grid gap-1"
-                style={{ gridTemplateColumns: '36px repeat(12, minmax(0, 1fr))' }}
-              >
-                <div />
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((col) => (
-                  <div
-                    key={col}
-                    className="text-center text-xs font-black text-neutral-500 dark:text-neutral-400 pb-1"
-                  >
-                    {activeOp === 'division' ? `=${col}` : `×${col}`}
-                  </div>
-                ))}
-
-                {Array.from({ length: 12 }, (_, r) => r + 1).map((row) => (
-                  <React.Fragment key={row}>
-                    <div className="flex items-center justify-center text-xs font-black text-neutral-500 dark:text-neutral-400">
-                      {activeOp === 'division' ? `÷${row}` : `${row}×`}
-                    </div>
-                    {Array.from({ length: 12 }, (_, c) => c + 1).map((col) => {
-                      const key = makeOperationFactKey(activeOp, row, col);
-                      const tier = resolveTier(key);
-                      const isSelected = selectedKey === key;
-
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setSelectedKey(isSelected ? null : key)}
-                          title={
-                            activeOp === 'division'
-                              ? `${row * col} ÷ ${row} = ${col} (${tier.label})`
-                              : `${row} × ${col} = ${row * col} (${tier.label})`
-                          }
-                          className={`h-9 rounded-lg border text-xs font-black transition-transform hover:scale-105 ${tier.border} ${
-                            isSelected ? 'ring-2 ring-neutral-900 dark:ring-white scale-105' : ''
-                          }`}
-                          style={{
-                            backgroundColor: tier.bg,
-                            backgroundImage: tier.backgroundImage,
-                            boxShadow: tier.boxShadow,
-                            color: tier.text,
-                          }}
-                        >
-                          {tier.tileLabel}
-                        </button>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {selectedKey && (
-            <div className="rounded-2xl bg-white dark:bg-neutral-900 border-2 border-amber-200 dark:border-neutral-700 p-4 flex items-center justify-between gap-4 shadow-sm">
-              <div>
-                <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-                  {(() => {
-                    if (activeOp === 'division') {
-                      const raw = selectedKey.replace('div:', '');
-                      const [divisorStr, quotientStr] = raw.split('x');
-                      const divisor = Number(divisorStr);
-                      const quotient = Number(quotientStr);
-                      return `${divisor * quotient} ÷ ${divisor} = ${quotient}`;
-                    }
-                    const [a, b] = selectedKey.split('x').map(Number);
-                    return `${a} × ${b} = ${a * b}`;
-                  })()}
-                </div>
-                <div className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
-                  Confidence: {resolveTier(selectedKey).label}
-                  {selectedRaw && selectedRaw.total > 0 && (
-                    <span>
-                      {' '}
-                      • {selectedRaw.correct}/{selectedRaw.total} correct
-                    </span>
-                  )}
-                  {selectedStat &&
-                    selectedStat.rollingMedianLatencyMs !== null &&
-                    selectedStat.rollingMedianLatencyMs !== undefined && (
-                      <span> • {(selectedStat.rollingMedianLatencyMs / 1000).toFixed(1)}s speed</span>
-                    )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedKey(null)}
-                className="text-xs font-bold text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-100"
-              >
-                Close
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {NUMBER_RANGE_BANDS.map((bandMax) => {
-            const bandKey = `${activeOp === 'addition' ? 'add' : 'sub'}:${bandMax}`;
+            const bandKey = `${prefix}:${bandMax}`;
             const bandMeta = RANGE_BAND_META[bandMax];
-            const stat = activeBandStats[bandKey];
+            const stat = bandStats[bandKey];
             const raw = attemptCountsByFact[bandKey];
             const state: FactState = stat?.state ?? 'UNSEEN';
             const tier =
@@ -590,7 +315,221 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
             );
           })}
         </div>
-      )}
+      </section>
+    );
+  };
+
+  const renderGridSection = (op: 'multiplication' | 'division') => {
+    const isDivision = op === 'division';
+    const opSelectedKey =
+      selectedKey && (isDivision ? selectedKey.startsWith('div:') : !selectedKey.startsWith('div:'))
+        ? selectedKey
+        : null;
+    const opSelectedRaw = opSelectedKey ? attemptCountsByFact[opSelectedKey] : undefined;
+    const opSelectedStat = opSelectedKey
+      ? (isDivision ? divisionStats : factStats)[opSelectedKey]
+      : null;
+
+    return (
+      <section key={op} className="space-y-4">
+        <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
+          <div className="mb-1">
+            <span className="text-sm font-black">
+              {isDivision ? '÷ Division Trophies (÷2–÷12)' : '× Table Trophies (2×–12×)'}
+            </span>
+          </div>
+          <p className="text-xs text-amber-100/90 mb-4">
+            Practice any fact in a table for Bronze, try all facts for Silver, reach steady answers for Gold, build speed for Platinum, and master every fact at speed for Diamond.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            {CORE_TABLES.map((t) => {
+              const tier = isDivision
+                ? getDivisionTableTier(t, divisionStats, attemptedKeys)
+                : getTableTrophyTier(t, relicSet, factStats, attemptedKeys);
+              const pill = TROPHY_PILL_STYLES[tier];
+              return (
+                <div key={t} className="w-[88px] sm:w-[132px] flex flex-col items-center">
+                  <div className="w-full flex flex-col items-center">
+                    <div className="h-16 flex items-end justify-center">
+                      {tier !== 'none' && (
+                        <svg viewBox="-8 -6 38 42" className="w-14 h-16">
+                          <TrophyGraphic tier={tier} />
+                        </svg>
+                      )}
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-amber-600 border-b-2 border-amber-950/60 shadow-sm mb-2" />
+                  </div>
+                  <span
+                    style={pill.style}
+                    className={`w-full rounded-full px-2 py-0.5 text-center text-[11px] truncate ${pill.className}`}
+                  >
+                    {isDivision ? `÷${t}` : `${t}×`} {pill.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto overflow-y-hidden rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-700 p-5 shadow-sm">
+          <div className="min-w-[540px] p-1">
+            <div
+              className="grid gap-1"
+              style={{ gridTemplateColumns: '36px repeat(12, minmax(0, 1fr))' }}
+            >
+              <div />
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((col) => (
+                <div
+                  key={col}
+                  className="text-center text-xs font-black text-neutral-500 dark:text-neutral-400 pb-1"
+                >
+                  {isDivision ? `=${col}` : `×${col}`}
+                </div>
+              ))}
+
+              {Array.from({ length: 12 }, (_, r) => r + 1).map((row) => (
+                <React.Fragment key={row}>
+                  <div className="flex items-center justify-center text-xs font-black text-neutral-500 dark:text-neutral-400">
+                    {isDivision ? `÷${row}` : `${row}×`}
+                  </div>
+                  {Array.from({ length: 12 }, (_, c) => c + 1).map((col) => {
+                    const key = makeOperationFactKey(op, row, col);
+                    const tier = resolveTier(op, key);
+                    const isSelected = opSelectedKey === key;
+
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSelectedKey(isSelected ? null : key)}
+                        title={
+                          isDivision
+                            ? `${row * col} ÷ ${row} = ${col} (${tier.label})`
+                            : `${row} × ${col} = ${row * col} (${tier.label})`
+                        }
+                        className={`h-9 rounded-lg border text-xs font-black transition-transform hover:scale-105 ${tier.border} ${
+                          isSelected ? 'ring-2 ring-neutral-900 dark:ring-white scale-105' : ''
+                        }`}
+                        style={{
+                          backgroundColor: tier.bg,
+                          backgroundImage: tier.backgroundImage,
+                          boxShadow: tier.boxShadow,
+                          color: tier.text,
+                        }}
+                      >
+                        {tier.tileLabel}
+                      </button>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {opSelectedKey && (
+          <div className="rounded-2xl bg-white dark:bg-neutral-900 border-2 border-amber-200 dark:border-neutral-700 p-4 flex items-center justify-between gap-4 shadow-sm">
+            <div>
+              <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+                {(() => {
+                  if (isDivision) {
+                    const raw = opSelectedKey.replace('div:', '');
+                    const [divisorStr, quotientStr] = raw.split('x');
+                    const divisor = Number(divisorStr);
+                    const quotient = Number(quotientStr);
+                    return `${divisor * quotient} ÷ ${divisor} = ${quotient}`;
+                  }
+                  const [a, b] = opSelectedKey.split('x').map(Number);
+                  return `${a} × ${b} = ${a * b}`;
+                })()}
+              </div>
+              <div className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
+                Confidence: {resolveTier(op, opSelectedKey).label}
+                {opSelectedRaw && opSelectedRaw.total > 0 && (
+                  <span>
+                    {' '}
+                    • {opSelectedRaw.correct}/{opSelectedRaw.total} correct
+                  </span>
+                )}
+                {opSelectedStat &&
+                  opSelectedStat.rollingMedianLatencyMs !== null &&
+                  opSelectedStat.rollingMedianLatencyMs !== undefined && (
+                    <span> • {(opSelectedStat.rollingMedianLatencyMs / 1000).toFixed(1)}s speed</span>
+                  )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedKey(null)}
+              className="text-xs font-bold text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-100"
+            >
+              Close
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-neutral-100">
+          Trophies
+        </h1>
+        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          Earn Bronze to Diamond trophies across Addition, Subtraction, Multiplication, and Division!
+        </p>
+      </div>
+
+      {/* Shared Trophy Guide */}
+      <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200/90 mb-2">
+          Trophy Guide
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {TROPHY_GUIDE_ITEMS.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl bg-amber-950/55 border border-amber-700/60 p-2 flex flex-col items-center text-center"
+            >
+              <svg viewBox="-8 -6 38 44" className="w-8 h-8">
+                <TrophyGraphic tier={item.tier} />
+              </svg>
+              <div className="text-[11px] font-black text-white leading-tight">
+                {item.label}
+              </div>
+              <div className="text-[10px] text-amber-200/80">{item.hint}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Coloured 1-5 Star Legend */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        {LEGEND_ORDER.map((tierKey) => {
+          const tier = STAR_TIERS[tierKey];
+          return (
+            <div
+              key={tierKey}
+              className={`flex items-center justify-center rounded-full border px-3 py-1.5 text-xs font-extrabold shadow-xs text-center ${tier.border}`}
+              style={{
+                backgroundColor: tier.bg,
+                backgroundImage: tier.backgroundImage,
+                boxShadow: tier.boxShadow,
+                color: tier.text,
+              }}
+            >
+              <span>{tier.label}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {renderRangeSection('addition')}
+      {renderRangeSection('subtraction')}
+      {renderGridSection('multiplication')}
+      {renderGridSection('division')}
     </div>
   );
 };

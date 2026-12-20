@@ -63,31 +63,30 @@ const BAND_STATE_BADGE: Record<FactState, { label: string; className: string }> 
 export const ParentConsoleScreen: React.FC = () => {
   const { state, navigate } = useSanctuary();
   const [activeTab, setActiveTab] = useState<'diagnostics' | 'settings'>('diagnostics');
-  const [operationFilter, setOperationFilter] = useState<'all' | MathOperation>('all');
   const [modeFilter, setModeFilter] = useState<DiagnosticModeFilter>('all');
 
   const profile = state.profile;
 
-  const opSummary = useMemo(
-    () => computeOperationSummary(state.attempts),
-    [state.attempts]
-  );
-
-  const opFilteredAttempts = useMemo(() => {
-    if (operationFilter === 'all') return state.attempts;
-    return state.attempts.filter(
-      (a) => (a.operation ?? 'multiplication') === operationFilter
+  const opSummary = useMemo(() => {
+    const order: Record<MathOperation, number> = {
+      addition: 0,
+      subtraction: 1,
+      multiplication: 2,
+      division: 3,
+    };
+    return [...computeOperationSummary(state.attempts)].sort(
+      (a, b) => order[a.operation] - order[b.operation]
     );
-  }, [operationFilter, state.attempts]);
+  }, [state.attempts]);
 
   const filteredAttempts = useMemo(() => {
-    return opFilteredAttempts.filter((a) => {
+    return state.attempts.filter((a) => {
       if (modeFilter === 'timed') return a.isTimed && !a.usedScaffolding && !a.isSequential;
       if (modeFilter === 'untimed') return !a.isTimed && !a.usedScaffolding && !a.isSequential;
       if (modeFilter === 'guided') return Boolean(a.usedScaffolding || a.isSequential);
       return true;
     });
-  }, [modeFilter, opFilteredAttempts]);
+  }, [modeFilter, state.attempts]);
 
   const includeGuided = modeFilter === 'all' || modeFilter === 'guided';
 
@@ -150,23 +149,23 @@ export const ParentConsoleScreen: React.FC = () => {
 
   const nowMs = systemClock.nowMs();
   const errorAgg = useMemo(
-    () => aggregateErrorPatterns(opFilteredAttempts, nowMs, { includeGuided }),
-    [includeGuided, nowMs, opFilteredAttempts]
+    () => aggregateErrorPatterns(state.attempts, nowMs, { includeGuided }),
+    [includeGuided, nowMs, state.attempts]
   );
 
   const speedTrends = useMemo(
-    () => computeSpeedTrends(opFilteredAttempts, nowMs, 8, includeGuided),
-    [includeGuided, nowMs, opFilteredAttempts]
+    () => computeSpeedTrends(state.attempts, nowMs, 8, includeGuided),
+    [includeGuided, nowMs, state.attempts]
   );
 
   const fatigueCurve = useMemo(
-    () => computeFatigueCurve(state.sessions, opFilteredAttempts, includeGuided),
-    [includeGuided, opFilteredAttempts, state.sessions]
+    () => computeFatigueCurve(state.sessions, state.attempts, includeGuided),
+    [includeGuided, state.attempts, state.sessions]
   );
 
   const modeSummary = useMemo(
-    () => computeTimedVsUntimedSummary(opFilteredAttempts),
-    [opFilteredAttempts]
+    () => computeTimedVsUntimedSummary(state.attempts),
+    [state.attempts]
   );
 
   if (!profile) return null;
@@ -230,48 +229,18 @@ export const ParentConsoleScreen: React.FC = () => {
 
       {activeTab === 'diagnostics' ? (
         <div className="space-y-5">
-          {/* Operation Filter & Summary Cards */}
+          {/* Operations Overview Cards */}
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                Operations Overview
-              </div>
-              <button
-                type="button"
-                onClick={() => setOperationFilter('all')}
-                style={
-                  operationFilter === 'all'
-                    ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                    : undefined
-                }
-                className={`rounded-xl border px-3 py-1 text-xs font-black ${
-                  operationFilter === 'all'
-                    ? 'text-white'
-                    : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                }`}
-              >
-                All Operations ({state.attempts.length} att.)
-              </button>
+            <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Operations Overview
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {opSummary.map((row) => {
                 const meta = OP_META[row.operation];
-                const isSelected = operationFilter === row.operation;
                 return (
-                  <button
+                  <div
                     key={row.operation}
-                    type="button"
-                    onClick={() =>
-                      setOperationFilter((prev) =>
-                        prev === row.operation ? 'all' : row.operation
-                      )
-                    }
-                    style={isSelected ? { borderColor: 'var(--accent-500)' } : undefined}
-                    className={`rounded-3xl bg-white dark:bg-neutral-900 border-2 p-4 text-left space-y-1.5 transition-opacity ${
-                      isSelected
-                        ? 'shadow-sm'
-                        : 'border-neutral-200 dark:border-neutral-700 opacity-85 hover:opacity-100'
-                    }`}
+                    className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-4 text-left space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-black text-neutral-900 dark:text-neutral-100">
@@ -301,7 +270,7 @@ export const ParentConsoleScreen: React.FC = () => {
                         </span>
                       </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -369,167 +338,154 @@ export const ParentConsoleScreen: React.FC = () => {
             </div>
           </div>
 
-          {(operationFilter === 'all' || operationFilter === 'multiplication') && (
-            <>
-              <CoverageSummaryCard summary={coverage} />
-              <DiagnosticHeatmap
-                factStats={diagnosticStats}
-                attempts={filteredAttempts}
-                modeFilter={modeFilter}
-              />
-            </>
-          )}
-
-          {operationFilter === 'division' && (
-            <>
-              <CoverageSummaryCard summary={divisionCoverage} />
-              <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
-                <div>
-                  <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                    Division Facts Heatmap (÷1–÷12)
-                  </h2>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Rows are divisors (÷1–÷12) and columns are quotients (=1–=12).
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <div
-                    className="grid gap-1 min-w-[540px]"
-                    style={{ gridTemplateColumns: '36px repeat(12, minmax(0, 1fr))' }}
-                  >
-                    <div />
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((col) => (
-                      <div
-                        key={col}
-                        className="text-center text-[11px] font-black text-neutral-500 dark:text-neutral-400"
-                      >
-                        ={col}
+          {/* Addition & Subtraction Curriculum Bands */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  + Addition Curriculum Bands
+                </h2>
+                <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                  {additionBandSummary.practicedBandsCount}/{additionBandSummary.totalBandsCount} bands active
+                </span>
+              </div>
+              <div className="space-y-2">
+                {additionBandSummary.bands.map((b) => {
+                  const badge = BAND_STATE_BADGE[b.state];
+                  return (
+                    <div
+                      key={b.band}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-black text-neutral-900 dark:text-neutral-100">
+                          {b.label}
+                        </div>
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          {b.totalAttempts} att.
+                          {b.accuracy !== null ? ` • ${Math.round(b.accuracy * 100)}% acc` : ''}
+                          {b.medianLatencyMs !== null
+                            ? ` • ${(b.medianLatencyMs / 1000).toFixed(1)}s`
+                            : ''}
+                        </div>
                       </div>
-                    ))}
-                    {Array.from({ length: 12 }, (_, r) => r + 1).map((row) => (
-                      <React.Fragment key={row}>
-                        <div className="flex items-center justify-end pr-1 text-[11px] font-black text-neutral-500 dark:text-neutral-400">
-                          ÷{row}
-                        </div>
-                        {Array.from({ length: 12 }, (_, c) => c + 1).map((col) => {
-                          const key = makeOperationFactKey('division', row, col);
-                          const stat = divisionStats[key];
-                          const st = stat?.state ?? 'UNSEEN';
-                          const cellClass =
-                            st === 'FLUENT'
-                              ? 'bg-sky-200 dark:bg-sky-700 text-sky-950 dark:text-white'
-                              : st === 'STEADY_UNTIMED'
-                              ? 'bg-indigo-200 dark:bg-indigo-700 text-indigo-950 dark:text-white'
-                              : st === 'HESITANT'
-                              ? 'bg-amber-200 dark:bg-amber-700 text-amber-950 dark:text-white'
-                              : st === 'NEEDS_PRACTICE'
-                              ? 'bg-rose-200 dark:bg-rose-800 text-rose-950 dark:text-white'
-                              : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400';
-                          return (
-                            <div
-                              key={key}
-                              title={`${row * col} ÷ ${row} = ${col}: ${st}`}
-                              className={`h-8 rounded-lg flex items-center justify-center text-[10px] font-black ${cellClass}`}
-                            >
-                              {stat && stat.totalAttemptsCount > 0
-                                ? `${Math.round(stat.rollingAccuracy * 100)}%`
-                                : '—'}
-                            </div>
-                          );
-                        })}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${badge.className}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
 
-          {(operationFilter === 'addition' ||
-            operationFilter === 'subtraction' ||
-            operationFilter === 'all') && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {(operationFilter === 'all' || operationFilter === 'addition') && (
-                <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                      + Addition Curriculum Bands
-                    </h2>
-                    <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
-                      {additionBandSummary.practicedBandsCount}/{additionBandSummary.totalBandsCount} bands active
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {additionBandSummary.bands.map((b) => {
-                      const badge = BAND_STATE_BADGE[b.state];
-                      return (
-                        <div
-                          key={b.band}
-                          className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 px-3.5 py-2.5 text-xs"
-                        >
-                          <div>
-                            <div className="font-black text-neutral-900 dark:text-neutral-100">
-                              {b.label}
-                            </div>
-                            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                              {b.totalAttempts} att.
-                              {b.accuracy !== null ? ` • ${Math.round(b.accuracy * 100)}% acc` : ''}
-                              {b.medianLatencyMs !== null
-                                ? ` • ${(b.medianLatencyMs / 1000).toFixed(1)}s`
-                                : ''}
-                            </div>
-                          </div>
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${badge.className}`}>
-                            {badge.label}
-                          </span>
+            <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  − Subtraction Curriculum Bands
+                </h2>
+                <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                  {subtractionBandSummary.practicedBandsCount}/{subtractionBandSummary.totalBandsCount} bands active
+                </span>
+              </div>
+              <div className="space-y-2">
+                {subtractionBandSummary.bands.map((b) => {
+                  const badge = BAND_STATE_BADGE[b.state];
+                  return (
+                    <div
+                      key={b.band}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-black text-neutral-900 dark:text-neutral-100">
+                          {b.label}
                         </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          {b.totalAttempts} att.
+                          {b.accuracy !== null ? ` • ${Math.round(b.accuracy * 100)}% acc` : ''}
+                          {b.medianLatencyMs !== null
+                            ? ` • ${(b.medianLatencyMs / 1000).toFixed(1)}s`
+                            : ''}
+                        </div>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${badge.className}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
 
-              {(operationFilter === 'all' || operationFilter === 'subtraction') && (
-                <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                      − Subtraction Curriculum Bands
-                    </h2>
-                    <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
-                      {subtractionBandSummary.practicedBandsCount}/{subtractionBandSummary.totalBandsCount} bands active
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {subtractionBandSummary.bands.map((b) => {
-                      const badge = BAND_STATE_BADGE[b.state];
-                      return (
-                        <div
-                          key={b.band}
-                          className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 px-3.5 py-2.5 text-xs"
-                        >
-                          <div>
-                            <div className="font-black text-neutral-900 dark:text-neutral-100">
-                              {b.label}
-                            </div>
-                            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                              {b.totalAttempts} att.
-                              {b.accuracy !== null ? ` • ${Math.round(b.accuracy * 100)}% acc` : ''}
-                              {b.medianLatencyMs !== null
-                                ? ` • ${(b.medianLatencyMs / 1000).toFixed(1)}s`
-                                : ''}
-                            </div>
-                          </div>
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${badge.className}`}>
-                            {badge.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
+          {/* Multiplication Coverage & Heatmap */}
+          <CoverageSummaryCard summary={coverage} />
+          <DiagnosticHeatmap
+            factStats={diagnosticStats}
+            attempts={filteredAttempts}
+            modeFilter={modeFilter}
+          />
+
+          {/* Division Coverage & Heatmap */}
+          <CoverageSummaryCard summary={divisionCoverage} operation="division" />
+          <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
+            <div>
+              <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                Division Facts Heatmap (÷1–÷12)
+              </h2>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                Rows are divisors (÷1–÷12) and columns are quotients (=1–=12).
+              </p>
             </div>
-          )}
+            <div className="overflow-x-auto">
+              <div
+                className="grid gap-1 min-w-[540px]"
+                style={{ gridTemplateColumns: '36px repeat(12, minmax(0, 1fr))' }}
+              >
+                <div />
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((col) => (
+                  <div
+                    key={col}
+                    className="text-center text-[11px] font-black text-neutral-500 dark:text-neutral-400"
+                  >
+                    ={col}
+                  </div>
+                ))}
+                {Array.from({ length: 12 }, (_, r) => r + 1).map((row) => (
+                  <React.Fragment key={row}>
+                    <div className="flex items-center justify-end pr-1 text-[11px] font-black text-neutral-500 dark:text-neutral-400">
+                      ÷{row}
+                    </div>
+                    {Array.from({ length: 12 }, (_, c) => c + 1).map((col) => {
+                      const key = makeOperationFactKey('division', row, col);
+                      const stat = divisionStats[key];
+                      const st = stat?.state ?? 'UNSEEN';
+                      const cellClass =
+                        st === 'FLUENT'
+                          ? 'bg-sky-200 dark:bg-sky-700 text-sky-950 dark:text-white'
+                          : st === 'STEADY_UNTIMED'
+                          ? 'bg-indigo-200 dark:bg-indigo-700 text-indigo-950 dark:text-white'
+                          : st === 'HESITANT'
+                          ? 'bg-amber-200 dark:bg-amber-700 text-amber-950 dark:text-white'
+                          : st === 'NEEDS_PRACTICE'
+                          ? 'bg-rose-200 dark:bg-rose-800 text-rose-950 dark:text-white'
+                          : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400';
+                      return (
+                        <div
+                          key={key}
+                          title={`${row * col} ÷ ${row} = ${col}: ${st}`}
+                          className={`h-8 rounded-lg flex items-center justify-center text-[10px] font-black ${cellClass}`}
+                        >
+                          {stat && stat.totalAttemptsCount > 0
+                            ? `${Math.round(stat.rollingAccuracy * 100)}%`
+                            : '—'}
+                        </div>
+                      );
+                    })}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ErrorPatternSummary result={errorAgg} />
@@ -539,7 +495,7 @@ export const ParentConsoleScreen: React.FC = () => {
           <QuestCompletionCard
             presets={profile.savedCustomPresets}
             sessions={state.sessions}
-            attempts={opFilteredAttempts}
+            attempts={state.attempts}
           />
         </div>
       ) : (

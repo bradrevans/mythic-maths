@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { soundEngine } from '../../audio/soundEngine';
 import { KeypadNumpad } from '../../practice/KeypadNumpad';
 import { useSanctuary } from '../../state/SanctuaryContext';
 import { Button } from './Button';
@@ -99,9 +100,13 @@ export const AdultGateModal: React.FC<AdultGateModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
-        handleDigit(e.key);
+        if (activeValue.length < 4) {
+          soundEngine.playTap();
+          handleDigit(e.key);
+        }
       } else if (e.key === 'Backspace') {
         e.preventDefault();
+        soundEngine.playTap();
         handleBackspace();
       } else if (e.key === 'Enter' && activeValue.length === 4) {
         e.preventDefault();

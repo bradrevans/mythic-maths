@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
 import { MYTHIC_GOLD, MythicLogo } from '../components/common/MythicLogo';
 import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
@@ -12,6 +13,7 @@ import { CREATURE_LIST } from '../data/creatures';
 import {
   CurriculumStage,
   getTemplateOperation,
+  getTemplateOperationBadge,
   resolveTemplateConfig,
   sortTemplatesByCurriculum,
   STARTER_TEMPLATES,
@@ -94,7 +96,28 @@ export const OnboardingScreen: React.FC = () => {
     );
   };
 
-  const handlePinGo = () => {
+  const handlePinDigit = useCallback(
+    (d: string) => {
+      setPinError('');
+      if (pinStage === 'enter') {
+        setPinInput((prev) => (prev.length >= 4 ? prev : prev + d));
+      } else if (pinStage === 'confirm') {
+        setConfirmPinInput((prev) => (prev.length >= 4 ? prev : prev + d));
+      }
+    },
+    [pinStage]
+  );
+
+  const handlePinBackspace = useCallback(() => {
+    setPinError('');
+    if (pinStage === 'enter') {
+      setPinInput((prev) => prev.slice(0, -1));
+    } else if (pinStage === 'confirm') {
+      setConfirmPinInput((prev) => prev.slice(0, -1));
+    }
+  }, [pinStage]);
+
+  const handlePinGo = useCallback(() => {
     setPinError('');
     if (pinStage === 'enter') {
       if (pinInput.length !== 4) {
@@ -113,9 +136,9 @@ export const OnboardingScreen: React.FC = () => {
       }
       setPinStage('confirmed');
     }
-  };
+  }, [confirmPinInput, pinInput, pinStage]);
 
-  const handleFinish = async () => {
+  const handleFinish = useCallback(async () => {
     if (pinStage !== 'confirmed' || pinInput.length !== 4) {
       setPinError('Please enter and confirm your 4-digit Parent PIN first.');
       return;
@@ -142,7 +165,56 @@ export const OnboardingScreen: React.FC = () => {
       parentPin: pinInput,
       accentColor,
     });
-  };
+  }, [
+    accentColor,
+    completeOnboarding,
+    petName,
+    pinInput,
+    pinStage,
+    selectedSpecies,
+    selectedTemplateIds,
+    sessionSetupMode,
+    state.factStats,
+  ]);
+
+  useEffect(() => {
+    if (step !== 5) return;
+    const activePinLength = pinStage === 'confirm' ? confirmPinInput.length : pinInput.length;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (pinStage === 'confirmed') {
+        if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault();
+          void handleFinish();
+        }
+        return;
+      }
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        if (activePinLength < 4) {
+          soundEngine.playTap();
+          handlePinDigit(e.key);
+        }
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        soundEngine.playTap();
+        handlePinBackspace();
+      } else if (e.key === 'Enter' && activePinLength === 4) {
+        e.preventDefault();
+        handlePinGo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    confirmPinInput.length,
+    handleFinish,
+    handlePinBackspace,
+    handlePinDigit,
+    handlePinGo,
+    pinInput.length,
+    pinStage,
+    step,
+  ]);
 
   const activeStageInfo =
     selectedStage === 'all'
@@ -457,6 +529,7 @@ export const OnboardingScreen: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {displayedTemplates.map((t) => {
                         const active = selectedTemplateIds.includes(t.id);
+                        const opBadge = getTemplateOperationBadge(t);
                         return (
                           <button
                             key={t.id}
@@ -473,9 +546,17 @@ export const OnboardingScreen: React.FC = () => {
                                 {active ? '✓ ' : ''}
                                 {t.name}
                               </span>
-                              <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
-                                {t.badge}
-                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  title={opBadge.fullLabel}
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${opBadge.className}`}
+                                >
+                                  {opBadge.label}
+                                </span>
+                                <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                                  {t.badge}
+                                </span>
+                              </div>
                             </div>
                             <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                               {t.subtitle}
@@ -593,22 +674,8 @@ export const OnboardingScreen: React.FC = () => {
                 </div>
               ) : (
                 <KeypadNumpad
-                  onDigit={(d) => {
-                    setPinError('');
-                    if (pinStage === 'enter') {
-                      setPinInput((prev) => (prev.length >= 4 ? prev : prev + d));
-                    } else {
-                      setConfirmPinInput((prev) => (prev.length >= 4 ? prev : prev + d));
-                    }
-                  }}
-                  onBackspace={() => {
-                    setPinError('');
-                    if (pinStage === 'enter') {
-                      setPinInput((prev) => prev.slice(0, -1));
-                    } else {
-                      setConfirmPinInput((prev) => prev.slice(0, -1));
-                    }
-                  }}
+                  onDigit={handlePinDigit}
+                  onBackspace={handlePinBackspace}
                   onSubmit={handlePinGo}
                   digitsDisabled={
                     (pinStage === 'enter' ? pinInput.length : confirmPinInput.length) >= 4

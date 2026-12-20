@@ -4,6 +4,7 @@ import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
 import {
   CurriculumStage,
   getTemplateOperation,
+  getTemplateOperationBadge,
   resolveTemplateConfig,
   sortTemplatesByCurriculum,
   STARTER_TEMPLATES,
@@ -354,7 +355,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
           </div>
 
           {chooseMode === 'custom' ? (
-            <div className="h-[460px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-5">
+            <div className="h-[580px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-5">
               <div className="space-y-2 max-w-md">
                 <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
                   Build Custom from Scratch
@@ -401,7 +402,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
               };
 
               return (
-                <div className="h-[510px] flex flex-col justify-between gap-3 pt-1">
+                <div className="h-[580px] flex flex-col justify-between gap-3 pt-1">
                   <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
                     <TemplateFilterBar
                       selectedOperation={operationFilter}
@@ -423,6 +424,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                         {displayedTemplates.map((t) => {
                           const active = selectedTemplateIds.includes(t.id);
                           const alreadyAdded = savedNames.has(t.name.trim().toLowerCase());
+                          const opBadge = getTemplateOperationBadge(t);
                           return (
                             <button
                               key={t.id}
@@ -445,6 +447,12 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                                       Already Added
                                     </span>
                                   )}
+                                  <span
+                                    title={opBadge.fullLabel}
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${opBadge.className}`}
+                                  >
+                                    {opBadge.label}
+                                  </span>
                                   <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
                                     {t.badge}
                                   </span>
@@ -585,6 +593,85 @@ export const CustomPracticeSetupScreen: React.FC = () => {
 
               {isGridOperation ? (
                 <>
+                  {/* Curriculum Table Presets by School Year */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                      Curriculum Tables (By School Year)
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(
+                        [
+                          {
+                            id: 'y2',
+                            label: activeOperation === 'division' ? '÷2, 5, 10' : '2×, 5×, 10×',
+                            yearLabel: 'Year 2',
+                            tables: [2, 5, 10],
+                            secondFactors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                          },
+                          {
+                            id: 'y3_focus',
+                            label: activeOperation === 'division' ? '÷3, 4, 8' : '3×, 4×, 8×',
+                            yearLabel: 'Year 3 Focus',
+                            tables: [3, 4, 8],
+                            secondFactors: [...ALL_TABLES],
+                          },
+                          {
+                            id: 'y3_all',
+                            label:
+                              activeOperation === 'division' ? '÷2–5, 8, 10' : '2–5×, 8×, 10×',
+                            yearLabel: 'Year 3 All',
+                            tables: [2, 3, 4, 5, 8, 10],
+                            secondFactors: [...ALL_TABLES],
+                          },
+                          {
+                            id: 'y4_6',
+                            label: activeOperation === 'division' ? 'All ÷1–12' : 'All 1×–12×',
+                            yearLabel: 'Year 4–6',
+                            tables: [...ALL_TABLES],
+                            secondFactors: [...ALL_TABLES],
+                          },
+                        ] as const
+                      ).map((preset) => {
+                        const sortedSelected = [...draftConfig.selectedTables].sort((a, b) => a - b);
+                        const sortedSecond = [...activeSecondFactors].sort((a, b) => a - b);
+                        const active =
+                          sortedSelected.length === preset.tables.length &&
+                          preset.tables.every((t, idx) => sortedSelected[idx] === t) &&
+                          sortedSecond.length === preset.secondFactors.length &&
+                          preset.secondFactors.every((f, idx) => sortedSecond[idx] === f);
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() =>
+                              updateConfig({
+                                selectedTables: [...preset.tables],
+                                selectedSecondFactors: [...preset.secondFactors],
+                                maxSecondFactor:
+                                  preset.secondFactors[preset.secondFactors.length - 1],
+                              })
+                            }
+                            style={accentBtnStyle(active)}
+                            className={`min-h-[48px] rounded-2xl border-2 px-2 py-1.5 text-center ${accentBtnClass(
+                              active
+                            )}`}
+                          >
+                            <div className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+                              {preset.label}
+                            </div>
+                            <div
+                              className={`text-[10px] font-semibold whitespace-nowrap ${
+                                active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                              }`}
+                            >
+                              {preset.yearLabel}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
@@ -733,13 +820,15 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                               })
                             }
                             style={accentBtnStyle(active)}
-                            className={`min-h-[48px] rounded-2xl border-2 px-2 py-1.5 text-center ${accentBtnClass(
+                            className={`min-h-[48px] rounded-2xl border-2 px-1 py-1.5 text-center ${accentBtnClass(
                               active
                             )}`}
                           >
-                            <div className="text-xs font-black">{bandMeta.label}</div>
+                            <div className="text-[11px] font-black whitespace-nowrap">
+                              {bandMeta.label}
+                            </div>
                             <div
-                              className={`text-[10px] font-semibold ${
+                              className={`text-[10px] font-semibold whitespace-nowrap ${
                                 active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
                               }`}
                             >
@@ -752,39 +841,113 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   </div>
 
                   {/* Custom Min / Max */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                        Minimum Number
-                      </span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={Math.max(0, (draftConfig.maxNumber ?? 20) - 1)}
-                        value={draftConfig.minNumber ?? 0}
-                        onChange={(e) => {
-                          const v = Math.max(0, Math.min(9999, Number(e.target.value) || 0));
-                          updateConfig({ minNumber: v });
-                        }}
-                        className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                        Maximum Number (2–10,000)
-                      </span>
-                      <input
-                        type="number"
-                        min={2}
-                        max={10000}
-                        value={draftConfig.maxNumber ?? 20}
-                        onChange={(e) => {
-                          const v = Math.max(2, Math.min(10000, Number(e.target.value) || 2));
-                          updateConfig({ maxNumber: v });
-                        }}
-                        className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100"
-                      />
-                    </label>
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-2.5">
+                      <div>
+                        <label
+                          htmlFor="custom-min-number"
+                          className="block text-xs font-extrabold text-neutral-800 dark:text-neutral-200"
+                        >
+                          Minimum Number
+                        </label>
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Lowest value (0–9,999)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Decrease minimum number"
+                          onClick={() =>
+                            updateConfig({
+                              minNumber: Math.max(0, (draftConfig.minNumber ?? 0) - 1),
+                            })
+                          }
+                          className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          -
+                        </button>
+                        <input
+                          id="custom-min-number"
+                          type="number"
+                          min={0}
+                          max={Math.max(0, (draftConfig.maxNumber ?? 20) - 1)}
+                          value={draftConfig.minNumber ?? 0}
+                          onChange={(e) => {
+                            const v = Math.max(0, Math.min(9999, Number(e.target.value) || 0));
+                            updateConfig({ minNumber: v });
+                          }}
+                          className="no-spinner w-20 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Increase minimum number"
+                          onClick={() =>
+                            updateConfig({
+                              minNumber: Math.min(
+                                Math.max(0, (draftConfig.maxNumber ?? 20) - 1),
+                                (draftConfig.minNumber ?? 0) + 1
+                              ),
+                            })
+                          }
+                          className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-2.5">
+                      <div>
+                        <label
+                          htmlFor="custom-max-number"
+                          className="block text-xs font-extrabold text-neutral-800 dark:text-neutral-200"
+                        >
+                          Maximum Number
+                        </label>
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Highest value (2–10,000)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Decrease maximum number"
+                          onClick={() =>
+                            updateConfig({
+                              maxNumber: Math.max(2, (draftConfig.maxNumber ?? 20) - 1),
+                            })
+                          }
+                          className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          -
+                        </button>
+                        <input
+                          id="custom-max-number"
+                          type="number"
+                          min={2}
+                          max={10000}
+                          value={draftConfig.maxNumber ?? 20}
+                          onChange={(e) => {
+                            const v = Math.max(2, Math.min(10000, Number(e.target.value) || 2));
+                            updateConfig({ maxNumber: v });
+                          }}
+                          className="no-spinner w-20 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Increase maximum number"
+                          onClick={() =>
+                            updateConfig({
+                              maxNumber: Math.min(10000, (draftConfig.maxNumber ?? 20) + 1),
+                            })
+                          }
+                          className="h-10 w-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 font-black text-base text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Addition / Subtraction Question Mode */}
@@ -1175,7 +1338,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   [
                     { id: 'smart_mix', label: 'Smart Mix (Recommended)' },
                     { id: 'random', label: 'Random Shuffle' },
-                    { id: 'sequential', label: 'Sequential (1×, 2×, 3×...)' },
+                    { id: 'sequential', label: 'Sequential (1, 2, 3...)' },
                   ] as const
                 ).map((ord) => {
                   const active = draftConfig.questionOrder === ord.id;
@@ -1197,7 +1360,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   ? 'Smart Mix: Prioritises facts your child finds tricky or hasn’t practiced much (approx. 70%), while mixing in confident facts (approx. 30%) to keep momentum high.'
                   : draftConfig.questionOrder === 'random'
                   ? 'Random Shuffle: Picks evenly at random from all selected facts.'
-                  : 'Sequential: Walks through each selected table in order (1×, 2×, 3×...) to build pattern recognition.'}
+                  : 'Sequential: Walks through each selected fact in order (1, 2, 3...) to build pattern recognition.'}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">

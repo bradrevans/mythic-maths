@@ -3,15 +3,23 @@ import { CoverageSummary } from '../../engine/analytics';
 
 interface CoverageSummaryCardProps {
   summary: CoverageSummary;
+  operation?: 'multiplication' | 'division';
 }
 
-export const CoverageSummaryCard: React.FC<CoverageSummaryCardProps> = ({ summary }) => {
+export const CoverageSummaryCard: React.FC<CoverageSummaryCardProps> = ({
+  summary,
+  operation = 'multiplication',
+}) => {
+  const isDivision = operation === 'division';
+
   return (
     <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-            2×–12× Tables Coverage Summary
+            {isDivision
+              ? '÷2–÷12 Division Coverage Summary'
+              : '2×–12× Tables Coverage Summary'}
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {summary.totalPracticedCoreFacts} / {summary.totalCoreFacts} core facts practiced •{' '}
@@ -29,7 +37,7 @@ export const CoverageSummaryCard: React.FC<CoverageSummaryCardProps> = ({ summar
             <div key={row.table} className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 font-black text-neutral-500 dark:text-neutral-400">
-                  <span className="w-8">{row.table}×</span>
+                  <span className="w-8">{isDivision ? `÷${row.table}` : `${row.table}×`}</span>
                   {row.hasGoldRelic ? (
                     <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-200">
                       🥇 Gold

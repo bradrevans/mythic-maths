@@ -1,8 +1,95 @@
 import React, { useMemo } from 'react';
-import { CROWN_144_RELIC_ID, goldRelicId, makeFactKey, silverRelicId } from '../engine/mastery';
-import { AttemptRecord, CORE_TABLES, FactStatsSummary } from '../engine/types';
+import {
+  computeAllDivisionStats,
+  computeOperationBandStats,
+  CROWN_144_RELIC_ID,
+  getAttemptFactKey,
+  goldRelicId,
+  makeFactKey,
+  makeOperationFactKey,
+  silverRelicId,
+} from '../engine/mastery';
+import {
+  AttemptRecord,
+  CORE_TABLES,
+  FactStatsSummary,
+  NUMBER_RANGE_BANDS,
+} from '../engine/types';
 
 export type TrophyTier = 'none' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
+
+const TROPHY_TIER_RANK: Record<TrophyTier, number> = {
+  none: 0,
+  bronze: 1,
+  silver: 2,
+  gold: 3,
+  platinum: 4,
+  diamond: 5,
+};
+
+/**
+ * Computes the aggregate trophy tier across a list of child tiers:
+ * - 'none' if nothing has been started
+ * - 'bronze' if at least one item is started, until every item is at least 'silver'
+ * - otherwise the minimum tier across all items (so Diamond requires Diamond on all).
+ */
+export function aggregateTrophyTiers(tiers: TrophyTier[]): TrophyTier {
+  if (tiers.length === 0 || tiers.every((t) => t === 'none')) return 'none';
+  if (tiers.some((t) => TROPHY_TIER_RANK[t] < TROPHY_TIER_RANK.silver)) return 'bronze';
+
+  let minRank = TROPHY_TIER_RANK.diamond;
+  let minTier: TrophyTier = 'diamond';
+  for (const tier of tiers) {
+    const rank = TROPHY_TIER_RANK[tier];
+    if (rank < minRank) {
+      minRank = rank;
+      minTier = tier;
+    }
+  }
+  return minTier;
+}
+
+export function getDivisionTableTier(
+  table: number,
+  divisionStats: Record<string, FactStatsSummary> = {},
+  attemptedKeys: Set<string> = new Set()
+): TrophyTier {
+  const tableStats = CORE_TABLES.map(
+    (b) => divisionStats[makeOperationFactKey('division', table, b)]
+  );
+  const states = tableStats.map((s) => s?.state ?? 'UNSEEN');
+  const anyAttempted = CORE_TABLES.some((b) =>
+    attemptedKeys.has(makeOperationFactKey('division', table, b))
+  );
+  if (
+    tableStats.every(
+      (s) => s?.state === 'FLUENT' && (s.rollingMedianLatencyMs ?? Infinity) <= 2500
+    )
+  ) {
+    return 'diamond';
+  }
+  if (states.every((s) => s === 'FLUENT')) return 'platinum';
+  if (states.every((s) => s === 'STEADY_UNTIMED' || s === 'FLUENT')) return 'gold';
+  if (states.every((s) => s !== 'UNSEEN')) return 'silver';
+  if (anyAttempted || states.some((s) => s !== 'UNSEEN')) return 'bronze';
+  return 'none';
+}
+
+export function getBandTrophyTier(
+  stat?: FactStatsSummary,
+  rawTotal = 0
+): TrophyTier {
+  if (!stat || stat.state === 'UNSEEN') {
+    return rawTotal > 0 ? 'bronze' : 'none';
+  }
+  if (stat.state === 'FLUENT' && (stat.rollingMedianLatencyMs ?? Infinity) <= 3000) {
+    return 'diamond';
+  }
+  if (stat.state === 'FLUENT') return 'platinum';
+  if (stat.state === 'STEADY_UNTIMED') return 'gold';
+  if (stat.totalAttemptsCount >= 10 && stat.rollingAccuracy >= 0.7) return 'silver';
+  return 'bronze';
+}
 
 export function getTableTrophyTier(
   table: number,
@@ -191,13 +278,64 @@ export const MasteryRelicShelf: React.FC<MasteryRelicShelfProps> = ({
   compact = false,
 }) => {
   const relicSet = useMemo(() => new Set(earnedRelics), [earnedRelics]);
-  const attemptedKeys = useMemo(() => {
-    const set = new Set<string>();
+  const attemptCountsByFact = useMemo(() => {
+    const map: Record<string, number> = {};
     for (const a of attempts) {
-      set.add(makeFactKey(a.factorA, a.factorB));
+      const key = getAttemptFactKey(a);
+      map[key] = (map[key] ?? 0) + 1;
     }
-    return set;
+    return map;
   }, [attempts]);
+  const attemptedKeys = useMemo(
+    () => new Set(Object.keys(attemptCountsByFact)),
+    [attemptCountsByFact]
+  );
+
+  const divisionStats = useMemo(() => computeAllDivisionStats(attempts), [attempts]);
+  const additionBandStats = useMemo(
+    () => computeOperationBandStats(attempts, 'addition'),
+    [attempts]
+  );
+  const subtractionBandStats = useMemo(
+    () => computeOperationBandStats(attempts, 'subtraction'),
+    [attempts]
+  );
+
+  const shelfTrophies = useMemo(() => {
+    const addTier = aggregateTrophyTiers(
+      NUMBER_RANGE_BANDS.map((bandMax) => {
+        const key = `add:${bandMax}`;
+        return getBandTrophyTier(additionBandStats[key], attemptCountsByFact[key] ?? 0);
+      })
+    );
+    const subTier = aggregateTrophyTiers(
+      NUMBER_RANGE_BANDS.map((bandMax) => {
+        const key = `sub:${bandMax}`;
+        return getBandTrophyTier(subtractionBandStats[key], attemptCountsByFact[key] ?? 0);
+      })
+    );
+    const multTier = aggregateTrophyTiers(
+      CORE_TABLES.map((t) => getTableTrophyTier(t, relicSet, factStats, attemptedKeys))
+    );
+    const divTier = aggregateTrophyTiers(
+      CORE_TABLES.map((t) => getDivisionTableTier(t, divisionStats, attemptedKeys))
+    );
+    return [
+      { id: 'addition', label: '+', tier: addTier },
+      { id: 'subtraction', label: '−', tier: subTier },
+      { id: 'multiplication', label: '×', tier: multTier },
+      { id: 'division', label: '÷', tier: divTier },
+    ] as const;
+  }, [
+    additionBandStats,
+    attemptCountsByFact,
+    attemptedKeys,
+    divisionStats,
+    factStats,
+    relicSet,
+    subtractionBandStats,
+  ]);
+
   const hasCrown = relicSet.has(CROWN_144_RELIC_ID);
 
   return (
@@ -207,31 +345,44 @@ export const MasteryRelicShelf: React.FC<MasteryRelicShelfProps> = ({
         x="0"
         y="46"
         width="370"
-        height="14"
-        rx="7"
+        height="22"
+        rx="8"
         fill="#78350F"
-        opacity="0.82"
+        opacity="0.92"
       />
       <rect x="12" y="42" width="346" height="6" rx="3" fill="#B45309" />
 
-      {CORE_TABLES.map((table, idx) => {
-        const tier = getTableTrophyTier(table, relicSet, factStats, attemptedKeys);
-        const x = 18 + idx * 31;
+      {shelfTrophies.map((item, idx) => {
+        const x = 46 + idx * 78;
 
         return (
-          <g key={table} transform={`translate(${x}, 10)`}>
-            <TrophyGraphic tier={tier} />
+          <g key={item.id} transform={`translate(${x}, 8)`}>
+            <g transform="scale(1.08)">
+              <TrophyGraphic tier={item.tier} />
+            </g>
             {!compact && (
-              <text
-                x="11"
-                y="56"
-                textAnchor="middle"
-                fontSize="9"
-                fontWeight="800"
-                fill="#FEF3C7"
-              >
-                {table}
-              </text>
+              <g>
+                <rect
+                  x="-8"
+                  y="39"
+                  width="40"
+                  height="19"
+                  rx="6"
+                  fill="#451A03"
+                  stroke="#FBBF24"
+                  strokeWidth="1.4"
+                />
+                <text
+                  x="12"
+                  y="52.5"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontWeight="900"
+                  fill="#FEF3C7"
+                >
+                  {item.label}
+                </text>
+              </g>
             )}
           </g>
         );
