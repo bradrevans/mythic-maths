@@ -38,7 +38,7 @@ export const ParentSettingsView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mythic-tables-backup-${profile.lastLoginDate}.json`;
+    a.download = `mythic-maths-backup-${profile.lastLoginDate}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatusMsg('Backup JSON downloaded.');
@@ -52,7 +52,7 @@ export const ParentSettingsView: React.FC = () => {
       await importDataJson(text);
       setStatusMsg('Backup imported successfully!');
     } catch {
-      setStatusMsg('Could not import file. Please check it is a valid Mythic Tables JSON backup.');
+      setStatusMsg('Could not import file. Please check it is a valid Mythic Maths JSON backup.');
     }
     e.target.value = '';
   };

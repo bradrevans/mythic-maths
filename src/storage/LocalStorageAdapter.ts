@@ -151,7 +151,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   async importJson(jsonData: string): Promise<void> {
     const parsed = JSON.parse(jsonData) as Partial<ExportedSanctuaryBundle>;
     if (!parsed || typeof parsed !== 'object' || !parsed.profile) {
-      throw new Error('Invalid Mythic Tables backup file.');
+      throw new Error('Invalid Mythic Maths backup file.');
     }
     const today = this.clock.todayDateString();
     const now = this.clock.nowMs();

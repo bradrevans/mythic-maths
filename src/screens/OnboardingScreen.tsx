@@ -194,7 +194,7 @@ export const OnboardingScreen: React.FC = () => {
                 className="font-logo text-2xl sm:text-4xl font-black tracking-wider uppercase"
                 style={{ color: MYTHIC_GOLD }}
               >
-                Mythic Tables
+                Mythic Maths
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-neutral-100">

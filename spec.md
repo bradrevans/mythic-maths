@@ -1,7 +1,7 @@
-# Mythic Tables — MVP Master Product & Technical Specification
+# Mythic Maths — MVP Master Product & Technical Specification
 
 * **Document Version:** 1.0 (Custom-Only Parent-Controlled MVP)
-* **Working Title:** Mythic Tables (configurable via app config)
+* **Working Title:** Mythic Maths (configurable via app config)
 * **Target Audience:** Primary school children aged 6–11 (Key Stage 1 and Key Stage 2), alongside parents and primary school teachers.
 * **Core Premise:** A virtual mythical creature sanctuary for practising times tables. Inspired by the engagement loop of TT Rockstars, but replacing disposable rockstar avatar outfits with caring for mythical creatures (Dragon, Gryphon, Unicorn), decorating layered 2D habitat pens, triggering playful pet interactions, and unlocking new species over time—powered by a single configurable practice engine (**Custom Quest**) that puts parents in full control, backed by a dual-metric (accuracy + response latency) 12×12 heatmap and diagnostic console.
 * **Design Mantra:** Purely positive, additive care loop. Pets never starve, become ill, lose hearts, or lose items when a child misses days. Away time simply means the creature naps peacefully and wakes excitedly on return.
@@ -60,7 +60,7 @@ The `StorageAdapter` contracts rely exclusively on asynchronous Promise signatur
 ## 2.2 Complete Project Directory Structure
 
 ```text
-mythic-tables/
+mythic-maths/
 ├── index.html
 ├── package.json
 ├── tsconfig.json
@@ -161,7 +161,7 @@ mythic-tables/
 
 ### Onboarding Flow (4 Quick Steps)
 
-1. **Welcome:** Brief friendly intro explaining Mythic Tables (plus a discreet note inviting a parent to help pick Quest #1).
+1. **Welcome:** Brief friendly intro explaining Mythic Maths (plus a discreet note inviting a parent to help pick Quest #1).
 2. **Choose Companion:** Pick 1 complimentary starter creature (`dragon`, `gryphon`, or `unicorn`), automatically unlocking its paired pen.
 3. **Name Companion:** Pick from safe preset names (*Spark, Pip, Pebble, Gust, Nimbus, Clover, Nova, Bramble, Zephyr, Luma*) or type a local nickname (alphanumeric/space filter, max 16 characters, basic profanity blocklist).
 4. **Pick Quest #1:** Choose one starter template to save automatically as the first pinned Saved Quest (defaults to **First Steps** `[2, 5, 10]`, max second factor `10`, `8` Qs, Untimed—or tap "Parent: Customise First" to open the Adult Gate and configure immediately). Enter the Sanctuary with a gentle sparkle and pulsing CTA on **Practise**.
@@ -803,9 +803,9 @@ CREATE TABLE fact_flags (
 # 10. Copy-Paste AI Kickoff Prompt (v1.0)
 
 ```text
-You are an expert full-stack TypeScript engineer building "Mythic Tables" (v1.0 Custom-Only Parent-Controlled MVP Specification).
+You are an expert full-stack TypeScript engineer building "Mythic Maths" (v1.0 Custom-Only Parent-Controlled MVP Specification).
 
-Read the entire Mythic Tables MVP Master Product & Technical Specification v1.0 before generating code.
+Read the entire Mythic Maths MVP Master Product & Technical Specification v1.0 before generating code.
 
 Follow this exact implementation plan:
 1. Execute Milestone 1: Implement all pure domain files in src/engine/ (types.ts, clock.ts, mastery.ts, customPicker.ts, errorClassifier.ts, economy.ts, analytics.ts) and verify that 100% of unit tests in src/tests/engine/ pass under Vitest. Do NOT build questionPicker.ts or mtcGenerator.ts.

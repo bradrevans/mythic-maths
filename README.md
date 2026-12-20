@@ -1,6 +1,6 @@
-# Mythic Tables
+# Mythic Maths
 
-A positive-care multiplication (1×1 to 12×12) practice app for children, built with parent-controlled custom quests, a collectible creature sanctuary, and diagnostic recall analytics.
+A positive-care maths practice app (Multiplication, Division, Addition, and Subtraction) for children, built with parent-controlled custom quests, a collectible creature sanctuary, and diagnostic recall analytics.
 
 ## Features
 

@@ -1,6 +1,6 @@
 import { AccentColor, ErrorPattern } from '../engine/types';
 
-export const APP_TITLE = 'Mythic Tables';
+export const APP_TITLE = 'Mythic Maths';
 
 export const ACCENT_COLOR_OPTIONS: Array<{
   id: AccentColor;

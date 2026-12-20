@@ -33,12 +33,12 @@ jobs:
         run: npm run build
 
       - name: Package dist archive
-        run: tar -czf mythic-tables-dist.tar.gz -C dist .
+        run: tar -czf mythic-maths-dist.tar.gz -C dist .
 
       - name: Publish to latest release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Latest Build
-          files: mythic-tables-dist.tar.gz
+          files: mythic-maths-dist.tar.gz
           make_latest: true

@@ -15,13 +15,13 @@ import { AppScreen, useSanctuary } from './state/SanctuaryContext';
 import { SanctuaryProvider } from './state/SanctuaryProvider';
 
 const SCREEN_TITLES: Record<AppScreen, string> = {
-  sanctuary: 'Mythic Tables - Sanctuary',
-  practice: 'Mythic Tables - Practice Hub',
-  atlas: 'Mythic Tables - Trophies',
-  parents: 'Mythic Tables - Parent Console',
-  custom_setup: 'Mythic Tables - Quest Manager',
-  active_practice: 'Mythic Tables - Practice',
-  session_summary: 'Mythic Tables - Summary',
+  sanctuary: 'Mythic Maths - Sanctuary',
+  practice: 'Mythic Maths - Practice Hub',
+  atlas: 'Mythic Maths - Trophies',
+  parents: 'Mythic Maths - Parent Console',
+  custom_setup: 'Mythic Maths - Quest Manager',
+  active_practice: 'Mythic Maths - Practice',
+  session_summary: 'Mythic Maths - Summary',
 };
 
 const AppShell: React.FC = () => {
@@ -49,9 +49,9 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     if (!state.profile?.onboardingCompleted) {
-      document.title = 'Mythic Tables';
+      document.title = 'Mythic Maths';
     } else {
-      document.title = SCREEN_TITLES[state.activeScreen] ?? 'Mythic Tables';
+      document.title = SCREEN_TITLES[state.activeScreen] ?? 'Mythic Maths';
     }
   }, [state.activeScreen, state.profile?.onboardingCompleted]);
 
@@ -95,7 +95,7 @@ const AppShell: React.FC = () => {
               navigate('sanctuary');
               setMobileMenuOpen(false);
             }}
-            aria-label="Mythic Tables — Go to Sanctuary"
+            aria-label="Mythic Maths — Go to Sanctuary"
             className="min-h-[48px] flex items-center gap-2.5 text-left shrink-0"
           >
             <MythicLogo size={44} className="shrink-0" />
@@ -103,7 +103,7 @@ const AppShell: React.FC = () => {
               className="font-logo text-lg sm:text-2xl font-black tracking-wider uppercase"
               style={{ color: MYTHIC_GOLD }}
             >
-              Mythic Tables
+              Mythic Maths
             </span>
           </button>
 
