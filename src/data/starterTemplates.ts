@@ -383,7 +383,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'my_weak_spots',
     name: 'My Weak Spots',
-    subtitle: 'Auto-picks 2–4 tables needing practice • 10 Qs • Soft 10s',
+    subtitle: 'Auto-picks 2–4 tables with recorded mistakes (or 6×, 7×, 8× if none yet) • 10 Qs',
     badge: 'Adaptive',
     stage: 'y5_6',
     isDynamicWeakSpots: true,

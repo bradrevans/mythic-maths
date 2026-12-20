@@ -39,7 +39,6 @@ export const OnboardingScreen: React.FC = () => {
   const [petName, setPetName] = useState<string>('');
   const [nameError, setNameError] = useState<string>('');
   const [selectedStage, setSelectedStage] = useState<'all' | CurriculumStage>('all');
-  const [sessionSearch, setSessionSearch] = useState<string>('');
   const [sessionSetupMode, setSessionSetupMode] = useState<'later' | 'add'>('add');
   const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
   const [accentColor, setAccentColor] = useState<AccentColor>(
@@ -146,15 +145,10 @@ export const OnboardingScreen: React.FC = () => {
       ? null
       : YEAR_GROUP_OPTIONS.find((y) => y.id === selectedStage) ?? null;
 
-  const normalizedSearch = sessionSearch.trim().toLowerCase();
   const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
+    if (t.isDynamicWeakSpots) return false;
     if (selectedStage !== 'all' && t.stage !== selectedStage) return false;
-    if (!normalizedSearch) return true;
-    return (
-      t.name.toLowerCase().includes(normalizedSearch) ||
-      t.subtitle.toLowerCase().includes(normalizedSearch) ||
-      t.badge.toLowerCase().includes(normalizedSearch)
-    );
+    return true;
   });
 
   const selectedTemplates = selectedTemplateIds
@@ -427,15 +421,7 @@ export const OnboardingScreen: React.FC = () => {
 
             {sessionSetupMode === 'add' && (
               <div className="space-y-3 pt-1">
-                {/* Search + Year Filter */}
-                <input
-                  type="search"
-                  value={sessionSearch}
-                  onChange={(e) => setSessionSearch(e.target.value)}
-                  placeholder="Search sessions by name, table (e.g. 6×), or mode..."
-                  className="w-full min-h-[42px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 focus:border-neutral-400 focus:outline-none"
-                />
-
+                {/* Year Filter */}
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -484,42 +470,36 @@ export const OnboardingScreen: React.FC = () => {
                 )}
 
                 {/* Template list */}
-                {displayedTemplates.length === 0 ? (
-                  <p className="text-xs text-center text-neutral-500 dark:text-neutral-400 py-4">
-                    No sessions match your search. Try clearing the search or switching to All Years.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
-                    {displayedTemplates.map((t) => {
-                      const active = selectedTemplateIds.includes(t.id);
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => toggleTemplateId(t.id)}
-                          className={`rounded-2xl border-2 p-3 text-left ${
-                            active
-                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
-                              : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
-                              {active ? '✓ ' : ''}
-                              {t.name}
-                            </span>
-                            <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
-                              {t.badge}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                            {t.subtitle}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                  {displayedTemplates.map((t) => {
+                    const active = selectedTemplateIds.includes(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => toggleTemplateId(t.id)}
+                        className={`rounded-2xl border-2 p-3 text-left ${
+                          active
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
+                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+                            {active ? '✓ ' : ''}
+                            {t.name}
+                          </span>
+                          <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
+                            {t.badge}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                          {t.subtitle}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
 
                 {/* Selected summary across all years */}
                 <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs space-y-1.5">
