@@ -207,13 +207,38 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     { label: 'Diamond', hint: 'All mastered', tier: 'diamond' },
   ];
 
+  const renderSectionHeader = (symbol: string, title: string, subtitle: string) => (
+    <div className="flex items-center gap-3 pb-1 border-b border-neutral-200/80 dark:border-neutral-800">
+      <span
+        style={{ backgroundColor: 'var(--accent-500)' }}
+        className="h-10 w-10 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-xs shrink-0"
+      >
+        {symbol}
+      </span>
+      <div>
+        <h2 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-neutral-100 leading-tight">
+          {title}
+        </h2>
+        <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">{subtitle}</p>
+      </div>
+    </div>
+  );
+
   const renderRangeSection = (op: 'addition' | 'subtraction') => {
     const isAddition = op === 'addition';
     const bandStats = isAddition ? additionBandStats : subtractionBandStats;
     const prefix = isAddition ? 'add' : 'sub';
 
     return (
-      <section key={op} className="space-y-4">
+      <section
+        key={op}
+        className="rounded-3xl bg-white/80 dark:bg-neutral-900/70 border-2 border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 space-y-4 shadow-sm"
+      >
+        {renderSectionHeader(
+          isAddition ? '+' : '−',
+          isAddition ? 'Addition' : 'Subtraction',
+          'Range Trophies · Up to 10,000'
+        )}
         <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
           <div className="mb-1">
             <span className="text-sm font-black">
@@ -331,7 +356,15 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
       : null;
 
     return (
-      <section key={op} className="space-y-4">
+      <section
+        key={op}
+        className="rounded-3xl bg-white/80 dark:bg-neutral-900/70 border-2 border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 space-y-4 shadow-sm"
+      >
+        {renderSectionHeader(
+          isDivision ? '÷' : '×',
+          isDivision ? 'Division' : 'Multiplication',
+          isDivision ? 'Division Facts · ÷2–÷12' : 'Times Tables · 2×–12×'
+        )}
         <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
           <div className="mb-1">
             <span className="text-sm font-black">
