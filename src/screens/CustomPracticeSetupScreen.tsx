@@ -360,6 +360,9 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 selectedTemplateIds.length === 1
                   ? STARTER_TEMPLATES.find((t) => t.id === selectedTemplateIds[0]) ?? null
                   : null;
+              const savedNames = new Set(
+                profile.savedCustomPresets.map((p) => p.name.trim().toLowerCase())
+              );
               const toggleTemplate = (id: string) => {
                 setSelectedTemplateIds((prev) =>
                   prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -423,6 +426,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {displayedTemplates.map((t) => {
                           const active = selectedTemplateIds.includes(t.id);
+                          const alreadyAdded = savedNames.has(t.name.trim().toLowerCase());
                           return (
                             <button
                               key={t.id}
@@ -439,9 +443,16 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                                   {active ? '✓ ' : ''}
                                   {t.name}
                                 </span>
-                                <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
-                                  {t.badge}
-                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {alreadyAdded && (
+                                    <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:text-sky-200">
+                                      Already Added
+                                    </span>
+                                  )}
+                                  <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                                    {t.badge}
+                                  </span>
+                                </div>
                               </div>
                               <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                                 {t.subtitle}
