@@ -419,86 +419,102 @@ export const OnboardingScreen: React.FC = () => {
               </button>
             </div>
 
-            {sessionSetupMode === 'add' && (
-              <div className="space-y-3 pt-1">
-                {/* Year Filter */}
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStage('all')}
-                    style={
-                      selectedStage === 'all'
-                        ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                        : undefined
-                    }
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                      selectedStage === 'all'
-                        ? 'text-white'
-                        : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                    }`}
-                  >
-                    All Years
-                  </button>
-                  {YEAR_GROUP_OPTIONS.map((yg) => {
-                    const active = selectedStage === yg.id;
-                    return (
-                      <button
-                        key={yg.id}
-                        type="button"
-                        onClick={() => setSelectedStage(yg.id)}
-                        style={
-                          active
-                            ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                            : undefined
-                        }
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                          active
-                            ? 'text-white'
-                            : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-                        }`}
-                      >
-                        {yg.label} ({yg.ages})
-                      </button>
-                    );
-                  })}
+            {sessionSetupMode === 'later' ? (
+              <div className="min-h-[400px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
+                <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                  No Starter Sessions Selected
                 </div>
+                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 max-w-md">
+                  Your Practice Hub will start empty. Whenever you&rsquo;re ready, head to the{' '}
+                  <strong>Practice Hub</strong> and use your Parent PIN to build custom quests or
+                  pick starter templates.
+                </p>
+              </div>
+            ) : (
+              <div className="min-h-[400px] flex flex-col justify-between gap-3 pt-1">
+                <div className="space-y-3">
+                  {/* Year Filter */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStage('all')}
+                      style={
+                        selectedStage === 'all'
+                          ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                          : undefined
+                      }
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                        selectedStage === 'all'
+                          ? 'text-white'
+                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                      }`}
+                    >
+                      All Years
+                    </button>
+                    {YEAR_GROUP_OPTIONS.map((yg) => {
+                      const active = selectedStage === yg.id;
+                      return (
+                        <button
+                          key={yg.id}
+                          type="button"
+                          onClick={() => setSelectedStage(yg.id)}
+                          style={
+                            active
+                              ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                              : undefined
+                          }
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                            active
+                              ? 'text-white'
+                              : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                          }`}
+                        >
+                          {yg.label} ({yg.ages})
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                {activeStageInfo && (
-                  <p className="rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100">
-                    {activeStageInfo.guidance}
-                  </p>
-                )}
+                  {/* Always-rendered curriculum guidance box so height stays steady */}
+                  <div className="min-h-[48px] flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100">
+                    {activeStageInfo
+                      ? activeStageInfo.guidance
+                      : 'Showing all templates across Reception / Year 1 through Year 6. Pick a school year above for curriculum guidance.'}
+                  </div>
 
-                {/* Template list */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
-                  {displayedTemplates.map((t) => {
-                    const active = selectedTemplateIds.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleTemplateId(t.id)}
-                        className={`rounded-2xl border-2 p-3 text-left ${
-                          active
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
-                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
-                            {active ? '✓ ' : ''}
-                            {t.name}
-                          </span>
-                          <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
-                            {t.badge}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                          {t.subtitle}
-                        </p>
-                      </button>
-                    );
-                  })}
+                  {/* Fixed-height template list */}
+                  <div className="h-[240px] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {displayedTemplates.map((t) => {
+                        const active = selectedTemplateIds.includes(t.id);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => toggleTemplateId(t.id)}
+                            className={`rounded-2xl border-2 p-3 text-left ${
+                              active
+                                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
+                                : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+                                {active ? '✓ ' : ''}
+                                {t.name}
+                              </span>
+                              <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
+                                {t.badge}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                              {t.subtitle}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Selected summary across all years */}
