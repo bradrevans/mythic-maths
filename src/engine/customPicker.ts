@@ -1,14 +1,19 @@
-import { makeFactKey } from './mastery';
+import { makeFactKey, makeOperationFactKey } from './mastery';
 import {
   CustomPracticeConfig,
   FactState,
   FactStatsSummary,
+  MathOperation,
   QuestionCandidate,
 } from './types';
 
 export interface PoolFact {
+  operation?: MathOperation;
   factorA: number;
   factorB: number;
+  correctAnswer?: number;
+  divisor?: number;
+  quotient?: number;
   factKey: string;
 }
 
@@ -52,11 +57,26 @@ export function normalizeCustomConfig(config: CustomPracticeConfig): CustomPract
       ? false
       : Boolean(config.bountiesEnabled);
 
+  const maxNumber =
+    config.maxNumber !== undefined
+      ? Math.max(2, Math.min(10000, Math.round(config.maxNumber)))
+      : undefined;
+  const minNumber =
+    config.minNumber !== undefined && maxNumber !== undefined
+      ? Math.max(0, Math.min(maxNumber - 1, Math.round(config.minNumber)))
+      : config.minNumber !== undefined
+      ? Math.max(0, Math.round(config.minNumber))
+      : undefined;
+
   return {
     ...config,
+    operation: config.operation ?? 'multiplication',
     selectedTables,
     maxSecondFactor,
     selectedSecondFactors,
+    maxNumber,
+    minNumber,
+    additionMode: config.additionMode ?? 'any',
     timerMode,
     bountiesEnabled,
     questionCount: Math.max(1, Math.round(config.questionCount || 8)),
@@ -77,16 +97,84 @@ export function isCountsTowardFluency(config: CustomPracticeConfig): boolean {
 }
 
 /**
- * Builds the deduplicated pool of eligible directed multiplication facts.
+ * Builds the deduplicated pool of eligible facts.
+ * For addition/subtraction with maxNumber > 20, generates a representative sample pool.
  */
 export function buildEligiblePool(rawConfig: CustomPracticeConfig): PoolFact[] {
   const config = normalizeCustomConfig(rawConfig);
+  const op = config.operation ?? 'multiplication';
+
+  if (op === 'addition' || op === 'subtraction') {
+    const maxNum = config.maxNumber ?? 20;
+    const minNum = config.minNumber ?? 1;
+    const mode = config.additionMode ?? 'any';
+    const pool: PoolFact[] = [];
+    const seen = new Set<string>();
+
+    if (maxNum <= 20 && mode === 'any') {
+      for (let a = minNum; a <= maxNum; a++) {
+        for (let b = minNum; b <= maxNum; b++) {
+          if (op === 'addition' && a + b <= maxNum) {
+            const k = `${a}+${b}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              pool.push({
+                operation: 'addition',
+                factorA: a,
+                factorB: b,
+                correctAnswer: a + b,
+                factKey: makeOperationFactKey('addition', a, b),
+              });
+            }
+          } else if (op === 'subtraction' && a >= b) {
+            const k = `${a}-${b}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              pool.push({
+                operation: 'subtraction',
+                factorA: a,
+                factorB: b,
+                correctAnswer: a - b,
+                factKey: makeOperationFactKey('subtraction', a, b),
+              });
+            }
+          }
+        }
+      }
+      return pool;
+    }
+
+    // For bonds or larger ranges, return a deterministic seeded pool for inspection/sequential use
+    return generateArithmeticCandidates(config, 120, () => 0.5, true);
+  }
+
   const seen = new Set<string>();
   const pool: PoolFact[] = [];
 
   const secondFactors =
     config.selectedSecondFactors ??
     Array.from({ length: config.maxSecondFactor }, (_, i) => i + 1);
+
+  if (op === 'division') {
+    for (const divisor of config.selectedTables) {
+      for (const quotient of secondFactors) {
+        const key = makeOperationFactKey('division', divisor, quotient);
+        if (!seen.has(key)) {
+          seen.add(key);
+          pool.push({
+            operation: 'division',
+            factorA: divisor * quotient,
+            factorB: divisor,
+            correctAnswer: quotient,
+            divisor,
+            quotient,
+            factKey: key,
+          });
+        }
+      }
+    }
+    return pool;
+  }
 
   for (const a of config.selectedTables) {
     for (const b of secondFactors) {
@@ -106,6 +194,108 @@ export function buildEligiblePool(rawConfig: CustomPracticeConfig): PoolFact[] {
   }
 
   return pool;
+}
+
+function generateArithmeticCandidates(
+  config: CustomPracticeConfig,
+  count: number,
+  rng: () => number,
+  deterministic = false
+): PoolFact[] {
+  const op = config.operation === 'subtraction' ? 'subtraction' : 'addition';
+  const maxNum = config.maxNumber ?? 20;
+  const minNum = Math.min(config.minNumber ?? 1, maxNum - 1);
+  const mode = config.additionMode ?? 'any';
+  const results: PoolFact[] = [];
+  const recentPairs: string[] = [];
+
+  const randInt = (lo: number, hi: number, stepIdx: number): number => {
+    const span = Math.max(1, hi - lo + 1);
+    if (deterministic) return lo + ((stepIdx * 7 + 3) % span);
+    return lo + Math.floor(rng() * span);
+  };
+
+  for (let i = 0; i < count; i++) {
+    let a = 0;
+    let b = 0;
+    for (let attempt = 0; attempt < 15; attempt++) {
+      if (mode === 'bonds') {
+        const target =
+          maxNum <= 10 ? 10 : maxNum <= 20 ? 20 : maxNum <= 100 ? 100 : maxNum <= 1000 ? 1000 : 10000;
+        const part = randInt(1, Math.max(1, target - 1), i + attempt);
+        if (op === 'addition') {
+          a = part;
+          b = target - part;
+        } else {
+          a = target;
+          b = part;
+        }
+      } else if (mode === 'mental_tens') {
+        const base = randInt(Math.max(10, minNum), maxNum, i + attempt);
+        const stepChoices =
+          maxNum >= 1000
+            ? [1, 2, 5, 10, 20, 50, 100, 200, 500]
+            : maxNum >= 100
+            ? [1, 2, 5, 10, 20, 50, 100]
+            : [1, 2, 5, 10];
+        const delta = stepChoices[randInt(0, stepChoices.length - 1, i + attempt + 1)];
+        if (op === 'addition') {
+          a = Math.min(base, maxNum - delta);
+          if (a < minNum) a = minNum;
+          b = Math.min(delta, maxNum - a);
+        } else {
+          a = Math.max(base, delta + minNum);
+          if (a > maxNum) a = maxNum;
+          b = Math.min(delta, a);
+        }
+      } else {
+        if (op === 'addition') {
+          a = randInt(minNum, Math.max(minNum, maxNum - minNum), i + attempt);
+          const maxB = Math.max(minNum, maxNum - a);
+          b = randInt(minNum, maxB, i + attempt + 3);
+        } else {
+          a = randInt(Math.max(minNum + 1, 2), maxNum, i + attempt);
+          b = randInt(minNum, a, i + attempt + 3);
+        }
+      }
+
+      const pairSig = `${a}:${b}`;
+      if (!recentPairs.slice(-4).includes(pairSig)) {
+        recentPairs.push(pairSig);
+        break;
+      }
+    }
+
+    const correctAnswer = op === 'addition' ? a + b : a - b;
+    results.push({
+      operation: op,
+      factorA: a,
+      factorB: b,
+      correctAnswer,
+      factKey: makeOperationFactKey(op, a, b),
+    });
+  }
+
+  return results;
+}
+
+/**
+ * Estimates the total number of distinct problems for display in Quest Builder / Hub.
+ */
+export function estimatePoolSize(rawConfig: CustomPracticeConfig): number {
+  const config = normalizeCustomConfig(rawConfig);
+  const op = config.operation ?? 'multiplication';
+  if (op === 'addition' || op === 'subtraction') {
+    const maxNum = config.maxNumber ?? 20;
+    if (maxNum <= 20 && (config.additionMode ?? 'any') === 'any') {
+      return buildEligiblePool(config).length;
+    }
+    if ((config.additionMode ?? 'any') === 'bonds') {
+      return maxNum <= 10 ? 9 : maxNum <= 20 ? 19 : maxNum - 1;
+    }
+    return Math.min(9999, Math.floor((maxNum * maxNum) / 2));
+  }
+  return buildEligiblePool(config).length;
 }
 
 const STATE_WEIGHTS: Record<FactState, number> = {
@@ -171,6 +361,34 @@ export interface BuildSessionQueueParams {
 export function buildSessionQueue(params: BuildSessionQueueParams): QuestionCandidate[] {
   const config = normalizeCustomConfig(params.config);
   const rng = params.rng ?? Math.random;
+  const op = config.operation ?? 'multiplication';
+
+  if ((op === 'addition' || op === 'subtraction') && ((config.maxNumber ?? 20) > 20 || (config.additionMode ?? 'any') !== 'any')) {
+    const targetCount =
+      params.targetCount ??
+      (config.sessionLimitType === 'questions' ? config.questionCount : 24);
+    const items = generateArithmeticCandidates(
+      config,
+      targetCount,
+      rng,
+      config.questionOrder === 'sequential'
+    );
+    const maxBounties =
+      !config.bountiesEnabled ||
+      config.questionOrder === 'sequential' ||
+      config.showVisualHintBeforeAnswer
+        ? 0
+        : Math.min(3, Math.floor(targetCount / 4));
+    return items.map((item, idx) => ({
+      operation: item.operation,
+      factorA: item.factorA,
+      factorB: item.factorB,
+      correctAnswer: item.correctAnswer,
+      factKey: item.factKey,
+      isBounty: maxBounties > 0 && idx % 4 === 1 && idx / 4 < maxBounties,
+    }));
+  }
+
   const pool = buildEligiblePool(config);
   const poolSize = pool.length;
   if (poolSize === 0) return [];
@@ -277,8 +495,12 @@ export function buildSessionQueue(params: BuildSessionQueueParams): QuestionCand
       assignedBounties.add(item.factKey);
     }
     return {
+      operation: item.operation,
       factorA: item.factorA,
       factorB: item.factorB,
+      correctAnswer: item.correctAnswer,
+      divisor: item.divisor,
+      quotient: item.quotient,
       factKey: item.factKey,
       isBounty,
     };

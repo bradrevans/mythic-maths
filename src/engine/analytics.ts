@@ -1,10 +1,20 @@
-import { clampLatency, computeMedian, goldRelicId, makeFactKey, silverRelicId } from './mastery';
+import {
+  clampLatency,
+  computeMedian,
+  goldRelicId,
+  makeFactKey,
+  makeOperationFactKey,
+  silverRelicId,
+} from './mastery';
 import {
   AttemptRecord,
   CORE_TABLES,
   ErrorPattern,
   FactState,
   FactStatsSummary,
+  MathOperation,
+  NUMBER_RANGE_BANDS,
+  NumberRangeBand,
   PracticeSession,
 } from './types';
 
@@ -386,5 +396,168 @@ export function computeFatigueCurve(
     buckets,
     hasFatigueDrop: dropPercentagePoints >= 15,
     dropPercentagePoints,
+  };
+}
+
+export interface OperationSummaryRow {
+  operation: MathOperation;
+  totalAttempts: number;
+  correctCount: number;
+  accuracy: number | null;
+  medianLatencyMs: number | null;
+}
+
+const ALL_OPERATIONS: MathOperation[] = [
+  'multiplication',
+  'division',
+  'addition',
+  'subtraction',
+];
+
+/**
+ * Computes per-operation attempt counts, accuracy, and median latency.
+ */
+export function computeOperationSummary(
+  attempts: AttemptRecord[]
+): OperationSummaryRow[] {
+  return ALL_OPERATIONS.map((operation) => {
+    const filtered = attempts.filter(
+      (a) => (a.operation ?? 'multiplication') === operation
+    );
+    const totalAttempts = filtered.length;
+    const correctCount = filtered.filter((a) => a.isCorrect).length;
+    const correctLatencies = filtered
+      .filter((a) => a.isCorrect)
+      .map((a) => clampLatency(a.latencyMs));
+    return {
+      operation,
+      totalAttempts,
+      correctCount,
+      accuracy: totalAttempts > 0 ? correctCount / totalAttempts : null,
+      medianLatencyMs:
+        correctLatencies.length > 0 ? computeMedian(correctLatencies) : null,
+    };
+  });
+}
+
+export const RANGE_BAND_META: Record<
+  NumberRangeBand,
+  { label: string; yearLabel: string }
+> = {
+  10: { label: 'Within 10', yearLabel: 'Rec / Year 1' },
+  20: { label: 'Within 20', yearLabel: 'Year 1' },
+  100: { label: 'Within 100', yearLabel: 'Year 2' },
+  1000: { label: 'Within 1,000', yearLabel: 'Year 3' },
+  10000: { label: 'Within 10,000', yearLabel: 'Year 4–6' },
+};
+
+/**
+ * Computes the 2x-12x Division Coverage Summary across all 121 core division facts.
+ * Each division fact corresponds to divisor `table` (2..12) and quotient `other` (2..12).
+ */
+export function computeDivisionCoverageSummary(
+  divStats: Record<string, FactStatsSummary>,
+  earnedRelics: string[]
+): CoverageSummary {
+  const relicSet = new Set(earnedRelics);
+  const tables: TableCoverageRow[] = [];
+  let totalPracticedCoreFacts = 0;
+  let totalFluentCoreFacts = 0;
+
+  for (const table of CORE_TABLES) {
+    const counts: Record<FactState, number> = {
+      UNSEEN: 0,
+      NEEDS_PRACTICE: 0,
+      HESITANT: 0,
+      STEADY_UNTIMED: 0,
+      FLUENT: 0,
+    };
+    const attentionFacts: string[] = [];
+    let practicedCount = 0;
+
+    for (const other of CORE_TABLES) {
+      const key = makeOperationFactKey('division', table, other);
+      const stat = divStats[key];
+      const state: FactState = stat ? stat.state : 'UNSEEN';
+      counts[state]++;
+
+      if (state !== 'UNSEEN') {
+        practicedCount++;
+        totalPracticedCoreFacts++;
+      }
+      if (state === 'FLUENT') {
+        totalFluentCoreFacts++;
+      }
+      if (state === 'NEEDS_PRACTICE') {
+        attentionFacts.push(`${table * other}÷${table}`);
+      }
+    }
+
+    tables.push({
+      table,
+      counts,
+      practicedCount,
+      totalCoreFacts: CORE_TABLES.length,
+      hasSilverRelic: relicSet.has(`div:${silverRelicId(table)}`),
+      hasGoldRelic: relicSet.has(`div:${goldRelicId(table)}`),
+      attentionFacts,
+    });
+  }
+
+  return {
+    tables,
+    totalPracticedCoreFacts,
+    totalFluentCoreFacts,
+    totalCoreFacts: CORE_TABLES.length * CORE_TABLES.length,
+  };
+}
+
+export interface RangeBandSummaryRow {
+  band: NumberRangeBand;
+  label: string;
+  maxValue: number;
+  state: FactState;
+  totalAttempts: number;
+  accuracy: number | null;
+  medianLatencyMs: number | null;
+}
+
+export interface RangeBandCoverageSummary {
+  operation: 'addition' | 'subtraction';
+  bands: RangeBandSummaryRow[];
+  practicedBandsCount: number;
+  fluentBandsCount: number;
+  totalBandsCount: number;
+}
+
+/**
+ * Computes per-band coverage summary for addition or subtraction across the 5 UK curriculum bands.
+ */
+export function computeRangeBandSummary(
+  bandStats: Record<string, FactStatsSummary>,
+  operation: 'addition' | 'subtraction'
+): RangeBandCoverageSummary {
+  const prefix = operation === 'addition' ? 'add' : 'sub';
+  const bands: RangeBandSummaryRow[] = NUMBER_RANGE_BANDS.map((bandMax) => {
+    const stat = bandStats[`${prefix}:${bandMax}`];
+    const state: FactState = stat ? stat.state : 'UNSEEN';
+    const totalAttempts = stat ? stat.totalAttemptsCount : 0;
+    return {
+      band: bandMax,
+      label: RANGE_BAND_META[bandMax].label,
+      maxValue: bandMax,
+      state,
+      totalAttempts,
+      accuracy: totalAttempts > 0 && stat ? stat.rollingAccuracy : null,
+      medianLatencyMs: stat ? stat.rollingMedianLatencyMs : null,
+    };
+  });
+
+  return {
+    operation,
+    bands,
+    practicedBandsCount: bands.filter((b) => b.state !== 'UNSEEN').length,
+    fluentBandsCount: bands.filter((b) => b.state === 'FLUENT').length,
+    totalBandsCount: NUMBER_RANGE_BANDS.length,
   };
 }

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { buildEligiblePool } from '../engine/customPicker';
-import { makeFactKey } from '../engine/mastery';
-import { SavedCustomPreset } from '../engine/types';
+import { RANGE_BAND_META } from '../engine/analytics';
+import { buildEligiblePool, estimatePoolSize } from '../engine/customPicker';
+import { getRangeBandForValue, makeOperationFactKey } from '../engine/mastery';
+import { MathOperation, SavedCustomPreset } from '../engine/types';
 
 export interface QuestCardStats {
   completions: number;
@@ -39,6 +40,13 @@ interface SavedQuestCardProps {
 
 const GRID_NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
+const OPERATION_BADGES: Record<MathOperation, { symbol: string; label: string }> = {
+  multiplication: { symbol: '×', label: 'Multiplication' },
+  division: { symbol: '÷', label: 'Division' },
+  addition: { symbol: '+', label: 'Addition' },
+  subtraction: { symbol: '−', label: 'Subtraction' },
+};
+
 export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
   preset,
   stats,
@@ -46,11 +54,29 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
   actions,
 }) => {
   const { config } = preset;
+  const operation: MathOperation = config.operation ?? 'multiplication';
+  const opMeta = OPERATION_BADGES[operation];
+  const isGridOp = operation === 'multiplication' || operation === 'division';
 
   const enabledKeys = useMemo(() => {
+    if (!isGridOp) return new Set<string>();
     const pool = buildEligiblePool(config);
     return new Set(pool.map((f) => f.factKey));
-  }, [config]);
+  }, [config, isGridOp]);
+
+  const poolSize = useMemo(() => estimatePoolSize(config), [config]);
+  const maxNum = config.maxNumber ?? 20;
+  const minNum = config.minNumber ?? 0;
+  const rangeBand = useMemo(
+    () => RANGE_BAND_META[getRangeBandForValue(maxNum)],
+    [maxNum]
+  );
+  const addModeLabel =
+    config.additionMode === 'bonds'
+      ? `Bonds to ${maxNum}`
+      : config.additionMode === 'mental_tens'
+      ? 'Mental 1s & 10s'
+      : 'All Combinations';
 
   const limitLabel =
     config.sessionLimitType === 'questions'
@@ -84,7 +110,10 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
             {preset.name}
           </span>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-300">
-            {enabledKeys.size} {enabledKeys.size === 1 ? 'fact' : 'facts'}
+            {opMeta.label} ({opMeta.symbol}) ·{' '}
+            {isGridOp
+              ? `${enabledKeys.size} ${enabledKeys.size === 1 ? 'fact' : 'facts'}`
+              : `${rangeBand.label} · ${poolSize.toLocaleString()} facts`}
           </p>
         </div>
 
@@ -147,46 +176,97 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
         )}
       </div>
 
-      {/* Right: Square 12x12 Times Table Array */}
-      <div
-        className="inline-block max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-2.5 shrink-0 self-start md:self-center"
-        aria-label={`${enabledKeys.size} enabled multiplication facts`}
-      >
+      {/* Right: Square 12x12 Array (× / ÷) or Number Range Card (+ / −) */}
+      {isGridOp ? (
         <div
-          className="grid gap-[2px] w-max"
-          style={{ gridTemplateColumns: '22px repeat(12, 14px)' }}
+          className="inline-block max-w-full overflow-x-auto rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-2.5 shrink-0 self-start md:self-center"
+          aria-label={`${enabledKeys.size} enabled ${opMeta.label.toLowerCase()} facts`}
         >
-          <div className="h-3.5" />
-          {GRID_NUMS.map((c) => (
-            <div
-              key={`col-${c}`}
-              className="h-3.5 w-3.5 flex items-center justify-center text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400"
-            >
-              ×{c}
-            </div>
-          ))}
-          {GRID_NUMS.map((r) => (
-            <React.Fragment key={`row-${r}`}>
-              <div className="h-3.5 pr-1 flex items-center justify-end text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400">
-                {r}×
+          <div
+            className="grid gap-[2px] w-max"
+            style={{ gridTemplateColumns: '24px repeat(12, 14px)' }}
+          >
+            <div className="h-3.5" />
+            {GRID_NUMS.map((c) => (
+              <div
+                key={`col-${c}`}
+                className="h-3.5 w-3.5 flex items-center justify-center text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400"
+              >
+                {operation === 'division' ? `=${c}` : `×${c}`}
               </div>
-              {GRID_NUMS.map((c) => {
-                const active = enabledKeys.has(makeFactKey(r, c));
-                return (
-                  <span
-                    key={`${r}-${c}`}
-                    title={`${r} × ${c}`}
-                    style={active ? { backgroundColor: 'var(--accent-500)' } : undefined}
-                    className={`h-3.5 w-3.5 rounded-[3px] ${
-                      active ? '' : 'bg-neutral-200/80 dark:bg-neutral-700/80'
-                    }`}
-                  />
-                );
-              })}
-            </React.Fragment>
-          ))}
+            ))}
+            {GRID_NUMS.map((r) => (
+              <React.Fragment key={`row-${r}`}>
+                <div className="h-3.5 pr-1 flex items-center justify-end text-[8px] font-extrabold text-neutral-500 dark:text-neutral-400">
+                  {operation === 'division' ? `÷${r}` : `${r}×`}
+                </div>
+                {GRID_NUMS.map((c) => {
+                  const key = makeOperationFactKey(operation, r, c);
+                  const active = enabledKeys.has(key);
+                  return (
+                    <span
+                      key={`${r}-${c}`}
+                      title={
+                        operation === 'division'
+                          ? `${r * c} ÷ ${r} = ${c}`
+                          : `${r} × ${c}`
+                      }
+                      style={active ? { backgroundColor: 'var(--accent-500)' } : undefined}
+                      className={`h-3.5 w-3.5 rounded-[3px] ${
+                        active ? '' : 'bg-neutral-200/80 dark:bg-neutral-700/80'
+                      }`}
+                    />
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          className="w-full md:w-[228px] rounded-2xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 p-4 shrink-0 self-start md:self-center flex flex-col justify-between gap-3"
+          aria-label={`${opMeta.label} ${rangeBand.label}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              style={{ backgroundColor: 'var(--accent-500)' }}
+              className="h-9 w-9 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-xs"
+            >
+              {opMeta.symbol}
+            </span>
+            <span className="rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 px-2.5 py-1 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
+              {rangeBand.label}
+            </span>
+          </div>
+          <div className="space-y-1">
+            <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
+              Numbers {minNum.toLocaleString()}–{maxNum.toLocaleString()}
+            </div>
+            <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+              {addModeLabel}
+            </div>
+          </div>
+          <div className="h-2 w-full rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden">
+            <div
+              style={{
+                backgroundColor: 'var(--accent-500)',
+                width: `${
+                  maxNum <= 10
+                    ? 20
+                    : maxNum <= 20
+                    ? 40
+                    : maxNum <= 100
+                    ? 60
+                    : maxNum <= 1000
+                    ? 80
+                    : 100
+                }%`,
+              }}
+              className="h-full rounded-full"
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 

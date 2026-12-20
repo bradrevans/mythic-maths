@@ -10,11 +10,12 @@ import {
 import { CREATURE_LIST } from '../data/creatures';
 import {
   CurriculumStage,
+  getTemplateOperation,
   resolveTemplateConfig,
   STARTER_TEMPLATES,
   YEAR_GROUP_OPTIONS,
 } from '../data/starterTemplates';
-import { AccentColor, SpeciesId } from '../engine/types';
+import { AccentColor, MathOperation, SpeciesId } from '../engine/types';
 import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { useSanctuary } from '../state/SanctuaryContext';
 
@@ -38,6 +39,7 @@ export const OnboardingScreen: React.FC = () => {
   const [selectedSpecies, setSelectedSpecies] = useState<SpeciesId>('dragon');
   const [petName, setPetName] = useState<string>('');
   const [nameError, setNameError] = useState<string>('');
+  const [selectedOperation, setSelectedOperation] = useState<'all' | MathOperation>('all');
   const [selectedStage, setSelectedStage] = useState<'all' | CurriculumStage>('all');
   const [sessionSetupMode, setSessionSetupMode] = useState<'later' | 'add'>('add');
   const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
@@ -147,6 +149,9 @@ export const OnboardingScreen: React.FC = () => {
 
   const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
     if (t.isDynamicWeakSpots) return false;
+    if (selectedOperation !== 'all' && getTemplateOperation(t) !== selectedOperation) {
+      return false;
+    }
     if (selectedStage !== 'all' && t.stage !== selectedStage) return false;
     return true;
   });
@@ -416,7 +421,7 @@ export const OnboardingScreen: React.FC = () => {
             </div>
 
             {sessionSetupMode === 'later' ? (
-              <div className="h-[460px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
+              <div className="h-[510px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
                 <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
                   No Starter Sessions Selected
                 </div>
@@ -427,8 +432,42 @@ export const OnboardingScreen: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="h-[460px] flex flex-col justify-between gap-3 pt-1">
-                <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
+              <div className="h-[510px] flex flex-col justify-between gap-3 pt-1">
+                <div className="space-y-2 min-h-0 flex-1 flex flex-col">
+                  {/* Operation Filter */}
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
+                    {(
+                      [
+                        { id: 'all', label: 'All Operations' },
+                        { id: 'multiplication', label: 'Multiplication (×)' },
+                        { id: 'division', label: 'Division (÷)' },
+                        { id: 'addition', label: 'Addition (+)' },
+                        { id: 'subtraction', label: 'Subtraction (−)' },
+                      ] as const
+                    ).map((op) => {
+                      const active = selectedOperation === op.id;
+                      return (
+                        <button
+                          key={op.id}
+                          type="button"
+                          onClick={() => setSelectedOperation(op.id)}
+                          style={
+                            active
+                              ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                              : undefined
+                          }
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                            active
+                              ? 'text-white'
+                              : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                          }`}
+                        >
+                          {op.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   {/* Year Filter */}
                   <div className="flex flex-wrap gap-1.5 shrink-0">
                     <button

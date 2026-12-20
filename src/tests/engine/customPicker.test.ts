@@ -210,4 +210,89 @@ describe('customPicker', () => {
     const needsCount = queue.filter((q) => q.factKey === '2x2').length;
     expect(needsCount).toBeGreaterThan(10);
   });
+
+  it('builds division questions with exact dividend ÷ divisor = quotient', () => {
+    const queue = buildSessionQueue({
+      config: {
+        ...baseConfig,
+        operation: 'division',
+        selectedTables: [3, 5],
+        selectedSecondFactors: [2, 4, 6],
+        questionOrder: 'sequential',
+        questionCount: 6,
+      },
+      factStats: {},
+      nowMs: 1000,
+    });
+    expect(queue).toHaveLength(6);
+    expect(queue[0].operation).toBe('division');
+    expect(queue[0].factorA).toBe(6);
+    expect(queue[0].factorB).toBe(3);
+    expect(queue[0].correctAnswer).toBe(2);
+    expect(queue[0].factKey).toBe('div:3x2');
+  });
+
+  it('builds addition number bonds to maxNumber and within 10,000', () => {
+    const bondsQueue = buildSessionQueue({
+      config: {
+        ...baseConfig,
+        operation: 'addition',
+        minNumber: 0,
+        maxNumber: 10,
+        additionMode: 'bonds',
+        questionOrder: 'random',
+        questionCount: 10,
+      },
+      factStats: {},
+      nowMs: 1000,
+    });
+    expect(bondsQueue).toHaveLength(10);
+    for (const q of bondsQueue) {
+      expect(q.operation).toBe('addition');
+      expect(q.factorA + q.factorB).toBe(10);
+      expect(q.correctAnswer).toBe(10);
+    }
+
+    const largeQueue = buildSessionQueue({
+      config: {
+        ...baseConfig,
+        operation: 'addition',
+        minNumber: 100,
+        maxNumber: 10000,
+        additionMode: 'any',
+        questionOrder: 'random',
+        questionCount: 15,
+      },
+      factStats: {},
+      nowMs: 1000,
+    });
+    expect(largeQueue).toHaveLength(15);
+    for (const q of largeQueue) {
+      expect(q.factorA + q.factorB).toBeLessThanOrEqual(10000);
+      expect(q.correctAnswer).toBe(q.factorA + q.factorB);
+    }
+  });
+
+  it('builds non-negative subtraction questions up to 10,000', () => {
+    const queue = buildSessionQueue({
+      config: {
+        ...baseConfig,
+        operation: 'subtraction',
+        minNumber: 0,
+        maxNumber: 10000,
+        additionMode: 'any',
+        questionOrder: 'random',
+        questionCount: 15,
+      },
+      factStats: {},
+      nowMs: 1000,
+    });
+    expect(queue).toHaveLength(15);
+    for (const q of queue) {
+      expect(q.operation).toBe('subtraction');
+      expect(q.factorA).toBeGreaterThanOrEqual(q.factorB);
+      expect(q.correctAnswer).toBe(q.factorA - q.factorB);
+      expect(q.correctAnswer).toBeGreaterThanOrEqual(0);
+    }
+  });
 });

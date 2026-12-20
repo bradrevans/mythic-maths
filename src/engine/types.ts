@@ -1,7 +1,12 @@
 export type SpeciesId = 'dragon' | 'gryphon' | 'unicorn';
 export type PenId = 'ember_nest' | 'windspire_roost' | 'starlight_glade';
 export type PracticeMode = 'custom_practice';
+export type MathOperation = 'multiplication' | 'division' | 'addition' | 'subtraction';
+export type AdditionMode = 'any' | 'bonds' | 'mental_tens';
 export type FactState = 'UNSEEN' | 'NEEDS_PRACTICE' | 'HESITANT' | 'STEADY_UNTIMED' | 'FLUENT';
+
+export const NUMBER_RANGE_BANDS = [10, 20, 100, 1000, 10000] as const;
+export type NumberRangeBand = (typeof NUMBER_RANGE_BANDS)[number];
 
 export type ErrorPattern =
   | 'ADDITION_CONFUSION'
@@ -66,10 +71,14 @@ export type CustomTimerMode = 'none' | 'per_question_soft' | 'per_question_hard'
 export type CustomQuestionOrder = 'smart_mix' | 'random' | 'sequential';
 
 export interface CustomPracticeConfig {
+  operation?: MathOperation;
   selectedTables: number[];
   maxSecondFactor: number;
   selectedSecondFactors?: number[];
   multiplierScope: CustomMultiplierScope;
+  maxNumber?: number;
+  minNumber?: number;
+  additionMode?: AdditionMode;
   sessionLimitType: CustomSessionLimitType;
   questionCount: number;
   durationSeconds: number;
@@ -105,6 +114,7 @@ export interface AttemptRecord {
   wasInterrupted: boolean;
   isTimeout: boolean;
   mode: PracticeMode;
+  operation?: MathOperation;
   errorPattern: ErrorPattern | null;
   isBounty: boolean;
   usedScaffolding?: boolean;
@@ -195,8 +205,12 @@ export interface StorageAdapter {
 }
 
 export interface QuestionCandidate {
+  operation?: MathOperation;
   factorA: number;
   factorB: number;
+  correctAnswer?: number;
+  divisor?: number;
+  quotient?: number;
   factKey: string;
   isBounty: boolean;
   isRetry?: boolean;

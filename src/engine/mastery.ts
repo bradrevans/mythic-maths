@@ -5,7 +5,10 @@ import {
   DEFAULT_ROLLING_WINDOW_SIZE,
   FactState,
   FactStatsSummary,
+  MathOperation,
   MAX_LATENCY_MS,
+  NUMBER_RANGE_BANDS,
+  NumberRangeBand,
 } from './types';
 
 /**
@@ -13,6 +16,50 @@ import {
  */
 export function makeFactKey(factorA: number, factorB: number): string {
   return `${factorA}x${factorB}`;
+}
+
+/**
+ * Determines the curriculum range band (10, 20, 100, 1000, 10000) for an addition/subtraction problem.
+ */
+export function getRangeBandForValue(maxVal: number): NumberRangeBand {
+  for (const band of NUMBER_RANGE_BANDS) {
+    if (maxVal <= band) return band;
+  }
+  return 10000;
+}
+
+/**
+ * Builds a canonical fact key for any supported math operation.
+ */
+export function makeOperationFactKey(
+  operation: MathOperation,
+  a: number,
+  b: number
+): string {
+  if (operation === 'multiplication') return makeFactKey(a, b);
+  if (operation === 'division') return `div:${a}x${b}`;
+  if (operation === 'addition') return `add:${getRangeBandForValue(a + b)}`;
+  return `sub:${getRangeBandForValue(Math.max(a, b))}`;
+}
+
+/**
+ * Resolves the canonical fact/band key for an AttemptRecord.
+ * For division, factorA is dividend and factorB is divisor, so quotient = factorA / factorB.
+ */
+export function getAttemptFactKey(attempt: AttemptRecord): string {
+  const op = attempt.operation ?? 'multiplication';
+  if (op === 'division') {
+    const divisor = attempt.factorB || 1;
+    const quotient = attempt.correctAnswer || Math.round(attempt.factorA / divisor);
+    return `div:${divisor}x${quotient}`;
+  }
+  if (op === 'addition') {
+    return `add:${getRangeBandForValue(Math.max(attempt.factorA, attempt.factorB, attempt.correctAnswer))}`;
+  }
+  if (op === 'subtraction') {
+    return `sub:${getRangeBandForValue(Math.max(attempt.factorA, attempt.factorB, attempt.correctAnswer))}`;
+  }
+  return makeFactKey(attempt.factorA, attempt.factorB);
 }
 
 /**
@@ -146,6 +193,7 @@ export function computeAllFactStats(
 ): Record<string, FactStatsSummary> {
   const grouped = new Map<string, AttemptRecord[]>();
   for (const attempt of attempts) {
+    if ((attempt.operation ?? 'multiplication') !== 'multiplication') continue;
     const key = makeFactKey(attempt.factorA, attempt.factorB);
     const list = grouped.get(key);
     if (list) {
@@ -164,6 +212,65 @@ export function computeAllFactStats(
         everFluentBefore: options.everFluentMap?.[key] ?? false,
       });
     }
+  }
+  return result;
+}
+
+/**
+ * Computes FactStatsSummary for all 144 (divisor 1..12, quotient 1..12) division facts.
+ */
+export function computeAllDivisionStats(
+  attempts: AttemptRecord[],
+  options: Omit<ClassifyFactOptions, 'everFluentBefore'> = {}
+): Record<string, FactStatsSummary> {
+  const grouped = new Map<string, AttemptRecord[]>();
+  for (const attempt of attempts) {
+    if (attempt.operation !== 'division') continue;
+    const key = getAttemptFactKey(attempt);
+    const list = grouped.get(key);
+    if (list) {
+      list.push(attempt);
+    } else {
+      grouped.set(key, [attempt]);
+    }
+  }
+
+  const result: Record<string, FactStatsSummary> = {};
+  for (let divisor = 1; divisor <= 12; divisor++) {
+    for (let quotient = 1; quotient <= 12; quotient++) {
+      const key = makeOperationFactKey('division', divisor, quotient);
+      result[key] = classifyFactFromAttempts(key, grouped.get(key) ?? [], options);
+    }
+  }
+  return result;
+}
+
+/**
+ * Computes FactStatsSummary for each of the 5 curriculum range bands (10..10,000)
+ * for addition or subtraction.
+ */
+export function computeOperationBandStats(
+  attempts: AttemptRecord[],
+  operation: 'addition' | 'subtraction',
+  options: Omit<ClassifyFactOptions, 'everFluentBefore'> = {}
+): Record<string, FactStatsSummary> {
+  const grouped = new Map<string, AttemptRecord[]>();
+  for (const attempt of attempts) {
+    if (attempt.operation !== operation) continue;
+    const key = getAttemptFactKey(attempt);
+    const list = grouped.get(key);
+    if (list) {
+      list.push(attempt);
+    } else {
+      grouped.set(key, [attempt]);
+    }
+  }
+
+  const prefix = operation === 'addition' ? 'add' : 'sub';
+  const result: Record<string, FactStatsSummary> = {};
+  for (const band of NUMBER_RANGE_BANDS) {
+    const key = `${prefix}:${band}`;
+    result[key] = classifyFactFromAttempts(key, grouped.get(key) ?? [], options);
   }
   return result;
 }

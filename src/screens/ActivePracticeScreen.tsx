@@ -18,10 +18,11 @@ import {
   classifyFactFromAttempts,
   computeAllFactStats,
   evaluateRelics,
-  makeFactKey,
+  getAttemptFactKey,
 } from '../engine/mastery';
 import {
   AttemptRecord,
+  MathOperation,
   PracticeSession,
   QuestionCandidate,
 } from '../engine/types';
@@ -29,6 +30,46 @@ import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { TimerPill } from '../practice/TimerPill';
 import { VisualArrayHint } from '../practice/VisualArrayHint';
 import { useSanctuary } from '../state/SanctuaryContext';
+
+function getOperationSymbol(op: MathOperation): string {
+  switch (op) {
+    case 'division':
+      return '÷';
+    case 'addition':
+      return '+';
+    case 'subtraction':
+      return '−';
+    default:
+      return '×';
+  }
+}
+
+function getOperationSpoken(op: MathOperation): string {
+  switch (op) {
+    case 'division':
+      return 'divided by';
+    case 'addition':
+      return 'plus';
+    case 'subtraction':
+      return 'minus';
+    default:
+      return 'times';
+  }
+}
+
+function getCorrectAnswer(q: QuestionCandidate): number {
+  if (typeof q.correctAnswer === 'number') return q.correctAnswer;
+  switch (q.operation) {
+    case 'division':
+      return q.factorB > 0 ? Math.floor(q.factorA / q.factorB) : 0;
+    case 'addition':
+      return q.factorA + q.factorB;
+    case 'subtraction':
+      return q.factorA - q.factorB;
+    default:
+      return q.factorA * q.factorB;
+  }
+}
 
 export const ActivePracticeScreen: React.FC = () => {
   const { state, finishPracticeSession, navigate } = useSanctuary();
@@ -150,7 +191,8 @@ export const ActivePracticeScreen: React.FC = () => {
     setQuestionRemaining(config.perQuestionSeconds);
     lastTickSecRef.current = config.perQuestionSeconds;
     setWasInterrupted(false);
-    setAnnouncement(`${currentQuestion.factorA} times ${currentQuestion.factorB}`);
+    const op = currentQuestion.operation ?? config.operation ?? 'multiplication';
+    setAnnouncement(`${currentQuestion.factorA} ${getOperationSpoken(op)} ${currentQuestion.factorB}`);
   }, [currentIndex, currentQuestion, config]);
 
   // visibilitychange listener: pause countdowns and mark current attempt interrupted
@@ -200,7 +242,11 @@ export const ActivePracticeScreen: React.FC = () => {
       const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const rawLatency = Math.max(0, Math.round(nowPerf - questionStartPerfRef.current));
       const clamped = clampLatency(rawLatency);
-      const correctProduct = currentQuestion.factorA * currentQuestion.factorB;
+      const currentOp: MathOperation =
+        currentQuestion.operation ?? config.operation ?? 'multiplication';
+      const opSymbol = getOperationSymbol(currentOp);
+      const opSpoken = getOperationSpoken(currentOp);
+      const correctProduct = getCorrectAnswer(currentQuestion);
       const isCorrect = !isTimeout && rawGiven === correctProduct;
 
       const usedScaffolding = config.showVisualHintBeforeAnswer;
@@ -215,6 +261,7 @@ export const ActivePracticeScreen: React.FC = () => {
         id: `att-${systemClock.nowMs()}-${sessionAttemptsRef.current.length}`,
         sessionId: sessionIdRef.current,
         timestampMs: systemClock.nowMs(),
+        operation: currentOp,
         factorA: currentQuestion.factorA,
         factorB: currentQuestion.factorB,
         givenAnswer: rawGiven,
@@ -226,7 +273,10 @@ export const ActivePracticeScreen: React.FC = () => {
         wasInterrupted,
         isTimeout,
         mode: 'custom_practice',
-        errorPattern: isCorrect ? null : classifyError(currentQuestion.factorA, currentQuestion.factorB, rawGiven),
+        errorPattern:
+          isCorrect || currentOp !== 'multiplication'
+            ? null
+            : classifyError(currentQuestion.factorA, currentQuestion.factorB, rawGiven),
         isBounty: currentQuestion.isBounty,
         usedScaffolding,
         isSequential,
@@ -238,7 +288,7 @@ export const ActivePracticeScreen: React.FC = () => {
       // Compute updated fact stats for this fact & relics
       const combinedAttempts = [...state.attempts, ...sessionAttemptsRef.current];
       const factAttempts = combinedAttempts.filter(
-        (a) => a.factorA === currentQuestion.factorA && a.factorB === currentQuestion.factorB
+        (a) => getAttemptFactKey(a) === factKey
       );
       const statAfterSummary = classifyFactFromAttempts(factKey, factAttempts, {
         rollingWindowSize: profile.settings.rollingWindowSize,
@@ -319,7 +369,7 @@ export const ActivePracticeScreen: React.FC = () => {
           correctProduct,
           coinsGained: coinRes.earned,
         });
-        setAnnouncement(`Correct! ${currentQuestion.factorA} times ${currentQuestion.factorB} is ${correctProduct}`);
+        setAnnouncement(`Correct! ${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} is ${correctProduct}`);
       } else {
         soundEngine.playWrongGentle();
         setWobble(true);
@@ -348,11 +398,11 @@ export const ActivePracticeScreen: React.FC = () => {
         setFeedback({
           type: 'wrong',
           message: isTimeout
-            ? `Time’s up! ${currentQuestion.factorA} × ${currentQuestion.factorB} = ${correctProduct}`
-            : `${currentQuestion.factorA} × ${currentQuestion.factorB} = ${correctProduct}`,
+            ? `Time’s up! ${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${correctProduct}`
+            : `${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${correctProduct}`,
           correctProduct,
         });
-        setAnnouncement(`${currentQuestion.factorA} times ${currentQuestion.factorB} equals ${correctProduct}`);
+        setAnnouncement(`${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} equals ${correctProduct}`);
       }
     },
     [
@@ -422,10 +472,10 @@ export const ActivePracticeScreen: React.FC = () => {
     (digit: string) => {
       if (feedback || !currentQuestion) return;
       setInputValue((prev) => {
-        if (prev.length >= 3) return prev;
+        if (prev.length >= 5) return prev;
         const next = prev + digit;
         if (autoSubmit) {
-          const expected = String(currentQuestion.factorA * currentQuestion.factorB);
+          const expected = String(getCorrectAnswer(currentQuestion));
           if (next.length === expected.length && Number(next) === Number(expected)) {
             setTimeout(() => handleAnswerEvaluation(Number(next), false), 40);
           }
@@ -620,7 +670,9 @@ export const ActivePracticeScreen: React.FC = () => {
           </div>
 
           <div className="text-4xl sm:text-5xl font-black tracking-tight text-neutral-900 dark:text-neutral-100 py-3">
-            {currentQuestion.factorA} × {currentQuestion.factorB} ={' '}
+            {currentQuestion.factorA}{' '}
+            {getOperationSymbol(currentQuestion.operation ?? config.operation ?? 'multiplication')}{' '}
+            {currentQuestion.factorB} ={' '}
             <span className="inline-block min-w-[76px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-amber-900 dark:text-amber-200">
               {inputValue || '?'}
             </span>
@@ -632,6 +684,7 @@ export const ActivePracticeScreen: React.FC = () => {
               <VisualArrayHint
                 factorA={currentQuestion.factorA}
                 factorB={currentQuestion.factorB}
+                operation={currentQuestion.operation ?? config.operation ?? 'multiplication'}
               />
             </div>
           )}
@@ -654,6 +707,7 @@ export const ActivePracticeScreen: React.FC = () => {
                   <VisualArrayHint
                     factorA={currentQuestion.factorA}
                     factorB={currentQuestion.factorB}
+                    operation={currentQuestion.operation ?? config.operation ?? 'multiplication'}
                     showAnswer
                   />
                 </div>
@@ -688,7 +742,7 @@ export const ActivePracticeScreen: React.FC = () => {
       </div>
 
       <div className="text-xs text-slate-400 font-semibold">
-        Fact key: {makeFactKey(currentQuestion.factorA, currentQuestion.factorB)} • Type or tap numbers
+        Fact key: {currentQuestion.factKey} • Type or tap numbers
       </div>
     </div>
   );

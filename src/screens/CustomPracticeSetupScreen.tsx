@@ -2,17 +2,25 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
 import {
   CurriculumStage,
+  getTemplateOperation,
   resolveTemplateConfig,
   STARTER_TEMPLATES,
   StarterTemplate,
   YEAR_GROUP_OPTIONS,
 } from '../data/starterTemplates';
+import { RANGE_BAND_META } from '../engine/analytics';
 import {
-  buildEligiblePool,
+  estimatePoolSize,
   isCountsTowardFluency,
   normalizeCustomConfig,
 } from '../engine/customPicker';
-import { CustomPracticeConfig, SavedCustomPreset } from '../engine/types';
+import {
+  AdditionMode,
+  CustomPracticeConfig,
+  MathOperation,
+  NUMBER_RANGE_BANDS,
+  SavedCustomPreset,
+} from '../engine/types';
 import { SavedQuestCard } from '../practice/SavedQuestCard';
 import { VisualArrayHint } from '../practice/VisualArrayHint';
 import { useSanctuary } from '../state/SanctuaryContext';
@@ -23,9 +31,13 @@ const DURATION_OPTIONS = [30, 60, 90, 120, 180];
 const PER_Q_SECONDS = [4, 6, 8, 10, 15];
 
 const BLANK_CUSTOM_CONFIG: CustomPracticeConfig = {
+  operation: 'multiplication',
   selectedTables: [],
   maxSecondFactor: 10,
   selectedSecondFactors: [],
+  minNumber: 1,
+  maxNumber: 20,
+  additionMode: 'any',
   multiplierScope: 'selected_as_first',
   sessionLimitType: 'questions',
   questionCount: 10,
@@ -66,6 +78,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
   );
   const [chooseMode, setChooseMode] = useState<'custom' | 'template'>('custom');
   const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
+  const [operationFilter, setOperationFilter] = useState<'all' | MathOperation>('all');
   const [stageFilter, setStageFilter] = useState<'all' | CurriculumStage>('all');
 
   const [draftConfig, setDraftConfig] = useState<CustomPracticeConfig>(BLANK_CUSTOM_CONFIG);
@@ -103,13 +116,19 @@ export const CustomPracticeSetupScreen: React.FC = () => {
     setBuilderStep(next);
   };
 
-  const hasValidFactors =
-    draftConfig.selectedTables.length > 0 &&
-    (draftConfig.selectedSecondFactors?.length ?? 0) > 0;
+  const activeOperation: MathOperation = draftConfig.operation ?? 'multiplication';
+  const isGridOperation =
+    activeOperation === 'multiplication' || activeOperation === 'division';
+
+  const hasValidFactors = isGridOperation
+    ? draftConfig.selectedTables.length > 0 &&
+      (draftConfig.selectedSecondFactors?.length ?? 0) > 0
+    : (draftConfig.maxNumber ?? 20) >= 2 &&
+      (draftConfig.minNumber ?? 0) <= (draftConfig.maxNumber ?? 20);
 
   const normalized = useMemo(() => normalizeCustomConfig(draftConfig), [draftConfig]);
   const poolSize = useMemo(
-    () => (hasValidFactors ? buildEligiblePool(normalized).length : 0),
+    () => (hasValidFactors ? estimatePoolSize(normalized) : 0),
     [hasValidFactors, normalized]
   );
   const countsTowardFluency = useMemo(
@@ -353,9 +372,13 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 stageFilter === 'all'
                   ? null
                   : YEAR_GROUP_OPTIONS.find((y) => y.id === stageFilter) ?? null;
-              const displayedTemplates = STARTER_TEMPLATES.filter(
-                (t) => stageFilter === 'all' || t.stage === stageFilter
-              );
+              const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
+                if (operationFilter !== 'all' && getTemplateOperation(t) !== operationFilter) {
+                  return false;
+                }
+                if (stageFilter !== 'all' && t.stage !== stageFilter) return false;
+                return true;
+              });
               const singlePicked =
                 selectedTemplateIds.length === 1
                   ? STARTER_TEMPLATES.find((t) => t.id === selectedTemplateIds[0]) ?? null
@@ -374,8 +397,42 @@ export const CustomPracticeSetupScreen: React.FC = () => {
               };
 
               return (
-                <div className="h-[460px] flex flex-col justify-between gap-3 pt-1">
-                  <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
+                <div className="h-[510px] flex flex-col justify-between gap-3 pt-1">
+                  <div className="space-y-2 min-h-0 flex-1 flex flex-col">
+                    {/* Operation Filter */}
+                    <div className="flex flex-wrap gap-1.5 shrink-0">
+                      {(
+                        [
+                          { id: 'all', label: 'All Operations' },
+                          { id: 'multiplication', label: 'Multiplication (×)' },
+                          { id: 'division', label: 'Division (÷)' },
+                          { id: 'addition', label: 'Addition (+)' },
+                          { id: 'subtraction', label: 'Subtraction (−)' },
+                        ] as const
+                      ).map((op) => {
+                        const active = operationFilter === op.id;
+                        return (
+                          <button
+                            key={op.id}
+                            type="button"
+                            onClick={() => setOperationFilter(op.id)}
+                            style={
+                              active
+                                ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                                : undefined
+                            }
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                              active
+                                ? 'text-white'
+                                : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                            }`}
+                          >
+                            {op.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {/* Year Filter */}
                     <div className="flex flex-wrap gap-1.5 shrink-0">
                       <button
@@ -531,131 +588,326 @@ export const CustomPracticeSetupScreen: React.FC = () => {
         /* Step 2: Configure Custom Quest */
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 space-y-5">
-            {/* 1. Tables & Range */}
+            {/* 1. Operation, Tables & Range */}
             <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
               <div>
                 <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                  1. Tables &amp; Range
+                  1. Operation &amp; Range
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Pick which times tables appear (first number) and which multipliers to pair them with (second number).
+                  Choose which maths operation this quest practises, then set the tables or number range.
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                    First Number (Times Tables)
-                  </div>
-                  <div className="flex gap-2 text-xs font-bold">
+              {/* Operation Selector */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    { id: 'multiplication', symbol: '×', label: 'Multiplication' },
+                    { id: 'division', symbol: '÷', label: 'Division' },
+                    { id: 'addition', symbol: '+', label: 'Addition' },
+                    { id: 'subtraction', symbol: '−', label: 'Subtraction' },
+                  ] as const
+                ).map((op) => {
+                  const active = activeOperation === op.id;
+                  return (
                     <button
+                      key={op.id}
                       type="button"
-                      onClick={() => updateConfig({ selectedTables: [...ALL_TABLES] })}
-                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                      onClick={() => {
+                        if (op.id === 'addition' || op.id === 'subtraction') {
+                          updateConfig({
+                            operation: op.id,
+                            maxNumber: draftConfig.maxNumber ?? 20,
+                            minNumber: draftConfig.minNumber ?? 1,
+                            additionMode:
+                              op.id === 'subtraction' &&
+                              draftConfig.additionMode === 'bonds'
+                                ? 'any'
+                                : draftConfig.additionMode ?? 'any',
+                          });
+                        } else {
+                          updateConfig({
+                            operation: op.id,
+                            multiplierScope:
+                              op.id === 'division'
+                                ? 'selected_as_first'
+                                : draftConfig.multiplierScope,
+                          });
+                        }
+                      }}
+                      style={accentBtnStyle(active)}
+                      className={`min-h-[48px] rounded-2xl font-black text-xs sm:text-sm border-2 px-2 flex items-center justify-center gap-1.5 ${accentBtnClass(
+                        active
+                      )}`}
                     >
-                      Select All
+                      <span className="text-base">{op.symbol}</span>
+                      <span>{op.label}</span>
                     </button>
-                    <span className="text-neutral-400">·</span>
-                    <button
-                      type="button"
-                      onClick={() => updateConfig({ selectedTables: [] })}
-                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {ALL_TABLES.map((t) => {
-                    const active = draftConfig.selectedTables.includes(t);
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => toggleTable(t)}
-                        style={accentBtnStyle(active)}
-                        className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(active)}`}
-                      >
-                        {t}×
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                    Second Number (Multipliers)
+              {isGridOperation ? (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                        {activeOperation === 'division'
+                          ? 'First Choice (Divisors ÷)'
+                          : 'First Number (Times Tables)'}
+                      </div>
+                      <div className="flex gap-2 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ selectedTables: [...ALL_TABLES] })}
+                          className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                        >
+                          Select All
+                        </button>
+                        <span className="text-neutral-400">·</span>
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ selectedTables: [] })}
+                          className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      {ALL_TABLES.map((t) => {
+                        const active = draftConfig.selectedTables.includes(t);
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => toggleTable(t)}
+                            style={accentBtnStyle(active)}
+                            className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(
+                              active
+                            )}`}
+                          >
+                            {activeOperation === 'division' ? `÷${t}` : `${t}×`}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex gap-2 text-xs font-bold">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateConfig({
-                          selectedSecondFactors: [...ALL_TABLES],
-                          maxSecondFactor: 12,
-                        })
-                      }
-                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
-                    >
-                      Select All
-                    </button>
-                    <span className="text-neutral-400">·</span>
-                    <button
-                      type="button"
-                      onClick={() => updateConfig({ selectedSecondFactors: [] })}
-                      className="text-neutral-600 dark:text-neutral-300 hover:underline"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {ALL_TABLES.map((f) => {
-                    const active = activeSecondFactors.includes(f);
-                    return (
-                      <button
-                        key={f}
-                        type="button"
-                        onClick={() => toggleSecondFactor(f)}
-                        style={accentBtnStyle(active)}
-                        className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(active)}`}
-                      >
-                        ×{f}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
-              <div className="pt-1">
-                <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400 mb-2">
-                  Direction Scope
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => updateConfig({ multiplierScope: 'selected_as_first' })}
-                    style={accentBtnStyle(draftConfig.multiplierScope === 'selected_as_first')}
-                    className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
-                      draftConfig.multiplierScope === 'selected_as_first'
-                    )}`}
-                  >
-                    Selected First (2×4)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateConfig({ multiplierScope: 'both_directions' })}
-                    style={accentBtnStyle(draftConfig.multiplierScope === 'both_directions')}
-                    className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
-                      draftConfig.multiplierScope === 'both_directions'
-                    )}`}
-                  >
-                    Both Ways (2×4 &amp; 4×2)
-                  </button>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                        {activeOperation === 'division'
+                          ? 'Quotients (Answers 1–12)'
+                          : 'Second Number (Multipliers)'}
+                      </div>
+                      <div className="flex gap-2 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateConfig({
+                              selectedSecondFactors: [...ALL_TABLES],
+                              maxSecondFactor: 12,
+                            })
+                          }
+                          className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                        >
+                          Select All
+                        </button>
+                        <span className="text-neutral-400">·</span>
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ selectedSecondFactors: [] })}
+                          className="text-neutral-600 dark:text-neutral-300 hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      {ALL_TABLES.map((f) => {
+                        const active = activeSecondFactors.includes(f);
+                        return (
+                          <button
+                            key={f}
+                            type="button"
+                            onClick={() => toggleSecondFactor(f)}
+                            style={accentBtnStyle(active)}
+                            className={`min-h-[48px] rounded-2xl font-black text-sm border-2 ${accentBtnClass(
+                              active
+                            )}`}
+                          >
+                            {activeOperation === 'division' ? `=${f}` : `×${f}`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {activeOperation === 'multiplication' && (
+                    <div className="pt-1">
+                      <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400 mb-2">
+                        Direction Scope
+                      </label>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ multiplierScope: 'selected_as_first' })}
+                          style={accentBtnStyle(draftConfig.multiplierScope === 'selected_as_first')}
+                          className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
+                            draftConfig.multiplierScope === 'selected_as_first'
+                          )}`}
+                        >
+                          Selected First (2×4)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ multiplierScope: 'both_directions' })}
+                          style={accentBtnStyle(draftConfig.multiplierScope === 'both_directions')}
+                          className={`min-h-[44px] flex-1 rounded-xl font-bold text-xs px-2 border-2 ${accentBtnClass(
+                            draftConfig.multiplierScope === 'both_directions'
+                          )}`}
+                        >
+                          Both Ways (2×4 &amp; 4×2)
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-4">
+                  {/* Curriculum Range Tier Pills */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                      Curriculum Range (Up to 10,000)
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      {NUMBER_RANGE_BANDS.map((bandMax) => {
+                        const active = (draftConfig.maxNumber ?? 20) === bandMax;
+                        const bandMeta = RANGE_BAND_META[bandMax];
+                        return (
+                          <button
+                            key={bandMax}
+                            type="button"
+                            onClick={() =>
+                              updateConfig({
+                                maxNumber: bandMax,
+                                minNumber:
+                                  bandMax <= 20 ? 1 : bandMax <= 100 ? 1 : bandMax <= 1000 ? 10 : 100,
+                              })
+                            }
+                            style={accentBtnStyle(active)}
+                            className={`min-h-[48px] rounded-2xl border-2 px-2 py-1.5 text-center ${accentBtnClass(
+                              active
+                            )}`}
+                          >
+                            <div className="text-xs font-black">{bandMeta.label}</div>
+                            <div
+                              className={`text-[10px] font-semibold ${
+                                active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                              }`}
+                            >
+                              {bandMeta.yearLabel}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Custom Min / Max */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                        Minimum Number
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={Math.max(0, (draftConfig.maxNumber ?? 20) - 1)}
+                        value={draftConfig.minNumber ?? 0}
+                        onChange={(e) => {
+                          const v = Math.max(0, Math.min(9999, Number(e.target.value) || 0));
+                          updateConfig({ minNumber: v });
+                        }}
+                        className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                        Maximum Number (2–10,000)
+                      </span>
+                      <input
+                        type="number"
+                        min={2}
+                        max={10000}
+                        value={draftConfig.maxNumber ?? 20}
+                        onChange={(e) => {
+                          const v = Math.max(2, Math.min(10000, Number(e.target.value) || 2));
+                          updateConfig({ maxNumber: v });
+                        }}
+                        className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Addition / Subtraction Question Mode */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                      Question Focus
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {(
+                        [
+                          {
+                            id: 'any' as AdditionMode,
+                            label: 'All Combinations',
+                            desc:
+                              activeOperation === 'addition'
+                                ? 'Sums up to max number'
+                                : 'Differences within range',
+                          },
+                          {
+                            id: 'mental_tens' as AdditionMode,
+                            label: 'Mental 1s & 10s',
+                            desc: 'Add/subtract 1s or multiples of 10',
+                          },
+                          ...(activeOperation === 'addition'
+                            ? [
+                                {
+                                  id: 'bonds' as AdditionMode,
+                                  label: `Number Bonds to ${draftConfig.maxNumber ?? 20}`,
+                                  desc: 'Exact pairs that sum to max',
+                                },
+                              ]
+                            : []),
+                        ] as const
+                      ).map((mode) => {
+                        const active = (draftConfig.additionMode ?? 'any') === mode.id;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => updateConfig({ additionMode: mode.id })}
+                            style={accentBtnStyle(active)}
+                            className={`rounded-2xl border-2 p-3 text-left ${accentBtnClass(active)}`}
+                          >
+                            <div className="text-xs font-black">{mode.label}</div>
+                            <div
+                              className={`text-[11px] mt-0.5 ${
+                                active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                              }`}
+                            >
+                              {mode.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
 
             {/* 2. Session Length & Timer */}
@@ -1100,10 +1352,26 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                             </div>
                           )}
                           <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-                            3 × 4 = ?
+                            {activeOperation === 'division'
+                              ? '12 ÷ 3 = ?'
+                              : activeOperation === 'addition'
+                              ? '3 + 4 = ?'
+                              : activeOperation === 'subtraction'
+                              ? '7 − 3 = ?'
+                              : '3 × 4 = ?'}
                           </div>
                           {draftConfig.showVisualHintBeforeAnswer && (
-                            <VisualArrayHint factorA={3} factorB={4} />
+                            <VisualArrayHint
+                              factorA={
+                                activeOperation === 'division'
+                                  ? 12
+                                  : activeOperation === 'subtraction'
+                                  ? 7
+                                  : 3
+                              }
+                              factorB={activeOperation === 'division' || activeOperation === 'subtraction' ? 3 : 4}
+                              operation={activeOperation}
+                            />
                           )}
                         </div>
                         {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
@@ -1129,9 +1397,26 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                           After a Mistake (Visual Explanation)
                         </div>
                         <div className="text-lg font-black text-orange-700 dark:text-orange-300">
-                          3 × 4 = 12
+                          {activeOperation === 'division'
+                            ? '12 ÷ 3 = 4'
+                            : activeOperation === 'addition'
+                            ? '3 + 4 = 7'
+                            : activeOperation === 'subtraction'
+                            ? '7 − 3 = 4'
+                            : '3 × 4 = 12'}
                         </div>
-                        <VisualArrayHint factorA={3} factorB={4} showAnswer />
+                        <VisualArrayHint
+                          factorA={
+                            activeOperation === 'division'
+                              ? 12
+                              : activeOperation === 'subtraction'
+                              ? 7
+                              : 3
+                          }
+                          factorB={activeOperation === 'division' || activeOperation === 'subtraction' ? 3 : 4}
+                          operation={activeOperation}
+                          showAnswer
+                        />
                       </div>
                     )}
                   </div>
@@ -1163,7 +1448,9 @@ export const CustomPracticeSetupScreen: React.FC = () => {
 
               {!hasValidFactors && (
                 <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                  Pick at least one first number and one second number to save.
+                  {isGridOperation
+                    ? 'Pick at least one first number and one second number to save.'
+                    : 'Set a valid minimum and maximum number (up to 10,000) to save.'}
                 </p>
               )}
 

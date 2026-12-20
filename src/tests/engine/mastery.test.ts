@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyFactFromAttempts,
+  computeAllDivisionStats,
   computeAllFactStats,
+  computeOperationBandStats,
   evaluateRelics,
+  getRangeBandForValue,
   goldRelicId,
   makeFactKey,
+  makeOperationFactKey,
   silverRelicId,
 } from '../../engine/mastery';
 import { AttemptRecord, CORE_TABLES } from '../../engine/types';
@@ -186,5 +190,55 @@ describe('mastery state machine', () => {
     expect(relics.allEarnedRelicIds).toContain(silverRelicId(2));
     expect(relics.allEarnedRelicIds).toContain(goldRelicId(12));
     expect(makeFactKey(2, 12)).toBe('2x12');
+  });
+
+  it('tracks division stats separately from multiplication', () => {
+    const attempts: AttemptRecord[] = [
+      makeAttempt({ id: 'm1', factorA: 3, factorB: 4, correctAnswer: 12, givenAnswer: 12 }),
+      ...Array.from({ length: 4 }, (_, i) =>
+        makeAttempt({
+          id: `d-${i}`,
+          operation: 'division',
+          factorA: 24,
+          factorB: 4,
+          correctAnswer: 6,
+          givenAnswer: 6,
+          timestampMs: 2000 + i * 100,
+          latencyMs: 1900,
+        })
+      ),
+    ];
+    const multStats = computeAllFactStats(attempts);
+    const divStats = computeAllDivisionStats(attempts);
+
+    expect(multStats['3x4']?.totalAttemptsCount).toBe(1);
+    const divKey = makeOperationFactKey('division', 4, 6);
+    expect(divStats[divKey]?.state).toBe('FLUENT');
+    expect(divStats[divKey]?.totalAttemptsCount).toBe(4);
+  });
+
+  it('groups addition and subtraction attempts into UK curriculum range bands', () => {
+    expect(getRangeBandForValue(10)).toBe(10);
+    expect(getRangeBandForValue(18)).toBe(20);
+    expect(getRangeBandForValue(85)).toBe(100);
+    expect(getRangeBandForValue(650)).toBe(1000);
+    expect(getRangeBandForValue(9500)).toBe(10000);
+
+    const attempts: AttemptRecord[] = Array.from({ length: 4 }, (_, i) =>
+      makeAttempt({
+        id: `add-${i}`,
+        operation: 'addition',
+        factorA: 320,
+        factorB: 140,
+        correctAnswer: 460,
+        givenAnswer: 460,
+        timestampMs: 3000 + i * 100,
+        latencyMs: 2500,
+      })
+    );
+    const addBands = computeOperationBandStats(attempts, 'addition');
+    expect(addBands['add:1000']?.state).toBe('FLUENT');
+    expect(addBands['add:1000']?.totalAttemptsCount).toBe(4);
+    expect(addBands['add:10']?.state).toBe('UNSEEN');
   });
 });
