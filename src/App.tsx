@@ -98,7 +98,7 @@ const AppShell: React.FC = () => {
             aria-label="Mythic Tables — Go to Sanctuary"
             className="min-h-[48px] flex items-center text-left group shrink-0"
           >
-            <MythicLogo size={44} className="transition-transform group-hover:scale-105" />
+            <MythicLogo size={56} className="transition-transform group-hover:scale-105" />
           </button>
 
           {/* Desktop Nav */}
