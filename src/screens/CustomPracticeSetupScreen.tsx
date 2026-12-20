@@ -64,7 +64,8 @@ export const CustomPracticeSetupScreen: React.FC = () => {
   const [builderStep, setBuilderStep] = useState<'manage' | 'choose' | 'configure'>(() =>
     typeof window !== 'undefined' ? parseBuilderStepFromPath(window.location.pathname) : 'manage'
   );
-  const [selectedTemplate, setSelectedTemplate] = useState<StarterTemplate | null>(null);
+  const [chooseMode, setChooseMode] = useState<'custom' | 'template'>('custom');
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
   const [stageFilter, setStageFilter] = useState<'all' | CurriculumStage>('all');
 
   const [draftConfig, setDraftConfig] = useState<CustomPracticeConfig>(BLANK_CUSTOM_CONFIG);
@@ -255,7 +256,8 @@ export const CustomPracticeSetupScreen: React.FC = () => {
             <Button
               variant="primary"
               onClick={() => {
-                setSelectedTemplate(null);
+                setSelectedTemplateIds([]);
+                setChooseMode('custom');
                 goBuilderStep('choose');
               }}
             >
@@ -290,148 +292,218 @@ export const CustomPracticeSetupScreen: React.FC = () => {
           )}
         </div>
       ) : builderStep === 'choose' ? (
-        /* Equal 50/50 split between Create Custom and Starter Template */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          {/* Option 1: Build Custom from Scratch */}
-          <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+        <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 sm:p-6 space-y-4">
+          {/* Isolated choice: Create Custom vs Starter Templates */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setChooseMode('custom')}
+              style={chooseMode === 'custom' ? { borderColor: 'var(--accent-500)' } : undefined}
+              className={`rounded-2xl border-2 p-4 text-left ${
+                chooseMode === 'custom'
+                  ? 'bg-neutral-50 dark:bg-neutral-800 shadow-sm'
+                  : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400'
+              }`}
+            >
+              <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
                 Option 1: Create Custom Quest
-              </h2>
-              <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                Start with a blank slate and choose everything yourself for your child:
-              </p>
-              <ul className="space-y-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400 list-disc pl-5">
-                <li>Exact first &amp; second multipliers (1× through 12×)</li>
-                <li>Question count, timed sprint, or endless mode</li>
-                <li>Untimed, soft visual ring, or hard per-question timer</li>
-                <li>Sequential or smart-mix order, dot helpers, and gentle retries</li>
-              </ul>
-            </div>
+              </div>
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                Start with a blank slate and choose tables, timers, order, and visual aids.
+              </div>
+            </button>
 
-            <Button variant="primary" size="lg" className="w-full" onClick={startFreshCustom}>
-              Create Custom Quest →
-            </Button>
-          </section>
+            <button
+              type="button"
+              onClick={() => setChooseMode('template')}
+              style={chooseMode === 'template' ? { borderColor: 'var(--accent-500)' } : undefined}
+              className={`rounded-2xl border-2 p-4 text-left ${
+                chooseMode === 'template'
+                  ? 'bg-neutral-50 dark:bg-neutral-800 shadow-sm'
+                  : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400'
+              }`}
+            >
+              <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
+                Option 2: Use a Starter Template
+              </div>
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                Browse curriculum-aligned sessions by school year, save one or more, or customise first.
+              </div>
+            </button>
+          </div>
 
-          {/* Option 2: Starter Templates */}
-          <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-4">
-              <div>
+          {chooseMode === 'custom' ? (
+            <div className="h-[460px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-5">
+              <div className="space-y-2 max-w-md">
                 <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-                  Option 2: Use a Starter Template
+                  Build Custom from Scratch
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Pick a ready-made session to save straight to the Practice Hub, or customise it first.
+                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300">
+                  Choose exact first &amp; second multipliers (1×–12×), question count or timed sprint,
+                  per-question timer mode, question order, and visual dot helpers.
                 </p>
               </div>
-
-              {/* Year / Age filter */}
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setStageFilter('all')}
-                    style={accentBtnStyle(stageFilter === 'all')}
-                    className={`rounded-xl px-2.5 py-1 text-[11px] font-bold border ${accentBtnClass(
-                      stageFilter === 'all'
-                    )}`}
-                  >
-                    All Years
-                  </button>
-                  {YEAR_GROUP_OPTIONS.map((yg) => {
-                    const active = stageFilter === yg.id;
-                    return (
-                      <button
-                        key={yg.id}
-                        type="button"
-                        onClick={() => setStageFilter(yg.id)}
-                        style={accentBtnStyle(active)}
-                        className={`rounded-xl px-2.5 py-1 text-[11px] font-bold border ${accentBtnClass(
-                          active
-                        )}`}
-                      >
-                        {yg.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                {stageFilter !== 'all' && (
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-300 bg-neutral-50 dark:bg-neutral-800/70 rounded-xl px-3 py-2 border border-neutral-200 dark:border-neutral-700">
-                    {YEAR_GROUP_OPTIONS.find((y) => y.id === stageFilter)?.guidance}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
-                {STARTER_TEMPLATES.filter(
-                  (t) => stageFilter === 'all' || t.stage === stageFilter
-                ).map((t) => {
-                  const isPicked = selectedTemplate?.id === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelectedTemplate(t)}
-                      style={isPicked ? { borderColor: 'var(--accent-500)' } : undefined}
-                      className={`rounded-2xl border-2 p-3 text-left ${
-                        isPicked
-                          ? 'bg-neutral-100 dark:bg-neutral-800 shadow-sm'
-                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 hover:border-neutral-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-extrabold text-sm text-neutral-900 dark:text-neutral-100">
-                          {t.name}
-                        </span>
-                        <span className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-2 py-0.5 text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
-                          {t.badge}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-neutral-600 dark:text-neutral-300">
-                        {t.subtitle}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+              <Button variant="primary" size="lg" onClick={startFreshCustom}>
+                Create Custom Quest →
+              </Button>
             </div>
+          ) : (
+            (() => {
+              const activeStageInfo =
+                stageFilter === 'all'
+                  ? null
+                  : YEAR_GROUP_OPTIONS.find((y) => y.id === stageFilter) ?? null;
+              const displayedTemplates = STARTER_TEMPLATES.filter(
+                (t) => stageFilter === 'all' || t.stage === stageFilter
+              );
+              const singlePicked =
+                selectedTemplateIds.length === 1
+                  ? STARTER_TEMPLATES.find((t) => t.id === selectedTemplateIds[0]) ?? null
+                  : null;
+              const toggleTemplate = (id: string) => {
+                setSelectedTemplateIds((prev) =>
+                  prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+                );
+              };
 
-            {selectedTemplate && (
-              <div className="rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-4 space-y-3">
-                <div>
-                  <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
-                    Selected: {selectedTemplate.name}
+              return (
+                <div className="h-[460px] flex flex-col justify-between gap-3 pt-1">
+                  <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
+                    {/* Year Filter */}
+                    <div className="flex flex-wrap gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setStageFilter('all')}
+                        style={
+                          stageFilter === 'all'
+                            ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                            : undefined
+                        }
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                          stageFilter === 'all'
+                            ? 'text-white'
+                            : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                        }`}
+                      >
+                        All Years
+                      </button>
+                      {YEAR_GROUP_OPTIONS.map((yg) => {
+                        const active = stageFilter === yg.id;
+                        return (
+                          <button
+                            key={yg.id}
+                            type="button"
+                            onClick={() => setStageFilter(yg.id)}
+                            style={
+                              active
+                                ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                                : undefined
+                            }
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                              active
+                                ? 'text-white'
+                                : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                            }`}
+                          >
+                            {yg.label} ({yg.ages})
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Fixed-height curriculum guidance box */}
+                    <div className="h-[60px] shrink-0 flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100 overflow-y-auto">
+                      {activeStageInfo
+                        ? activeStageInfo.guidance
+                        : 'Showing all templates across Reception / Year 1 through Year 6. Pick a school year above for curriculum guidance.'}
+                    </div>
+
+                    {/* Scrollable 2-column template grid */}
+                    <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {displayedTemplates.map((t) => {
+                          const active = selectedTemplateIds.includes(t.id);
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => toggleTemplate(t.id)}
+                              className={`rounded-2xl border-2 p-3 text-left ${
+                                active
+                                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
+                                  : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+                                  {active ? '✓ ' : ''}
+                                  {t.name}
+                                </span>
+                                <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
+                                  {t.badge}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                                {t.subtitle}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    {selectedTemplate.subtitle}
+
+                  {/* Selected counter + Save / Customise actions */}
+                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-3">
+                      <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+                        Selected Sessions: {selectedTemplateIds.length}
+                      </span>
+                      {selectedTemplateIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTemplateIds([])}
+                          className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
+                        >
+                          Clear all
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {singlePicked && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => customiseFromTemplate(singlePicked)}
+                        >
+                          Customise First
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={selectedTemplateIds.length === 0}
+                        onClick={async () => {
+                          for (const id of selectedTemplateIds) {
+                            const tmpl = STARTER_TEMPLATES.find((t) => t.id === id);
+                            if (tmpl) {
+                              const resolved = resolveTemplateConfig(tmpl, state.factStats);
+                              await saveCustomPreset(tmpl.name, resolved);
+                            }
+                          }
+                          navigate('practice');
+                        }}
+                      >
+                        {selectedTemplateIds.length > 1
+                          ? `Save ${selectedTemplateIds.length} Sessions`
+                          : 'Save'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => customiseFromTemplate(selectedTemplate)}
-                    className="flex-1"
-                  >
-                    Customise First
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={async () => {
-                      const resolved = resolveTemplateConfig(selectedTemplate, state.factStats);
-                      await saveCustomPreset(selectedTemplate.name, resolved);
-                      navigate('practice');
-                    }}
-                    className="flex-1"
-                  >
-                    Save
-                  </Button>
-                </div>
-              </div>
-            )}
-          </section>
+              );
+            })()
+          )}
         </div>
       ) : (
         /* Step 2: Configure Custom Quest */
