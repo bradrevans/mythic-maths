@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
-import { resolveTemplateConfig, STARTER_TEMPLATES, StarterTemplate } from '../data/starterTemplates';
+import {
+  CurriculumStage,
+  resolveTemplateConfig,
+  STARTER_TEMPLATES,
+  StarterTemplate,
+  YEAR_GROUP_OPTIONS,
+} from '../data/starterTemplates';
 import {
   buildEligiblePool,
   isCountsTowardFluency,
@@ -59,6 +65,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
     typeof window !== 'undefined' ? parseBuilderStepFromPath(window.location.pathname) : 'manage'
   );
   const [selectedTemplate, setSelectedTemplate] = useState<StarterTemplate | null>(null);
+  const [stageFilter, setStageFilter] = useState<'all' | CurriculumStage>('all');
 
   const [draftConfig, setDraftConfig] = useState<CustomPracticeConfig>(BLANK_CUSTOM_CONFIG);
   const [questName, setQuestName] = useState<string>('');
@@ -319,8 +326,47 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5">
-                {STARTER_TEMPLATES.map((t) => {
+              {/* Year / Age filter */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setStageFilter('all')}
+                    style={accentBtnStyle(stageFilter === 'all')}
+                    className={`rounded-xl px-2.5 py-1 text-[11px] font-bold border ${accentBtnClass(
+                      stageFilter === 'all'
+                    )}`}
+                  >
+                    All Years
+                  </button>
+                  {YEAR_GROUP_OPTIONS.map((yg) => {
+                    const active = stageFilter === yg.id;
+                    return (
+                      <button
+                        key={yg.id}
+                        type="button"
+                        onClick={() => setStageFilter(yg.id)}
+                        style={accentBtnStyle(active)}
+                        className={`rounded-xl px-2.5 py-1 text-[11px] font-bold border ${accentBtnClass(
+                          active
+                        )}`}
+                      >
+                        {yg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {stageFilter !== 'all' && (
+                  <p className="text-[11px] text-neutral-600 dark:text-neutral-300 bg-neutral-50 dark:bg-neutral-800/70 rounded-xl px-3 py-2 border border-neutral-200 dark:border-neutral-700">
+                    {YEAR_GROUP_OPTIONS.find((y) => y.id === stageFilter)?.guidance}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+                {STARTER_TEMPLATES.filter(
+                  (t) => stageFilter === 'all' || t.stage === stageFilter
+                ).map((t) => {
                   const isPicked = selectedTemplate?.id === t.id;
                   return (
                     <button

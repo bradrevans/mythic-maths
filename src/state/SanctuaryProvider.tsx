@@ -320,22 +320,31 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       petName: string;
       firstQuestName?: string;
       firstQuestConfig?: CustomPracticeConfig | null;
+      firstQuests?: Array<{ name: string; config: CustomPracticeConfig }>;
       parentPin?: string | null;
       accentColor?: AccentColor;
     }) => {
       const now = systemClock.nowMs();
       const today = systemClock.todayDateString();
       const base = createDefaultProfile(today, now, params.speciesId, params.petName);
-      const savedPresets: SavedCustomPreset[] = params.firstQuestConfig
-        ? [
-            {
-              id: `quest-${now}`,
-              name: (params.firstQuestName ?? 'First Maths').slice(0, 24),
-              createdAt: now,
-              config: params.firstQuestConfig,
-            },
-          ]
-        : [];
+      const savedPresets: SavedCustomPreset[] =
+        params.firstQuests && params.firstQuests.length > 0
+          ? params.firstQuests.map((q, idx) => ({
+              id: `quest-${now}-${idx}`,
+              name: q.name.slice(0, 24),
+              createdAt: now + idx,
+              config: q.config,
+            }))
+          : params.firstQuestConfig
+          ? [
+              {
+                id: `quest-${now}`,
+                name: (params.firstQuestName ?? 'First Maths').slice(0, 24),
+                createdAt: now,
+                config: params.firstQuestConfig,
+              },
+            ]
+          : [];
       const completed: LearnerProfile = {
         ...base,
         settings: {

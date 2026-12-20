@@ -8,7 +8,12 @@ import {
   sanitizePetNickname,
 } from '../data/constants';
 import { CREATURE_LIST } from '../data/creatures';
-import { resolveTemplateConfig, STARTER_TEMPLATES } from '../data/starterTemplates';
+import {
+  CurriculumStage,
+  resolveTemplateConfig,
+  STARTER_TEMPLATES,
+  YEAR_GROUP_OPTIONS,
+} from '../data/starterTemplates';
 import { AccentColor, SpeciesId } from '../engine/types';
 import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { useSanctuary } from '../state/SanctuaryContext';
@@ -19,21 +24,23 @@ function pickRandomName(exclude?: string): string {
   return pool[idx] ?? PRESET_PET_NAMES[0];
 }
 
-function parseOnboardingStepFromPath(pathname: string): 1 | 2 | 3 | 4 {
-  const match = pathname.match(/^\/onboarding\/([1-4])\/?$/);
-  if (match) return Number(match[1]) as 1 | 2 | 3 | 4;
+function parseOnboardingStepFromPath(pathname: string): 1 | 2 | 3 | 4 | 5 {
+  const match = pathname.match(/^\/onboarding\/([1-5])\/?$/);
+  if (match) return Number(match[1]) as 1 | 2 | 3 | 4 | 5;
   return 1;
 }
 
 export const OnboardingScreen: React.FC = () => {
   const { completeOnboarding, state, updateSettings } = useSanctuary();
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(() =>
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(() =>
     typeof window !== 'undefined' ? parseOnboardingStepFromPath(window.location.pathname) : 1
   );
   const [selectedSpecies, setSelectedSpecies] = useState<SpeciesId>('dragon');
   const [petName, setPetName] = useState<string>('');
   const [nameError, setNameError] = useState<string>('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('first_steps');
+  const [selectedStage, setSelectedStage] = useState<CurriculumStage>('y2');
+  const [showAllTemplates, setShowAllTemplates] = useState<boolean>(false);
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>(['first_steps']);
   const [accentColor, setAccentColor] = useState<AccentColor>(
     state.profile?.settings.accentColor ?? 'orange'
   );
@@ -55,7 +62,7 @@ export const OnboardingScreen: React.FC = () => {
     );
     const onPop = (e: PopStateEvent) => {
       const s = e.state?.onboardingStep;
-      if (s === 1 || s === 2 || s === 3 || s === 4) {
+      if (s === 1 || s === 2 || s === 3 || s === 4 || s === 5) {
         setStep(s);
       } else {
         setStep(parseOnboardingStepFromPath(window.location.pathname));
@@ -65,7 +72,7 @@ export const OnboardingScreen: React.FC = () => {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const goToStep = (nextStep: 1 | 2 | 3 | 4) => {
+  const goToStep = (nextStep: 1 | 2 | 3 | 4 | 5) => {
     if (typeof window !== 'undefined') {
       window.history.pushState(
         { ...(window.history.state ?? {}), onboardingStep: nextStep },
@@ -75,6 +82,20 @@ export const OnboardingScreen: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
     setStep(nextStep);
+  };
+
+  const toggleTemplateId = (id: string) => {
+    setSelectedTemplateIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectStage = (stage: CurriculumStage) => {
+    setSelectedStage(stage);
+    const stageTemplates = STARTER_TEMPLATES.filter((t) => t.stage === stage);
+    if (stageTemplates.length > 0 && selectedTemplateIds.length <= 1) {
+      setSelectedTemplateIds([stageTemplates[0].id]);
+    }
   };
 
   const handlePinGo = () => {
@@ -104,24 +125,32 @@ export const OnboardingScreen: React.FC = () => {
       return;
     }
 
-    const template =
-      selectedTemplateId === 'none'
-        ? null
-        : STARTER_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? STARTER_TEMPLATES[0];
+    const firstQuests = selectedTemplateIds
+      .map((id) => STARTER_TEMPLATES.find((t) => t.id === id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+      .map((t) => ({
+        name: t.name,
+        config: resolveTemplateConfig(t, state.factStats),
+      }));
 
-    const config = template ? resolveTemplateConfig(template, state.factStats) : null;
     const cleanCheck = sanitizePetNickname(petName);
     const finalPetName = cleanCheck.valid ? cleanCheck.cleaned : 'Aurelia';
 
     await completeOnboarding({
       speciesId: selectedSpecies,
       petName: finalPetName,
-      firstQuestName: template?.name,
-      firstQuestConfig: config,
+      firstQuests,
       parentPin: pinInput,
       accentColor,
     });
   };
+
+  const activeStageInfo =
+    YEAR_GROUP_OPTIONS.find((y) => y.id === selectedStage) ?? YEAR_GROUP_OPTIONS[1];
+
+  const displayedTemplates = showAllTemplates
+    ? STARTER_TEMPLATES
+    : STARTER_TEMPLATES.filter((t) => t.stage === selectedStage);
 
   return (
     <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
@@ -129,14 +158,14 @@ export const OnboardingScreen: React.FC = () => {
         {/* Progress Dots & Theme Toggle */}
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            Step {step} of 4
+            Step {step} of 5
           </span>
           <div className="flex items-center gap-3">
-            <div className="flex gap-2">
-              {[1, 2, 3, 4].map((s) => (
+            <div className="flex gap-1.5 sm:gap-2">
+              {[1, 2, 3, 4, 5].map((s) => (
                 <span
                   key={s}
-                  className={`h-2.5 w-8 rounded-full ${
+                  className={`h-2.5 w-6 sm:w-8 rounded-full ${
                     s <= step ? 'bg-amber-400' : 'bg-neutral-200 dark:bg-neutral-700'
                   }`}
                 />
@@ -177,8 +206,8 @@ export const OnboardingScreen: React.FC = () => {
               </div>
               <p className="text-xs sm:text-sm font-semibold text-amber-900/90 dark:text-amber-100">
                 Please complete this quick setup together: your child picks and names their
-                companion and chooses their favourite colour, while the parent sets a 4-digit PIN
-                and picks their first maths session.
+                companion and chooses their favourite colour, while the parent picks initial maths
+                sessions and sets a 4-digit PIN.
               </p>
             </div>
             <div className="pt-1 sm:pt-2">
@@ -323,41 +352,101 @@ export const OnboardingScreen: React.FC = () => {
                   goToStep(4);
                 }}
               >
-                Next: First Maths Session &amp; PIN →
+                Next: Pick Maths Sessions →
               </Button>
             </div>
           </div>
         )}
 
         {step === 4 && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div className="text-center">
               <h2 className="text-2xl font-black text-neutral-900 dark:text-neutral-100">
-                Pick First Maths Session &amp; Set Parent PIN
+                Pick Initial Maths Sessions
               </h2>
               <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                Pick a default session below or skip for now. You can always create or edit sessions later by visiting the <strong>Practice</strong> area.
+                Select your child’s school year for curriculum recommendations, or browse all
+                templates. You can pick one, several, or skip and create custom sessions later.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {STARTER_TEMPLATES.slice(0, 3).map((t) => {
-                const active = selectedTemplateId === t.id;
+
+            {/* Year / Age Curriculum Guide */}
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                School Year / Age Guide (Optional)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {YEAR_GROUP_OPTIONS.map((yg) => {
+                  const active = selectedStage === yg.id && !showAllTemplates;
+                  return (
+                    <button
+                      key={yg.id}
+                      type="button"
+                      onClick={() => {
+                        setShowAllTemplates(false);
+                        handleSelectStage(yg.id);
+                      }}
+                      style={
+                        active
+                          ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                          : undefined
+                      }
+                      className={`rounded-2xl border-2 px-2.5 py-2 text-center ${
+                        active
+                          ? 'text-white shadow-xs'
+                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 hover:border-neutral-400'
+                      }`}
+                    >
+                      <div className="text-xs font-black leading-tight">{yg.label}</div>
+                      <div
+                        className={`text-[10px] font-semibold ${
+                          active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        {yg.ages}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2.5 text-xs">
+                <span className="font-semibold text-amber-900 dark:text-amber-100">
+                  {showAllTemplates
+                    ? 'Showing all templates across Reception / Year 1 through Year 6.'
+                    : activeStageInfo.guidance}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAllTemplates((prev) => !prev)}
+                  className="font-black underline text-neutral-700 dark:text-neutral-200 shrink-0"
+                >
+                  {showAllTemplates ? `Filter to ${activeStageInfo.label}` : 'Show all templates'}
+                </button>
+              </div>
+            </div>
+
+            {/* Multi-select Starter Templates */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+              {displayedTemplates.map((t) => {
+                const active = selectedTemplateIds.includes(t.id);
                 return (
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setSelectedTemplateId(t.id)}
-                    className={`rounded-2xl border-2 p-4 text-left ${
+                    onClick={() => toggleTemplateId(t.id)}
+                    className={`rounded-2xl border-2 p-3.5 text-left ${
                       active
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
                         : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-black text-neutral-900 dark:text-neutral-100">
+                      <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+                        {active ? '✓ ' : ''}
                         {t.name}
                       </span>
-                      <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+                      <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
                         {t.badge}
                       </span>
                     </div>
@@ -367,28 +456,45 @@ export const OnboardingScreen: React.FC = () => {
                   </button>
                 );
               })}
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedTemplateId('none')}
-                className={`rounded-2xl border-2 p-4 text-left ${
-                  selectedTemplateId === 'none'
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
-                    : 'border-dashed border-neutral-300 dark:border-neutral-600 bg-neutral-50/70 dark:bg-neutral-800/50 hover:border-amber-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-black text-neutral-900 dark:text-neutral-100">
-                    No Default Session
-                  </span>
-                  <span className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-2.5 py-0.5 text-[11px] font-bold text-neutral-700 dark:text-neutral-200">
-                    Set up later
-                  </span>
-                </div>
-                <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                  Leave empty for now and configure your own in the Practice area.
-                </p>
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
+              <span className="font-bold text-neutral-700 dark:text-neutral-200">
+                {selectedTemplateIds.length === 0
+                  ? 'No default sessions selected (you can create custom ones later).'
+                  : `${selectedTemplateIds.length} ${
+                      selectedTemplateIds.length === 1 ? 'session' : 'sessions'
+                    } selected`}
+              </span>
+              {selectedTemplateIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTemplateIds([])}
+                  className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
+                >
+                  Clear (No default sessions)
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Button variant="secondary" onClick={() => goToStep(3)}>
+                ← Back
+              </Button>
+              <Button onClick={() => goToStep(5)}>Next: Set Parent PIN →</Button>
+            </div>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-5">
+            <div className="text-center">
+              <h2 className="text-2xl font-black text-neutral-900 dark:text-neutral-100">
+                Set Your Parent PIN
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                Parents use this 4-digit PIN to open the Parent Console and manage quests.
+              </p>
             </div>
 
             {/* Required Parent PIN using Keypad with 2-step Confirm */}
@@ -396,10 +502,10 @@ export const OnboardingScreen: React.FC = () => {
               <div className="text-center">
                 <div className="text-sm font-black text-neutral-800 dark:text-neutral-100">
                   {pinStage === 'enter'
-                    ? '🔒 Step 1: Set 4-Digit Parent PIN'
+                    ? 'Step 1: Enter 4-Digit Parent PIN'
                     : pinStage === 'confirm'
-                    ? '🔒 Step 2: Confirm Your 4-Digit PIN'
-                    : '✓ Parent PIN Confirmed'}
+                    ? 'Step 2: Confirm Your 4-Digit PIN'
+                    : 'Parent PIN Confirmed'}
                 </div>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   {pinStage === 'enter'
@@ -490,13 +596,14 @@ export const OnboardingScreen: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <Button variant="secondary" onClick={() => goToStep(3)}>
+              <Button variant="secondary" onClick={() => goToStep(4)}>
                 ← Back
               </Button>
               <Button
                 size="lg"
+                variant="primary"
                 disabled={pinStage !== 'confirmed'}
-                onClick={() => void handleFinish()}
+                onClick={handleFinish}
               >
                 Enter Sanctuary
               </Button>

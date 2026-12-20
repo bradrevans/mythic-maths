@@ -63,6 +63,7 @@ export interface SanctuaryContextValue {
     petName: string;
     firstQuestName?: string;
     firstQuestConfig?: CustomPracticeConfig | null;
+    firstQuests?: Array<{ name: string; config: CustomPracticeConfig }>;
     parentPin?: string | null;
     accentColor?: AccentColor;
   }) => Promise<void>;
