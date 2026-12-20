@@ -80,9 +80,17 @@ function getInitialState(): SanctuaryState {
     typeof window !== 'undefined'
       ? parseRouteFromPath(window.location.pathname)
       : { screen: 'sanctuary' as AppScreen, shopOpen: false };
+  let initialProfile: LearnerProfile | null = null;
+  if (typeof window !== 'undefined') {
+    try {
+      initialProfile = new LocalStorageAdapter(systemClock).loadProfileSync();
+    } catch {
+      initialProfile = null;
+    }
+  }
   return {
-    isLoading: true,
-    profile: null,
+    isLoading: initialProfile === null,
+    profile: initialProfile,
     attempts: [],
     sessions: [],
     everFluentMap: {},

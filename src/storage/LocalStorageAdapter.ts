@@ -27,28 +27,32 @@ export class LocalStorageAdapter implements StorageAdapter {
     return window.localStorage;
   }
 
-  async loadProfile(): Promise<LearnerProfile> {
+  loadProfileSync(): LearnerProfile {
     const storage = this.getStorage();
     const raw = storage.getItem(KEY_PROFILE);
     const today = this.clock.todayDateString();
     const now = this.clock.nowMs();
     if (!raw) {
       const created = createDefaultProfile(today, now);
-      await this.saveProfile(created);
+      storage.setItem(KEY_PROFILE, JSON.stringify(created));
       return created;
     }
     try {
       const parsed = JSON.parse(raw);
       const migrated = migrateProfile(parsed, today, now);
       if (parsed?.schemaVersion !== CURRENT_SCHEMA_VERSION) {
-        await this.saveProfile(migrated);
+        storage.setItem(KEY_PROFILE, JSON.stringify(migrated));
       }
       return migrated;
     } catch {
       const fallback = createDefaultProfile(today, now);
-      await this.saveProfile(fallback);
+      storage.setItem(KEY_PROFILE, JSON.stringify(fallback));
       return fallback;
     }
+  }
+
+  async loadProfile(): Promise<LearnerProfile> {
+    return this.loadProfileSync();
   }
 
   async saveProfile(profile: LearnerProfile): Promise<void> {

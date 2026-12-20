@@ -29,15 +29,82 @@ const AppShell: React.FC = () => {
   const [parentGateOpen, setParentGateOpen] = useState(false);
   const [pendingProtectedScreen, setPendingProtectedScreen] = useState<AppScreen>('parents');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [splashStage, setSplashStage] = useState<'showing' | 'fading' | 'done'>('showing');
+  const [fontsReady, setFontsReady] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(
+        () => {
+          if (!cancelled) setFontsReady(true);
+        },
+        () => {
+          if (!cancelled) setFontsReady(true);
+        }
+      );
+    } else {
+      setFontsReady(true);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (splashStage !== 'showing') return;
+    const minDurationMs = 1000;
+    const startTime = performance.now();
+    let currentProgress = 0;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const timeFraction = Math.min(1, elapsed / minDurationMs);
+      const dataReady = !state.isLoading && Boolean(state.profile);
+      const readyFraction = (dataReady ? 0.5 : 0.15) + (fontsReady ? 0.5 : 0.25);
+      const targetProgress = Math.min(timeFraction, readyFraction) * 100;
+
+      // Smoothly ease toward target so late-resolving fonts/data glide to 100% instead of jumping
+      currentProgress = Math.min(100, currentProgress + Math.max(0.6, (targetProgress - currentProgress) * 0.18));
+      if (currentProgress > targetProgress) {
+        currentProgress = targetProgress;
+      }
+      setLoadProgress(Math.round(currentProgress));
+
+      if (timeFraction >= 1 && dataReady && fontsReady && currentProgress >= 99.5) {
+        setLoadProgress(100);
+        setSplashStage('fading');
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [fontsReady, splashStage, state.isLoading, state.profile]);
+
+  useEffect(() => {
+    if (splashStage !== 'fading') return;
+    const doneTimer = window.setTimeout(() => setSplashStage('done'), 400);
+    return () => window.clearTimeout(doneTimer);
+  }, [splashStage]);
 
   const isDark = state.profile?.settings.theme === 'dark';
   const isReducedMotion = Boolean(state.profile?.settings.reducedMotion);
   const accentId = state.profile?.settings.accentColor ?? 'orange';
 
   useEffect(() => {
+    if (state.isLoading || !state.profile) return;
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.classList.toggle('reduced-motion', isReducedMotion);
-  }, [isDark, isReducedMotion]);
+    try {
+      localStorage.setItem('mythic_maths_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark, isReducedMotion, state.isLoading, state.profile]);
 
   useEffect(() => {
     const accent =
@@ -55,14 +122,44 @@ const AppShell: React.FC = () => {
     }
   }, [state.activeScreen, state.profile?.onboardingCompleted]);
 
-  if (state.isLoading || !state.profile) {
-    return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center">
-        <div className="text-lg font-black text-neutral-700 dark:text-neutral-300 animate-pulse">
-          Opening Sanctuary...
+  const splashOverlay =
+    splashStage !== 'done' ? (
+      <div
+        aria-hidden={splashStage === 'fading'}
+        className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-neutral-50 dark:bg-neutral-950 transition-opacity duration-400 ${
+          splashStage === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        <MythicLogo size={64} />
+        <div
+          className="font-logo text-2xl sm:text-3xl font-black tracking-wide"
+          style={{ color: MYTHIC_GOLD }}
+        >
+          Mythic Maths
+        </div>
+        <div className="text-xs font-extrabold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+          Loading...
+        </div>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={loadProgress}
+          className="w-56 h-2.5 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${loadProgress}%`,
+              backgroundColor: 'var(--accent-500)',
+            }}
+          />
         </div>
       </div>
-    );
+    ) : null;
+
+  if (state.isLoading || !state.profile) {
+    return splashOverlay;
   }
 
   const profile = state.profile;
@@ -72,12 +169,22 @@ const AppShell: React.FC = () => {
     (state.activeScreen === 'custom_setup' && profile.settings.lockCustomSetupBehindGate);
 
   if (!profile.onboardingCompleted) {
-    return <OnboardingScreen />;
+    return (
+      <>
+        <OnboardingScreen />
+        {splashOverlay}
+      </>
+    );
   }
 
   // Full-focus screens without top nav distraction
   if (state.activeScreen === 'active_practice') {
-    return <ActivePracticeScreen />;
+    return (
+      <>
+        <ActivePracticeScreen />
+        {splashOverlay}
+      </>
+    );
   }
 
   if (state.activeScreen === 'session_summary') {
@@ -313,6 +420,7 @@ const AppShell: React.FC = () => {
           navigate(pendingProtectedScreen);
         }}
       />
+      {splashOverlay}
     </div>
   );
 };
