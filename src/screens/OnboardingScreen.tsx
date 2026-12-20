@@ -151,10 +151,6 @@ export const OnboardingScreen: React.FC = () => {
     return true;
   });
 
-  const selectedTemplates = selectedTemplateIds
-    .map((id) => STARTER_TEMPLATES.find((t) => t.id === id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
-
   return (
     <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
       <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-800 shadow-xl p-5 sm:p-8 space-y-5 sm:space-y-6">
@@ -517,40 +513,19 @@ export const OnboardingScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Selected summary across all years */}
-                <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
-                      Selected Sessions ({selectedTemplates.length})
-                    </span>
-                    {selectedTemplates.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTemplateIds([])}
-                        className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
-                      >
-                        Clear all
-                      </button>
-                    )}
-                  </div>
-                  {selectedTemplates.length === 0 ? (
-                    <p className="text-neutral-500 dark:text-neutral-400">
-                      Tap any sessions above to add them, or choose &ldquo;Set Up Later&rdquo;.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedTemplates.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => toggleTemplateId(t.id)}
-                          title="Remove session"
-                          className="rounded-full bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900 dark:text-emerald-100"
-                        >
-                          {t.name} ✕
-                        </button>
-                      ))}
-                    </div>
+                {/* Selected counter + Clear all */}
+                <div className="shrink-0 flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
+                  <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+                    Selected Sessions: {selectedTemplateIds.length}
+                  </span>
+                  {selectedTemplateIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTemplateIds([])}
+                      className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
+                    >
+                      Clear all
+                    </button>
                   )}
                 </div>
               </div>
