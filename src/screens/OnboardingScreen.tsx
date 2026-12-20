@@ -154,11 +154,6 @@ export const OnboardingScreen: React.FC = () => {
 
         {step === 1 && (
           <div className="text-center space-y-4 sm:space-y-5 py-1 sm:py-4">
-            <div className="flex justify-center gap-3 sm:gap-4 [&_svg]:w-16 [&_svg]:h-16 sm:[&_svg]:w-24 sm:[&_svg]:h-24">
-              <PetActorSvg speciesId="dragon" size={96} />
-              <PetActorSvg speciesId="gryphon" size={96} />
-              <PetActorSvg speciesId="unicorn" size={96} />
-            </div>
             <h1
               className="font-logo text-2xl sm:text-4xl font-black tracking-wide"
               style={{ color: 'var(--accent-500)' }}
