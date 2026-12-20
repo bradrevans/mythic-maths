@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '../components/common/Button';
+import { MYTHIC_GOLD, MythicLogo } from '../components/common/MythicLogo';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import {
   ACCENT_COLOR_OPTIONS,
@@ -154,11 +155,17 @@ export const OnboardingScreen: React.FC = () => {
 
         {step === 1 && (
           <div className="text-center space-y-4 sm:space-y-5 py-1 sm:py-4">
-            <h1
-              className="font-logo text-2xl sm:text-4xl font-black tracking-wide"
-              style={{ color: 'var(--accent-500)' }}
-            >
-              Welcome to Mythic Tables!
+            <div className="flex items-center justify-center gap-3">
+              <MythicLogo size={52} className="shrink-0" />
+              <span
+                className="font-logo text-2xl sm:text-4xl font-black tracking-wider uppercase"
+                style={{ color: MYTHIC_GOLD }}
+              >
+                Mythic Tables
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-neutral-100">
+              Welcome!
             </h1>
             <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 max-w-lg mx-auto">
               Adopt a mythical companion, practice maths at your own pace, and decorate a cozy
