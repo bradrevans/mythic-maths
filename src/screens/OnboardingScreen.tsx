@@ -420,7 +420,7 @@ export const OnboardingScreen: React.FC = () => {
             </div>
 
             {sessionSetupMode === 'later' ? (
-              <div className="min-h-[400px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
+              <div className="h-[460px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
                 <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
                   No Starter Sessions Selected
                 </div>
@@ -431,10 +431,10 @@ export const OnboardingScreen: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="min-h-[400px] flex flex-col justify-between gap-3 pt-1">
-                <div className="space-y-3">
+              <div className="h-[460px] flex flex-col justify-between gap-3 pt-1">
+                <div className="space-y-2.5 min-h-0 flex-1 flex flex-col">
                   {/* Year Filter */}
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setSelectedStage('all')}
@@ -475,15 +475,15 @@ export const OnboardingScreen: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Always-rendered curriculum guidance box so height stays steady */}
-                  <div className="min-h-[48px] flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100">
+                  {/* Fixed-height curriculum guidance box */}
+                  <div className="h-[60px] shrink-0 flex items-center rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100 overflow-y-auto">
                     {activeStageInfo
                       ? activeStageInfo.guidance
                       : 'Showing all templates across Reception / Year 1 through Year 6. Pick a school year above for curriculum guidance.'}
                   </div>
 
-                  {/* Fixed-height template list */}
-                  <div className="h-[240px] overflow-y-auto pr-1">
+                  {/* Flex-fill scrollable template list */}
+                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {displayedTemplates.map((t) => {
                         const active = selectedTemplateIds.includes(t.id);
