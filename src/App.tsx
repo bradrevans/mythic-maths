@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AdultGateModal } from './components/common/AdultGateModal';
-import { MythicLogo } from './components/common/MythicLogo';
+import { MYTHIC_GOLD, MythicLogo } from './components/common/MythicLogo';
 import { StickerAtlas } from './components/heatmap/StickerAtlas';
 import { ACCENT_COLOR_OPTIONS } from './data/constants';
 import { ActivePracticeScreen } from './screens/ActivePracticeScreen';
@@ -96,9 +96,15 @@ const AppShell: React.FC = () => {
               setMobileMenuOpen(false);
             }}
             aria-label="Mythic Tables — Go to Sanctuary"
-            className="min-h-[48px] flex items-center text-left group shrink-0"
+            className="min-h-[48px] flex items-center gap-2.5 text-left shrink-0"
           >
-            <MythicLogo size={56} className="transition-transform group-hover:scale-105" />
+            <MythicLogo size={44} className="shrink-0" />
+            <span
+              className="font-logo text-lg sm:text-2xl font-black tracking-wider uppercase"
+              style={{ color: MYTHIC_GOLD }}
+            >
+              Mythic Tables
+            </span>
           </button>
 
           {/* Desktop Nav */}
