@@ -45,6 +45,7 @@ export const OnboardingScreen: React.FC = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
     const initialStep = parseOnboardingStepFromPath(window.location.pathname);
     window.history.replaceState(
       { ...(window.history.state ?? {}), onboardingStep: initialStep },
@@ -70,6 +71,7 @@ export const OnboardingScreen: React.FC = () => {
         '',
         `/onboarding/${nextStep}`
       );
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
     setStep(nextStep);
   };
@@ -121,8 +123,8 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-800 shadow-xl p-4 sm:p-8 space-y-4 sm:space-y-6">
+    <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-800 shadow-xl p-3.5 sm:p-8 space-y-3 sm:space-y-6">
         {/* Progress Dots & Theme Toggle */}
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
@@ -151,27 +153,27 @@ export const OnboardingScreen: React.FC = () => {
         </div>
 
         {step === 1 && (
-          <div className="text-center space-y-3 sm:space-y-5 py-1 sm:py-4">
-            <div className="flex justify-center gap-2 sm:gap-4">
-              <PetActorSvg speciesId="dragon" size={72} />
-              <PetActorSvg speciesId="gryphon" size={72} />
-              <PetActorSvg speciesId="unicorn" size={72} />
+          <div className="text-center space-y-2.5 sm:space-y-5 py-0 sm:py-4">
+            <div className="flex justify-center gap-2 sm:gap-4 [&_svg]:w-14 [&_svg]:h-14 sm:[&_svg]:w-24 sm:[&_svg]:h-24">
+              <PetActorSvg speciesId="dragon" size={96} />
+              <PetActorSvg speciesId="gryphon" size={96} />
+              <PetActorSvg speciesId="unicorn" size={96} />
             </div>
             <h1
-              className="font-logo text-2xl sm:text-4xl font-black tracking-wide"
+              className="font-logo text-xl sm:text-4xl font-black tracking-wide"
               style={{ color: 'var(--accent-500)' }}
             >
               Welcome to Mythic Tables!
             </h1>
-            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 max-w-lg mx-auto">
+            <p className="text-xs sm:text-base text-neutral-600 dark:text-neutral-300 max-w-lg mx-auto">
               Adopt a mythical companion, practice maths at your own pace, and decorate a cozy
               sanctuary. Earn coins to buy fun toys and treasures for your pet to play with!
             </p>
-            <div className="rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-400 dark:border-amber-500/60 px-3.5 py-2.5 sm:px-5 sm:py-4 max-w-lg mx-auto text-left shadow-sm space-y-0.5 sm:space-y-1">
+            <div className="rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-400 dark:border-amber-500/60 px-3 py-2 sm:px-5 sm:py-4 max-w-lg mx-auto text-left shadow-sm space-y-0.5 sm:space-y-1">
               <div className="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200">
                 Parent &amp; Child Setup Notice
               </div>
-              <p className="text-xs sm:text-sm font-semibold text-amber-900/90 dark:text-amber-100">
+              <p className="text-[11px] sm:text-sm leading-snug font-semibold text-amber-900/90 dark:text-amber-100">
                 Please complete this quick setup together: your child picks and names their
                 companion and chooses their favourite colour, while the parent sets a 4-digit PIN
                 and picks their first maths session.
