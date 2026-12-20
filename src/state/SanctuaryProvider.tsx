@@ -168,6 +168,8 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
 export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, undefined, getInitialState);
   const adapter = useMemo(() => new LocalStorageAdapter(systemClock), []);
+  const profileRef = React.useRef<LearnerProfile | null>(null);
+  profileRef.current = state.profile;
 
   const loadAllFromStorage = useCallback(async () => {
     const [profile, attempts, sessions, everFluentMap] = await Promise.all([
@@ -271,6 +273,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const persistProfile = useCallback(
     async (next: LearnerProfile) => {
+      profileRef.current = next;
       await adapter.saveProfile(next);
       dispatch({ type: 'SET_PROFILE', profile: next });
     },
@@ -468,9 +471,15 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const saveCustomPreset = useCallback(
     async (name: string, config: CustomPracticeConfig, existingId?: string): Promise<boolean> => {
-      if (!state.profile) return false;
+      const currentProfile = profileRef.current;
+      if (!currentProfile) return false;
       const cleanName = name.trim().slice(0, 24) || 'My Quest';
-      const existing = state.profile.savedCustomPresets;
+      const existing = currentProfile.savedCustomPresets;
+
+      const duplicate = existing.some(
+        (p) => p.id !== existingId && p.name.trim().toLowerCase() === cleanName.toLowerCase()
+      );
+      if (duplicate) return false;
 
       let nextPresets: SavedCustomPreset[];
       if (existingId) {
@@ -478,10 +487,11 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           p.id === existingId ? { ...p, name: cleanName, config } : p
         );
       } else {
+        const suffix = Math.random().toString(36).slice(2, 6);
         nextPresets = [
           ...existing,
           {
-            id: `quest-${systemClock.nowMs()}`,
+            id: `quest-${systemClock.nowMs()}-${suffix}`,
             name: cleanName,
             createdAt: systemClock.nowMs(),
             config,
@@ -489,10 +499,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ];
       }
 
-      await persistProfile({ ...state.profile, savedCustomPresets: nextPresets });
+      await persistProfile({ ...currentProfile, savedCustomPresets: nextPresets });
       return true;
     },
-    [persistProfile, state.profile]
+    [persistProfile]
   );
 
   const deleteCustomPreset = useCallback(

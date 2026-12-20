@@ -363,6 +363,10 @@ export const CustomPracticeSetupScreen: React.FC = () => {
               const savedNames = new Set(
                 profile.savedCustomPresets.map((p) => p.name.trim().toLowerCase())
               );
+              const hasAlreadyAddedSelected = selectedTemplateIds.some((id) => {
+                const tmpl = STARTER_TEMPLATES.find((t) => t.id === id);
+                return tmpl ? savedNames.has(tmpl.name.trim().toLowerCase()) : false;
+              });
               const toggleTemplate = (id: string) => {
                 setSelectedTemplateIds((prev) =>
                   prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -466,7 +470,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
 
                   {/* Selected counter + Save / Customise actions */}
                   <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
                         Selected Sessions: {selectedTemplateIds.length}
                       </span>
@@ -478,6 +482,13 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                         >
                           Clear all
                         </button>
+                      )}
+                      {hasAlreadyAddedSelected && (
+                        <span className="font-bold text-rose-600 dark:text-rose-400">
+                          {singlePicked
+                            ? 'Already added — click Customise First to save under a new name.'
+                            : 'Already-added templates cannot be saved again.'}
+                        </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -493,7 +504,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                       <Button
                         size="sm"
                         variant="primary"
-                        disabled={selectedTemplateIds.length === 0}
+                        disabled={selectedTemplateIds.length === 0 || hasAlreadyAddedSelected}
                         onClick={async () => {
                           for (const id of selectedTemplateIds) {
                             const tmpl = STARTER_TEMPLATES.find((t) => t.id === id);
@@ -1168,14 +1179,30 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   onChange={(e) => setQuestName(e.target.value)}
                   className="w-full min-h-[44px] rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 text-sm font-bold text-neutral-900 dark:text-neutral-100 focus:border-neutral-400 focus:outline-none"
                 />
-                <Button
-                  variant="primary"
-                  disabled={!hasValidFactors}
-                  onClick={() => void handleSaveAndReturn()}
-                  className="w-full"
-                >
-                  Save
-                </Button>
+                {(() => {
+                  const candidateName = (questName.trim() || 'My Custom Quest').toLowerCase();
+                  const isDuplicateName = profile.savedCustomPresets.some(
+                    (p) =>
+                      p.id !== editingPresetId && p.name.trim().toLowerCase() === candidateName
+                  );
+                  return (
+                    <>
+                      {isDuplicateName && (
+                        <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                          A quest with this name already exists. Please choose a different name.
+                        </p>
+                      )}
+                      <Button
+                        variant="primary"
+                        disabled={!hasValidFactors || isDuplicateName}
+                        onClick={() => void handleSaveAndReturn()}
+                        className="w-full"
+                      >
+                        Save
+                      </Button>
+                    </>
+                  );
+                })()}
               </div>
             </section>
           </div>
