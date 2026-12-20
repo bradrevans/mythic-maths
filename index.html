@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0A0A0A" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="high" href="/fonts/cinzel-decorative-latin-900-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="high" href="/fonts/nunito-latin-800-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-600-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-700-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-900-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cinzel-decorative-latin-700-normal.woff2" />
     <script>
       try {
         if (localStorage.getItem('mythic_maths_theme') === 'light') {
@@ -11,11 +17,43 @@
         } else {
           document.documentElement.classList.add('dark');
         }
+        var savedAccent = localStorage.getItem('mythic_maths_accent');
+        if (savedAccent) {
+          document.documentElement.style.setProperty('--accent-500', savedAccent);
+        }
       } catch (e) {}
     </script>
     <style>
-      html, body { background-color: #FAFAFA; color: #171717; }
+      html, body { background-color: #FAFAFA; color: #171717; margin: 0; }
       html.dark, html.dark body { background-color: #0A0A0A; color: #F5F5F5; }
+      #initial-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background-color: #FAFAFA;
+        transition: opacity 0.4s ease;
+      }
+      html.dark #initial-loader { background-color: #0A0A0A; }
+      #initial-loader.is-hidden { opacity: 0; pointer-events: none; }
+      #initial-loader .mm-track {
+        width: 14rem;
+        height: 0.625rem;
+        border-radius: 9999px;
+        background-color: #E5E5E5;
+        overflow: hidden;
+      }
+      html.dark #initial-loader .mm-track { background-color: #262626; }
+      #initial-loader .mm-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 9999px;
+        background-color: var(--accent-500, #EA580C);
+      }
     </style>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,14 +63,83 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Mythic Maths</title>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-600-normal.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-700-normal.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-800-normal.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/nunito-latin-900-normal.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cinzel-decorative-latin-700-normal.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cinzel-decorative-latin-900-normal.woff2" />
   </head>
   <body class="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 antialiased selection:bg-amber-200 dark:selection:bg-amber-700">
+    <div id="initial-loader" aria-label="Loading Mythic Maths">
+      <svg width="64" height="64" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="200" cy="200" r="176" stroke="#D97706" stroke-width="10" />
+        <circle cx="200" cy="200" r="138" stroke="#D97706" stroke-width="8" />
+        <polygon points="313.8,274.2 342.9,282.5 321.5,261.5" fill="#D97706" />
+        <polygon points="261.5,321.5 282.5,342.9 274.2,313.8" fill="#D97706" />
+        <polygon points="125.8,313.8 117.5,342.9 138.5,321.5" fill="#D97706" />
+        <polygon points="78.5,261.5 57.1,282.5 86.2,274.2" fill="#D97706" />
+        <polygon points="86.2,125.8 57.1,117.5 78.5,138.5" fill="#D97706" />
+        <polygon points="138.5,78.5 117.5,57.1 125.8,86.2" fill="#D97706" />
+        <polygon points="274.2,86.2 282.5,57.1 261.5,78.5" fill="#D97706" />
+        <polygon points="321.5,138.5 342.9,117.5 313.8,125.8" fill="#D97706" />
+        <path d="M 200 30 L 203.6 39.4 L 213 43 L 203.6 46.6 L 200 56 L 196.4 46.6 L 187 43 L 196.4 39.4 Z" fill="#D97706" />
+        <path d="M 357 187 L 360.6 196.4 L 370 200 L 360.6 203.6 L 357 213 L 353.4 203.6 L 344 200 L 353.4 196.4 Z" fill="#D97706" />
+        <path d="M 200 344 L 203.6 353.4 L 213 357 L 203.6 360.6 L 200 370 L 196.4 360.6 L 187 357 L 196.4 353.4 Z" fill="#D97706" />
+        <path d="M 43 187 L 46.6 196.4 L 56 200 L 46.6 203.6 L 43 213 L 39.4 203.6 L 30 200 L 39.4 196.4 Z" fill="#D97706" />
+        <g transform="translate(-11, 14) scale(0.92)">
+          <path d="M 88 150 C 102 142 122 144 130 158 L 157 220 L 198 154 L 201 154 L 210 226 C 213 248 226 265 245 267 L 245 270 C 215 274 195 256 191 224 L 187 187 L 157 248 L 154 248 L 122 184 L 119 235 C 119 242 122 245 127 246 L 127 248 L 100 248 L 100 246 C 106 245 109 242 110 234 L 116 164 C 111 154 100 150 88 152 Z" fill="#D97706" />
+        </g>
+        <g transform="translate(98, 18) scale(0.92)">
+          <path d="M 88 150 C 102 142 122 144 130 158 L 157 220 L 198 154 L 201 154 L 210 226 C 213 248 226 265 245 267 L 245 270 C 215 274 195 256 191 224 L 187 187 L 157 248 L 154 248 L 122 184 L 119 235 C 119 242 122 245 127 246 L 127 248 L 100 248 L 100 246 C 106 245 109 242 110 234 L 116 164 C 111 154 100 150 88 152 Z" fill="#D97706" />
+        </g>
+      </svg>
+      <div class="mm-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="initial-loader-fill" class="mm-fill"></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var loader = document.getElementById('initial-loader');
+        var fill = document.getElementById('initial-loader-fill');
+        var track = loader ? loader.querySelector('.mm-track') : null;
+        if (!loader || !fill) return;
+
+        var startTime = performance.now();
+        var current = 0;
+        var fontsReady = false;
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () { fontsReady = true; }, function () { fontsReady = true; });
+        } else {
+          fontsReady = true;
+        }
+
+        function tick(now) {
+          var elapsed = now - startTime;
+          var timeFrac = Math.min(1, elapsed / 1000);
+          var domReady = document.readyState !== 'loading';
+          var appReady = Boolean(window.__MM_APP_READY__);
+
+          var ceiling = (domReady ? 30 : 12) + (fontsReady ? 20 : 8) + (appReady ? 50 : Math.min(28, (elapsed / 4000) * 28));
+          var target = appReady && fontsReady ? Math.min(100, timeFrac * 100) : Math.min(ceiling, elapsed * 0.06 + 10);
+          if (appReady && fontsReady && timeFrac >= 1) target = 100;
+
+          current = Math.min(100, current + Math.max(0.35, (target - current) * 0.14));
+          if (current > target && !(appReady && fontsReady)) current = target;
+
+          var rounded = Math.round(current);
+          fill.style.width = rounded + '%';
+          if (track) track.setAttribute('aria-valuenow', String(rounded));
+
+          if (appReady && fontsReady && timeFrac >= 1 && current >= 99.5) {
+            fill.style.width = '100%';
+            if (track) track.setAttribute('aria-valuenow', '100');
+            loader.classList.add('is-hidden');
+            setTimeout(function () {
+              if (loader.parentNode) loader.parentNode.removeChild(loader);
+            }, 420);
+            return;
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
