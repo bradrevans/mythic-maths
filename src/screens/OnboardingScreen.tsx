@@ -38,9 +38,10 @@ export const OnboardingScreen: React.FC = () => {
   const [selectedSpecies, setSelectedSpecies] = useState<SpeciesId>('dragon');
   const [petName, setPetName] = useState<string>('');
   const [nameError, setNameError] = useState<string>('');
-  const [selectedStage, setSelectedStage] = useState<CurriculumStage>('y2');
-  const [showAllTemplates, setShowAllTemplates] = useState<boolean>(false);
-  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>(['first_steps']);
+  const [selectedStage, setSelectedStage] = useState<'all' | CurriculumStage>('all');
+  const [sessionSearch, setSessionSearch] = useState<string>('');
+  const [sessionSetupMode, setSessionSetupMode] = useState<'later' | 'add'>('add');
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<string[]>([]);
   const [accentColor, setAccentColor] = useState<AccentColor>(
     state.profile?.settings.accentColor ?? 'orange'
   );
@@ -90,14 +91,6 @@ export const OnboardingScreen: React.FC = () => {
     );
   };
 
-  const handleSelectStage = (stage: CurriculumStage) => {
-    setSelectedStage(stage);
-    const stageTemplates = STARTER_TEMPLATES.filter((t) => t.stage === stage);
-    if (stageTemplates.length > 0 && selectedTemplateIds.length <= 1) {
-      setSelectedTemplateIds([stageTemplates[0].id]);
-    }
-  };
-
   const handlePinGo = () => {
     setPinError('');
     if (pinStage === 'enter') {
@@ -125,13 +118,16 @@ export const OnboardingScreen: React.FC = () => {
       return;
     }
 
-    const firstQuests = selectedTemplateIds
-      .map((id) => STARTER_TEMPLATES.find((t) => t.id === id))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t))
-      .map((t) => ({
-        name: t.name,
-        config: resolveTemplateConfig(t, state.factStats),
-      }));
+    const firstQuests =
+      sessionSetupMode === 'later'
+        ? []
+        : selectedTemplateIds
+            .map((id) => STARTER_TEMPLATES.find((t) => t.id === id))
+            .filter((t): t is NonNullable<typeof t> => Boolean(t))
+            .map((t) => ({
+              name: t.name,
+              config: resolveTemplateConfig(t, state.factStats),
+            }));
 
     const cleanCheck = sanitizePetNickname(petName);
     const finalPetName = cleanCheck.valid ? cleanCheck.cleaned : 'Aurelia';
@@ -146,11 +142,24 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   const activeStageInfo =
-    YEAR_GROUP_OPTIONS.find((y) => y.id === selectedStage) ?? YEAR_GROUP_OPTIONS[1];
+    selectedStage === 'all'
+      ? null
+      : YEAR_GROUP_OPTIONS.find((y) => y.id === selectedStage) ?? null;
 
-  const displayedTemplates = showAllTemplates
-    ? STARTER_TEMPLATES
-    : STARTER_TEMPLATES.filter((t) => t.stage === selectedStage);
+  const normalizedSearch = sessionSearch.trim().toLowerCase();
+  const displayedTemplates = STARTER_TEMPLATES.filter((t) => {
+    if (selectedStage !== 'all' && t.stage !== selectedStage) return false;
+    if (!normalizedSearch) return true;
+    return (
+      t.name.toLowerCase().includes(normalizedSearch) ||
+      t.subtitle.toLowerCase().includes(normalizedSearch) ||
+      t.badge.toLowerCase().includes(normalizedSearch)
+    );
+  });
+
+  const selectedTemplates = selectedTemplateIds
+    .map((id) => STARTER_TEMPLATES.find((t) => t.id === id))
+    .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
   return (
     <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center p-3 sm:p-6">
@@ -362,126 +371,205 @@ export const OnboardingScreen: React.FC = () => {
           <div className="space-y-4">
             <div className="text-center">
               <h2 className="text-2xl font-black text-neutral-900 dark:text-neutral-100">
-                Pick Initial Maths Sessions
+                Initial Maths Sessions
               </h2>
               <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                Select your child’s school year for curriculum recommendations, or browse all
-                templates. You can pick one, several, or skip and create custom sessions later.
+                Would you like to add starter sessions now, or set them up later in the Practice Hub?
               </p>
             </div>
 
-            {/* Year / Age Curriculum Guide */}
-            <div className="space-y-2">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                School Year / Age Guide (Optional)
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                {YEAR_GROUP_OPTIONS.map((yg) => {
-                  const active = selectedStage === yg.id && !showAllTemplates;
-                  return (
-                    <button
-                      key={yg.id}
-                      type="button"
-                      onClick={() => {
-                        setShowAllTemplates(false);
-                        handleSelectStage(yg.id);
-                      }}
-                      style={
-                        active
-                          ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
-                          : undefined
-                      }
-                      className={`rounded-2xl border-2 px-2.5 py-2 text-center ${
-                        active
-                          ? 'text-white shadow-xs'
-                          : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 hover:border-neutral-400'
-                      }`}
-                    >
-                      <div className="text-xs font-black leading-tight">{yg.label}</div>
-                      <div
-                        className={`text-[10px] font-semibold ${
-                          active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
-                        }`}
-                      >
-                        {yg.ages}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Step 4A: Isolated choice — Add Now vs Set Up Later */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSessionSetupMode('add')}
+                style={
+                  sessionSetupMode === 'add'
+                    ? { borderColor: 'var(--accent-500)' }
+                    : undefined
+                }
+                className={`rounded-2xl border-2 p-3.5 text-left ${
+                  sessionSetupMode === 'add'
+                    ? 'bg-neutral-50 dark:bg-neutral-800 shadow-sm'
+                    : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400'
+                }`}
+              >
+                <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
+                  Add Starter Sessions Now
+                </div>
+                <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Browse by school year or search and pick as many as you like.
+                </div>
+              </button>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2.5 text-xs">
-                <span className="font-semibold text-amber-900 dark:text-amber-100">
-                  {showAllTemplates
-                    ? 'Showing all templates across Reception / Year 1 through Year 6.'
-                    : activeStageInfo.guidance}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowAllTemplates((prev) => !prev)}
-                  className="font-black underline text-neutral-700 dark:text-neutral-200 shrink-0"
-                >
-                  {showAllTemplates ? `Filter to ${activeStageInfo.label}` : 'Show all templates'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSessionSetupMode('later')}
+                style={
+                  sessionSetupMode === 'later'
+                    ? { borderColor: 'var(--accent-500)' }
+                    : undefined
+                }
+                className={`rounded-2xl border-2 p-3.5 text-left ${
+                  sessionSetupMode === 'later'
+                    ? 'bg-neutral-50 dark:bg-neutral-800 shadow-sm'
+                    : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400'
+                }`}
+              >
+                <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
+                  Set Up Later
+                </div>
+                <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Start with an empty Practice Hub and create custom quests anytime.
+                </div>
+              </button>
             </div>
 
-            {/* Multi-select Starter Templates */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
-              {displayedTemplates.map((t) => {
-                const active = selectedTemplateIds.includes(t.id);
-                return (
+            {sessionSetupMode === 'add' && (
+              <div className="space-y-3 pt-1">
+                {/* Search + Year Filter */}
+                <input
+                  type="search"
+                  value={sessionSearch}
+                  onChange={(e) => setSessionSearch(e.target.value)}
+                  placeholder="Search sessions by name, table (e.g. 6×), or mode..."
+                  className="w-full min-h-[42px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 focus:border-neutral-400 focus:outline-none"
+                />
+
+                <div className="flex flex-wrap gap-1.5">
                   <button
-                    key={t.id}
                     type="button"
-                    onClick={() => toggleTemplateId(t.id)}
-                    className={`rounded-2xl border-2 p-3.5 text-left ${
-                      active
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
-                        : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
+                    onClick={() => setSelectedStage('all')}
+                    style={
+                      selectedStage === 'all'
+                        ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                        : undefined
+                    }
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                      selectedStage === 'all'
+                        ? 'text-white'
+                        : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
-                        {active ? '✓ ' : ''}
-                        {t.name}
-                      </span>
-                      <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
-                        {t.badge}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                      {t.subtitle}
-                    </p>
+                    All Years
                   </button>
-                );
-              })}
-            </div>
+                  {YEAR_GROUP_OPTIONS.map((yg) => {
+                    const active = selectedStage === yg.id;
+                    return (
+                      <button
+                        key={yg.id}
+                        type="button"
+                        onClick={() => setSelectedStage(yg.id)}
+                        style={
+                          active
+                            ? { backgroundColor: 'var(--accent-500)', borderColor: 'var(--accent-600)' }
+                            : undefined
+                        }
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                          active
+                            ? 'text-white'
+                            : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
+                        }`}
+                      >
+                        {yg.label} ({yg.ages})
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
-              <span className="font-bold text-neutral-700 dark:text-neutral-200">
-                {selectedTemplateIds.length === 0
-                  ? 'No default sessions selected (you can create custom ones later).'
-                  : `${selectedTemplateIds.length} ${
-                      selectedTemplateIds.length === 1 ? 'session' : 'sessions'
-                    } selected`}
-              </span>
-              {selectedTemplateIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedTemplateIds([])}
-                  className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
-                >
-                  Clear (No default sessions)
-                </button>
-              )}
-            </div>
+                {activeStageInfo && (
+                  <p className="rounded-2xl bg-amber-50 dark:bg-neutral-800/80 border border-amber-200 dark:border-neutral-700 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:text-amber-100">
+                    {activeStageInfo.guidance}
+                  </p>
+                )}
+
+                {/* Template list */}
+                {displayedTemplates.length === 0 ? (
+                  <p className="text-xs text-center text-neutral-500 dark:text-neutral-400 py-4">
+                    No sessions match your search. Try clearing the search or switching to All Years.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                    {displayedTemplates.map((t) => {
+                      const active = selectedTemplateIds.includes(t.id);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => toggleTemplateId(t.id)}
+                          className={`rounded-2xl border-2 p-3 text-left ${
+                            active
+                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 shadow-sm'
+                              : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-amber-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+                              {active ? '✓ ' : ''}
+                              {t.name}
+                            </span>
+                            <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 shrink-0">
+                              {t.badge}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                            {t.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Selected summary across all years */}
+                <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+                      Selected Sessions ({selectedTemplates.length})
+                    </span>
+                    {selectedTemplates.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTemplateIds([])}
+                        className="font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-100"
+                      >
+                        Clear all
+                      </button>
+                    )}
+                  </div>
+                  {selectedTemplates.length === 0 ? (
+                    <p className="text-neutral-500 dark:text-neutral-400">
+                      Tap any sessions above to add them, or choose &ldquo;Set Up Later&rdquo;.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedTemplates.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => toggleTemplateId(t.id)}
+                          title="Remove session"
+                          className="rounded-full bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900 dark:text-emerald-100"
+                        >
+                          {t.name} ✕
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <Button variant="secondary" onClick={() => goToStep(3)}>
                 ← Back
               </Button>
-              <Button onClick={() => goToStep(5)}>Next: Set Parent PIN →</Button>
+              <Button
+                disabled={sessionSetupMode === 'add' && selectedTemplateIds.length === 0}
+                onClick={() => goToStep(5)}
+              >
+                Next: Set Parent PIN →
+              </Button>
             </div>
           </div>
         )}
