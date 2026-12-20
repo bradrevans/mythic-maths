@@ -28,7 +28,7 @@ function buildSpikePoints(angleDeg: number): string {
   return `${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y3.toFixed(1)}`;
 }
 
-export const MYTHIC_GOLD = '#D49617';
+export const MYTHIC_GOLD = '#D97706';
 
 export const MythicLogo: React.FC<MythicLogoProps> = ({ size = 56, className = '' }) => {
   return (
