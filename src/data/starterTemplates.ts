@@ -102,6 +102,43 @@ export function getTemplateOperationBadge(template: StarterTemplate) {
   return TEMPLATE_OP_BADGE_META[getTemplateOperation(template)];
 }
 
+export function getQuestTimerBadge(config: CustomPracticeConfig): {
+  label: string;
+  title: string;
+  className: string;
+} {
+  if (config.sessionLimitType === 'duration_seconds') {
+    return {
+      label: `⏱ ${config.durationSeconds}s Sprint`,
+      title: `Session clock: answer as many as you can in ${config.durationSeconds} seconds`,
+      className:
+        'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200',
+    };
+  }
+  if (config.timerMode === 'per_question_hard') {
+    return {
+      label: `⚠ Strict ${config.perQuestionSeconds}s Cutoff`,
+      title: `Strict cutoff: auto-advances and marks timeout after ${config.perQuestionSeconds}s`,
+      className:
+        'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700',
+    };
+  }
+  if (config.timerMode === 'per_question_soft') {
+    return {
+      label: `◔ Soft Pace (${config.perQuestionSeconds}s)`,
+      title: `Gentle visual pacing (${config.perQuestionSeconds}s) — never cuts off or fails a question`,
+      className:
+        'bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-200',
+    };
+  }
+  return {
+    label: '∞ Untimed',
+    title: 'No timer — take all the time you need',
+    className:
+      'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200',
+  };
+}
+
 const STAGE_ORDER: Record<CurriculumStage, number> = {
   y1: 0,
   y2: 1,
@@ -137,7 +174,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y1_counting_2s',
     name: 'Counting in 2s',
-    subtitle: '2× (up to ×5) • Sequential • Helper Dots On • Untimed',
+    subtitle: '2× (up to ×5) • Sequential • Helper Dots On',
     badge: 'Rec / Year 1',
     stage: 'y1',
     config: {
@@ -161,7 +198,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y1_doubles_10s',
     name: '2s & 10s Explorer',
-    subtitle: '2×, 10× (up to ×10) • Helper Dots On • 8 Qs • Untimed',
+    subtitle: '2×, 10× (up to ×10) • Helper Dots On • 8 Qs',
     badge: 'Year 1',
     stage: 'y1',
     config: {
@@ -211,7 +248,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'first_steps',
     name: 'First Steps (2×, 5×, 10×)',
-    subtitle: '2×, 5×, 10× (up to ×10) • 10 Qs • Untimed',
+    subtitle: '2×, 5×, 10× (up to ×10) • 10 Qs',
     badge: 'Year 2',
     stage: 'y2',
     config: {
@@ -235,7 +272,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y2_both_ways',
     name: 'Year 2 Both Ways',
-    subtitle: '2×, 5×, 10× (up to ×10) • Both Ways • Soft 12s • 10 Qs',
+    subtitle: '2×, 5×, 10× (up to ×10) • Both Ways • 10 Qs',
     badge: 'Year 2',
     stage: 'y2',
     config: {
@@ -261,7 +298,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'building_up',
     name: 'Building Up (3×, 4×, 8×)',
-    subtitle: '3×, 4×, 8× (up to ×12) • Both Ways • Soft 10s • 12 Qs',
+    subtitle: '3×, 4×, 8× (up to ×12) • Both Ways • 12 Qs',
     badge: 'Year 3',
     stage: 'y3',
     config: {
@@ -309,7 +346,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y3_doubling_chain',
     name: 'Doubling Chain (2×, 4×, 8×)',
-    subtitle: '2×, 4×, 8× (up to ×12) • Smart Mix • Soft 10s • 12 Qs',
+    subtitle: '2×, 4×, 8× (up to ×12) • Smart Mix • 12 Qs',
     badge: 'Year 3',
     stage: 'y3',
     config: {
@@ -335,7 +372,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'tricky_tables',
     name: 'Tricky Tables (6×, 7×, 8×, 9×, 12×)',
-    subtitle: '6×, 7×, 8×, 9×, 12× • 15 Qs • Hard 6s',
+    subtitle: '6×, 7×, 8×, 9×, 12× • 15 Qs',
     badge: 'Year 4',
     stage: 'y4',
     config: {
@@ -345,30 +382,6 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       multiplierScope: 'both_directions',
       sessionLimitType: 'questions',
       questionCount: 15,
-      durationSeconds: 60,
-      timerMode: 'per_question_hard',
-      perQuestionSeconds: 6,
-      questionOrder: 'smart_mix',
-      showVisualHintBeforeAnswer: false,
-      showVisualHintOnWrong: true,
-      allowRetryOnWrong: true,
-      bountiesEnabled: true,
-      autoSubmitOverride: null,
-    },
-  },
-  {
-    id: 'y4_11_12_focus',
-    name: '11× & 12× Mastery',
-    subtitle: '11×, 12× (up to ×12) • Both Ways • Soft 8s • 12 Qs',
-    badge: 'Year 4',
-    stage: 'y4',
-    config: {
-      selectedTables: [11, 12],
-      maxSecondFactor: 12,
-      selectedSecondFactors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-      multiplierScope: 'both_directions',
-      sessionLimitType: 'questions',
-      questionCount: 12,
       durationSeconds: 60,
       timerMode: 'per_question_soft',
       perQuestionSeconds: 8,
@@ -381,9 +394,33 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     },
   },
   {
+    id: 'y4_11_12_focus',
+    name: '11× & 12× Mastery',
+    subtitle: '11×, 12× (up to ×12) • Both Ways • 12 Qs',
+    badge: 'Year 4',
+    stage: 'y4',
+    config: {
+      selectedTables: [11, 12],
+      maxSecondFactor: 12,
+      selectedSecondFactors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      multiplierScope: 'both_directions',
+      sessionLimitType: 'questions',
+      questionCount: 12,
+      durationSeconds: 60,
+      timerMode: 'per_question_soft',
+      perQuestionSeconds: 10,
+      questionOrder: 'smart_mix',
+      showVisualHintBeforeAnswer: false,
+      showVisualHintOnWrong: true,
+      allowRetryOnWrong: true,
+      bountiesEnabled: true,
+      autoSubmitOverride: null,
+    },
+  },
+  {
     id: 'mtc_style_sprint',
     name: 'Year 4 MTC Check (25 Qs)',
-    subtitle: '2×–12× • 25 Qs • Hard 6s • Mixed',
+    subtitle: '2×–12× • 25 Qs • Matches real Year 4 MTC exam',
     badge: 'Year 4 MTC',
     stage: 'y4',
     config: {
@@ -409,7 +446,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'y5_60s_sprint',
     name: '60-Second Lightning Sprint',
-    subtitle: '2×–12× • 60s Timed Sprint • Smart Mix',
+    subtitle: '2×–12× • Smart Mix',
     badge: 'Year 5–6',
     stage: 'y5_6',
     config: {
@@ -432,8 +469,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   },
   {
     id: 'y6_rapid_recall',
-    name: 'Rapid Recall (Hard 4s)',
-    subtitle: '2×–12× • 20 Qs • Hard 4s • Fluency Challenge',
+    name: 'Rapid Recall',
+    subtitle: '2×–12× • 20 Qs • Fluency Challenge',
     badge: 'Year 5–6',
     stage: 'y5_6',
     config: {
@@ -444,8 +481,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       sessionLimitType: 'questions',
       questionCount: 20,
       durationSeconds: 60,
-      timerMode: 'per_question_hard',
-      perQuestionSeconds: 4,
+      timerMode: 'per_question_soft',
+      perQuestionSeconds: 6,
       questionOrder: 'smart_mix',
       showVisualHintBeforeAnswer: false,
       showVisualHintOnWrong: true,
@@ -486,7 +523,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'div_y2_2_5_10',
     name: 'Sharing by 2, 5 & 10',
-    subtitle: '÷2, ÷5, ÷10 • 12 Qs • Untimed • Helper Dots On',
+    subtitle: '÷2, ÷5, ÷10 • 12 Qs • Helper Dots On',
     badge: 'Year 2',
     stage: 'y2',
     operation: 'division',
@@ -512,7 +549,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'div_y3_3_4_8',
     name: 'Division by 3, 4 & 8',
-    subtitle: '÷3, ÷4, ÷8 • 15 Qs • Soft 12s • Smart Mix',
+    subtitle: '÷3, ÷4, ÷8 • 15 Qs • Smart Mix',
     badge: 'Year 3',
     stage: 'y3',
     operation: 'division',
@@ -538,7 +575,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'div_y4_all_tables',
     name: 'All Division Facts (÷2–÷12)',
-    subtitle: '÷2–÷12 • 20 Qs • Soft 8s • Smart Mix',
+    subtitle: '÷2–÷12 • 20 Qs • Smart Mix',
     badge: 'Year 4',
     stage: 'y4',
     operation: 'division',
@@ -552,7 +589,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       questionCount: 20,
       durationSeconds: 60,
       timerMode: 'per_question_soft',
-      perQuestionSeconds: 8,
+      perQuestionSeconds: 10,
       questionOrder: 'smart_mix',
       showVisualHintBeforeAnswer: false,
       showVisualHintOnWrong: true,
@@ -563,8 +600,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   },
   {
     id: 'div_y5_rapid_recall',
-    name: 'Division Rapid Recall (Hard 5s)',
-    subtitle: '÷2–÷12 • 25 Qs • Hard 5s • Fluency Challenge',
+    name: 'Division Rapid Recall',
+    subtitle: '÷2–÷12 • 25 Qs • Fluency Challenge',
     badge: 'Year 5–6',
     stage: 'y5_6',
     operation: 'division',
@@ -577,8 +614,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       sessionLimitType: 'questions',
       questionCount: 25,
       durationSeconds: 60,
-      timerMode: 'per_question_hard',
-      perQuestionSeconds: 5,
+      timerMode: 'per_question_soft',
+      perQuestionSeconds: 6,
       questionOrder: 'smart_mix',
       showVisualHintBeforeAnswer: false,
       showVisualHintOnWrong: true,
@@ -594,7 +631,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y1_bonds_10',
     name: 'Number Bonds to 10',
-    subtitle: 'Pairs summing to 10 • 10 Qs • Untimed • Helper Dots',
+    subtitle: 'Pairs summing to 10 • 10 Qs • Helper Dots',
     badge: 'Rec / Year 1',
     stage: 'y1',
     operation: 'addition',
@@ -605,6 +642,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       minNumber: 0,
       maxNumber: 10,
       additionMode: 'bonds',
+      questionFormat: 'missing_number',
       multiplierScope: 'both_directions',
       sessionLimitType: 'questions',
       questionCount: 10,
@@ -622,7 +660,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y1_within_20',
     name: 'Addition Within 20',
-    subtitle: 'Sums up to 20 • 12 Qs • Untimed • Helper Dots',
+    subtitle: 'Sums up to 20 • 12 Qs • Helper Dots',
     badge: 'Rec / Year 1',
     stage: 'y1',
     operation: 'addition',
@@ -650,7 +688,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y2_within_100',
     name: 'Adding Within 100',
-    subtitle: 'Sums up to 100 • 15 Qs • Soft 15s • Smart Mix',
+    subtitle: 'Sums up to 100 • 15 Qs • Smart Mix',
     badge: 'Year 2',
     stage: 'y2',
     operation: 'addition',
@@ -678,7 +716,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y2_mental_10s',
     name: 'Mental +1s & +10s (Within 100)',
-    subtitle: 'Add 1s or multiples of 10 • 15 Qs • Soft 10s',
+    subtitle: 'Add 1s or multiples of 10 • 15 Qs',
     badge: 'Year 2',
     stage: 'y2',
     operation: 'addition',
@@ -706,7 +744,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y3_within_1000',
     name: '3-Digit Addition (Within 1,000)',
-    subtitle: 'Sums up to 1,000 • 15 Qs • Soft 20s • Smart Mix',
+    subtitle: 'Sums up to 1,000 • 15 Qs • Smart Mix',
     badge: 'Year 3',
     stage: 'y3',
     operation: 'addition',
@@ -734,7 +772,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'add_y4_within_10000',
     name: '4-Digit Addition (Within 10,000)',
-    subtitle: 'Sums up to 10,000 • 15 Qs • Soft 25s • Smart Mix',
+    subtitle: 'Sums up to 10,000 • 15 Qs • Smart Mix',
     badge: 'Year 4',
     stage: 'y4',
     operation: 'addition',
@@ -766,7 +804,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y1_within_10',
     name: 'Subtraction Within 10',
-    subtitle: 'Take away within 10 • 10 Qs • Untimed • Helper Dots',
+    subtitle: 'Take away within 10 • 10 Qs • Helper Dots',
     badge: 'Rec / Year 1',
     stage: 'y1',
     operation: 'subtraction',
@@ -794,7 +832,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y1_within_20',
     name: 'Subtraction Within 20',
-    subtitle: 'Take away within 20 • 12 Qs • Untimed • Helper Dots',
+    subtitle: 'Take away within 20 • 12 Qs • Helper Dots',
     badge: 'Rec / Year 1',
     stage: 'y1',
     operation: 'subtraction',
@@ -822,7 +860,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y2_within_100',
     name: 'Subtracting Within 100',
-    subtitle: 'Within 100 • 15 Qs • Soft 15s • Smart Mix',
+    subtitle: 'Within 100 • 15 Qs • Smart Mix',
     badge: 'Year 2',
     stage: 'y2',
     operation: 'subtraction',
@@ -850,7 +888,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y2_mental_10s',
     name: 'Mental −1s & −10s (Within 100)',
-    subtitle: 'Subtract 1s or multiples of 10 • 15 Qs • Soft 10s',
+    subtitle: 'Subtract 1s or multiples of 10 • 15 Qs',
     badge: 'Year 2',
     stage: 'y2',
     operation: 'subtraction',
@@ -878,7 +916,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y3_within_1000',
     name: '3-Digit Subtraction (Within 1,000)',
-    subtitle: 'Within 1,000 • 15 Qs • Soft 20s • Smart Mix',
+    subtitle: 'Within 1,000 • 15 Qs • Smart Mix',
     badge: 'Year 3',
     stage: 'y3',
     operation: 'subtraction',
@@ -906,7 +944,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'sub_y4_within_10000',
     name: '4-Digit Subtraction (Within 10,000)',
-    subtitle: 'Within 10,000 • 15 Qs • Soft 25s • Smart Mix',
+    subtitle: 'Within 10,000 • 15 Qs • Smart Mix',
     badge: 'Year 4',
     stage: 'y4',
     operation: 'subtraction',

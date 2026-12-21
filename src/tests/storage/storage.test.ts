@@ -91,4 +91,49 @@ describe('LocalStorageAdapter & migrations', () => {
     expect(migrated.activePetId).toBe('unicorn');
     expect(migrated.settings.lockCustomSetupBehindGate).toBe(true);
   });
+
+  it('encrypts saved profile in localStorage and rejects tampered envelopes', async () => {
+    const adapter = new LocalStorageAdapter(createFixedClock(100000, '2026-12-19'));
+    const profile = await adapter.loadProfile();
+    profile.coins = 777;
+    profile.settings.parentPin = '4321';
+    await adapter.saveProfile(profile);
+
+    const rawStored = window.localStorage.getItem('mythic_tables_profile_v1') ?? '';
+    expect(rawStored.startsWith('mm:enc:v')).toBe(true);
+    expect(rawStored).not.toContain('777');
+    expect(rawStored).not.toContain('4321');
+
+    const loaded = await adapter.loadProfile();
+    expect(loaded.coins).toBe(777);
+    expect(loaded.settings.parentPin).toBe('4321');
+
+    // Tamper with ciphertext -> rejected, falls back to clean profile rather than forged coins
+    const tampered = `${rawStored.slice(0, -4)}AAAA`;
+    window.localStorage.setItem('mythic_tables_profile_v1', tampered);
+    const afterTamper = await adapter.loadProfile();
+    expect(afterTamper.coins).toBe(0);
+  });
+
+  it('auto-migrates legacy plaintext localStorage data to encrypted storage without losing progress', async () => {
+    window.localStorage.setItem(
+      'mythic_tables_profile_v1',
+      JSON.stringify({
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        coins: 550,
+        earnedRelics: ['silver_2'],
+        onboardingCompleted: true,
+      })
+    );
+
+    const adapter = new LocalStorageAdapter(createFixedClock(100000, '2026-12-19'));
+    const loaded = await adapter.loadProfile();
+    expect(loaded.coins).toBe(550);
+    expect(loaded.earnedRelics).toEqual(['silver_2']);
+    expect(loaded.onboardingCompleted).toBe(true);
+
+    const rawAfter = window.localStorage.getItem('mythic_tables_profile_v1') ?? '';
+    expect(rawAfter.startsWith('mm:enc:v')).toBe(true);
+    expect(rawAfter).not.toContain('550');
+  });
 });

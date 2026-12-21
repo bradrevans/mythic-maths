@@ -3,6 +3,7 @@ import { Button } from '../components/common/Button';
 import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
 import {
   CurriculumStage,
+  getQuestTimerBadge,
   getTemplateOperation,
   getTemplateOperationBadge,
   resolveTemplateConfig,
@@ -22,8 +23,13 @@ import {
   CustomPracticeConfig,
   MathOperation,
   NUMBER_RANGE_BANDS,
+  QuestionFormat,
   SavedCustomPreset,
 } from '../engine/types';
+import {
+  ColumnArithmeticView,
+  getColumnCount,
+} from '../practice/ColumnArithmeticView';
 import { SavedQuestCard } from '../practice/SavedQuestCard';
 import { VisualArrayHint } from '../practice/VisualArrayHint';
 import { useSanctuary } from '../state/SanctuaryContext';
@@ -53,6 +59,8 @@ const BLANK_CUSTOM_CONFIG: CustomPracticeConfig = {
   allowRetryOnWrong: true,
   bountiesEnabled: true,
   autoSubmitOverride: null,
+  showColumnHelpers: true,
+  questionFormat: 'standard',
 };
 
 const accentBtnStyle = (active: boolean): React.CSSProperties | undefined =>
@@ -64,6 +72,62 @@ const accentBtnClass = (active: boolean) =>
   active
     ? 'text-white shadow-xs'
     : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400';
+
+interface BufferedNumberInputProps {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (next: number) => void;
+  className?: string;
+}
+
+const BufferedNumberInput: React.FC<BufferedNumberInputProps> = ({
+  id,
+  value,
+  min,
+  max,
+  onCommit,
+  className = '',
+}) => {
+  const [text, setText] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setText(String(value));
+    }
+  }, [focused, value]);
+
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={text}
+      onFocus={() => setFocused(true)}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(/[^\d]/g, '');
+        setText(cleaned);
+        if (cleaned !== '') {
+          const n = Number(cleaned);
+          if (n >= min && n <= max) {
+            onCommit(n);
+          }
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        const parsed = text === '' ? min : Number(text);
+        const clamped = Math.max(min, Math.min(max, Number.isFinite(parsed) ? parsed : min));
+        setText(String(clamped));
+        onCommit(clamped);
+      }}
+      className={className}
+    />
+  );
+};
 
 function parseBuilderStepFromPath(rawPathname: string): 'manage' | 'choose' | 'configure' {
   const pathname = rawPathname.replace(/\/+$/, '') || '/';
@@ -425,6 +489,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                           const active = selectedTemplateIds.includes(t.id);
                           const alreadyAdded = savedNames.has(t.name.trim().toLowerCase());
                           const opBadge = getTemplateOperationBadge(t);
+                          const timerBadge = getQuestTimerBadge(t.config);
                           return (
                             <button
                               key={t.id}
@@ -458,9 +523,17 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                                   </span>
                                 </div>
                               </div>
-                              <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                                {t.subtitle}
-                              </p>
+                              <div className="mt-1.5 flex items-end justify-between gap-2">
+                                <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                                  {t.subtitle}
+                                </p>
+                                <span
+                                  title={timerBadge.title}
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold shrink-0 ${timerBadge.className}`}
+                                >
+                                  {timerBadge.label}
+                                </span>
+                              </div>
                             </button>
                           );
                         })}
@@ -867,16 +940,12 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                         >
                           -
                         </button>
-                        <input
+                        <BufferedNumberInput
                           id="custom-min-number"
-                          type="number"
                           min={0}
                           max={Math.max(0, (draftConfig.maxNumber ?? 20) - 1)}
                           value={draftConfig.minNumber ?? 0}
-                          onChange={(e) => {
-                            const v = Math.max(0, Math.min(9999, Number(e.target.value) || 0));
-                            updateConfig({ minNumber: v });
-                          }}
+                          onCommit={(v) => updateConfig({ minNumber: v })}
                           className="no-spinner w-20 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
                         />
                         <button
@@ -922,16 +991,12 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                         >
                           -
                         </button>
-                        <input
+                        <BufferedNumberInput
                           id="custom-max-number"
-                          type="number"
                           min={2}
                           max={10000}
                           value={draftConfig.maxNumber ?? 20}
-                          onChange={(e) => {
-                            const v = Math.max(2, Math.min(10000, Number(e.target.value) || 2));
-                            updateConfig({ maxNumber: v });
-                          }}
+                          onCommit={(v) => updateConfig({ maxNumber: v })}
                           className="no-spinner w-20 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
                         />
                         <button
@@ -987,7 +1052,12 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                           <button
                             key={mode.id}
                             type="button"
-                            onClick={() => updateConfig({ additionMode: mode.id })}
+                            onClick={() =>
+                              updateConfig({
+                                additionMode: mode.id,
+                                ...(mode.id === 'bonds' ? { questionFormat: 'missing_number' } : {}),
+                              })
+                            }
                             style={accentBtnStyle(active)}
                             className={`rounded-2xl border-2 p-3 text-left ${accentBtnClass(active)}`}
                           >
@@ -1006,6 +1076,71 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* Question Style: Standard vs Missing Number vs Mixed (all operations) */}
+              <div className="space-y-2 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/70">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                  Question Style
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'standard' as QuestionFormat,
+                        label: 'Standard',
+                        desc:
+                          activeOperation === 'division'
+                            ? '12 ÷ 3 = ?'
+                            : activeOperation === 'addition'
+                            ? '3 + 4 = ?'
+                            : activeOperation === 'subtraction'
+                            ? '7 − 3 = ?'
+                            : '3 × 4 = ?',
+                      },
+                      {
+                        id: 'missing_number' as QuestionFormat,
+                        label: 'Missing Number',
+                        desc:
+                          activeOperation === 'division'
+                            ? '? ÷ 3 = 4 or 12 ÷ ? = 4'
+                            : activeOperation === 'addition'
+                            ? '3 + ? = 10 or ? + 7 = 10'
+                            : activeOperation === 'subtraction'
+                            ? '7 − ? = 4 or ? − 3 = 4'
+                            : '3 × ? = 12 or ? × 4 = 12',
+                      },
+                      {
+                        id: 'mixed' as QuestionFormat,
+                        label: 'Mixed',
+                        desc: 'Mix of standard & missing number',
+                      },
+                    ] as const
+                  ).map((fmt) => {
+                    const effectiveFormat: QuestionFormat =
+                      draftConfig.questionFormat ??
+                      (draftConfig.additionMode === 'bonds' ? 'missing_number' : 'standard');
+                    const active = effectiveFormat === fmt.id;
+                    return (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => updateConfig({ questionFormat: fmt.id })}
+                        style={accentBtnStyle(active)}
+                        className={`rounded-2xl border-2 p-3 text-left ${accentBtnClass(active)}`}
+                      >
+                        <div className="text-xs font-black">{fmt.label}</div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                          }`}
+                        >
+                          {fmt.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </section>
 
             {/* 2. Session Length & Timer */}
@@ -1089,16 +1224,12 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                       >
                         -
                       </button>
-                      <input
+                      <BufferedNumberInput
                         id="custom-q-count"
-                        type="number"
                         min={1}
                         max={100}
                         value={draftConfig.questionCount}
-                        onChange={(e) => {
-                          const val = Math.max(1, Math.min(100, Number(e.target.value) || 1));
-                          updateConfig({ questionCount: val });
-                        }}
+                        onCommit={(val) => updateConfig({ questionCount: val })}
                         className="no-spinner w-16 h-10 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 text-center text-sm font-black text-neutral-900 dark:text-neutral-100"
                       />
                       <button
@@ -1227,13 +1358,17 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    {draftConfig.timerMode === 'none'
-                      ? 'Untimed: No clock or countdown. Your child can take all the time they need.'
-                      : draftConfig.timerMode === 'per_question_soft'
-                      ? 'Soft Visual Ring: Shows a gentle countdown bar to encourage steady recall, but never cuts off or fails a question if time runs out.'
-                      : 'Hard Countdown: Automatically moves on and shows the answer when the timer hits 0s.'}
-                  </p>
+                  {draftConfig.timerMode === 'per_question_hard' ? (
+                    <p className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                      Strict Cutoff: Automatically ends the question and marks it timed out when the clock hits 0s. Best reserved for Year 4 MTC exam practice — consider Soft Visual Ring for everyday learning to avoid time anxiety.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      {draftConfig.timerMode === 'none'
+                        ? 'Untimed: No clock or countdown. Your child can take all the time they need.'
+                        : 'Soft Visual Ring: Shows a gentle countdown bar to encourage steady recall, but never cuts off or fails a question if time runs out.'}
+                    </p>
+                  )}
 
                   {(draftConfig.timerMode === 'per_question_soft' ||
                     draftConfig.timerMode === 'per_question_hard') && (
@@ -1321,6 +1456,71 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   )}
                 </div>
               )}
+
+              {/* Question Style: Standard vs Missing Number vs Mixed (all operations) */}
+              <div className="space-y-2 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/70">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                  Question Style
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'standard' as QuestionFormat,
+                        label: 'Standard',
+                        desc:
+                          activeOperation === 'division'
+                            ? '12 ÷ 3 = ?'
+                            : activeOperation === 'addition'
+                            ? '3 + 4 = ?'
+                            : activeOperation === 'subtraction'
+                            ? '7 − 3 = ?'
+                            : '3 × 4 = ?',
+                      },
+                      {
+                        id: 'missing_number' as QuestionFormat,
+                        label: 'Missing Number',
+                        desc:
+                          activeOperation === 'division'
+                            ? '? ÷ 3 = 4 or 12 ÷ ? = 4'
+                            : activeOperation === 'addition'
+                            ? '3 + ? = 10 or ? + 7 = 10'
+                            : activeOperation === 'subtraction'
+                            ? '7 − ? = 4 or ? − 3 = 4'
+                            : '3 × ? = 12 or ? × 4 = 12',
+                      },
+                      {
+                        id: 'mixed' as QuestionFormat,
+                        label: 'Mixed',
+                        desc: 'Mix of standard & missing number',
+                      },
+                    ] as const
+                  ).map((fmt) => {
+                    const effectiveFormat: QuestionFormat =
+                      draftConfig.questionFormat ??
+                      (draftConfig.additionMode === 'bonds' ? 'missing_number' : 'standard');
+                    const active = effectiveFormat === fmt.id;
+                    return (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => updateConfig({ questionFormat: fmt.id })}
+                        style={accentBtnStyle(active)}
+                        className={`rounded-2xl border-2 p-3 text-left ${accentBtnClass(active)}`}
+                      >
+                        <div className="text-xs font-black">{fmt.label}</div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            active ? 'text-white/90' : 'text-neutral-500 dark:text-neutral-400'
+                          }`}
+                        >
+                          {fmt.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </section>
 
             {/* 3. Order & Learning Aids */}
@@ -1411,115 +1611,226 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">Re-queue missed facts once</div>
                   </div>
                 </label>
+
+                {(activeOperation === 'addition' || activeOperation === 'subtraction') && (
+                  <label className="flex items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3 cursor-pointer sm:col-span-3">
+                    <input
+                      type="checkbox"
+                      checked={draftConfig.showColumnHelpers !== false}
+                      onChange={(e) => updateConfig({ showColumnHelpers: e.target.checked })}
+                      style={{ accentColor: 'var(--accent-500)' }}
+                      className="h-5 w-5"
+                    />
+                    <div>
+                      <div className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                        Column Working Helpers (Recommended)
+                      </div>
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Show place-value columns (Th/H/T/O), tap-to-carry/borrow marks, and ones-first answer entry
+                      </div>
+                    </div>
+                  </label>
+                )}
               </div>
 
               {/* Live Preview of Learning Aids */}
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-4 space-y-3">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  Preview: What Your Child Will See
-                </div>
-                {!draftConfig.showVisualHintBeforeAnswer &&
-                !draftConfig.showVisualHintOnWrong &&
-                !draftConfig.allowRetryOnWrong &&
-                !draftConfig.bountiesEnabled ? (
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Clean focus mode: questions appear without dot helpers, mistake explanations, retries, or bonus bounties.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {(draftConfig.bountiesEnabled ||
-                      draftConfig.allowRetryOnWrong ||
-                      draftConfig.showVisualHintBeforeAnswer) && (
-                      <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2.5 text-center flex flex-col justify-between">
-                        <div className="space-y-2">
-                          <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                            Question Card
-                          </div>
-                          {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
-                            <div className="flex flex-wrap justify-center gap-1.5">
-                              {draftConfig.bountiesEnabled && (
-                                <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-neutral-900 shadow-xs">
-                                  2× Bounty Fact
-                                </span>
+              {(() => {
+                const maxRange = draftConfig.maxNumber ?? 20;
+                const firstTable = draftConfig.selectedTables[0] ?? 3;
+                let sampleA = 3;
+                let sampleB = 4;
+                let sampleAns = 12;
+                let opSym = '×';
+
+                if (activeOperation === 'addition') {
+                  opSym = '+';
+                  if (maxRange <= 20) {
+                    sampleA = 3;
+                    sampleB = 4;
+                  } else if (maxRange <= 100) {
+                    sampleA = 47;
+                    sampleB = 28;
+                  } else if (maxRange <= 1000) {
+                    sampleA = 347;
+                    sampleB = 285;
+                  } else {
+                    sampleA = 2468;
+                    sampleB = 1357;
+                  }
+                  sampleAns = sampleA + sampleB;
+                } else if (activeOperation === 'subtraction') {
+                  opSym = '−';
+                  if (maxRange <= 20) {
+                    sampleA = 7;
+                    sampleB = 3;
+                  } else if (maxRange <= 100) {
+                    sampleA = 52;
+                    sampleB = 17;
+                  } else if (maxRange <= 1000) {
+                    sampleA = 432;
+                    sampleB = 178;
+                  } else {
+                    sampleA = 3214;
+                    sampleB = 1458;
+                  }
+                  sampleAns = sampleA - sampleB;
+                } else if (activeOperation === 'division') {
+                  opSym = '÷';
+                  sampleB = firstTable;
+                  sampleAns = 4;
+                  sampleA = sampleB * sampleAns;
+                } else {
+                  opSym = '×';
+                  sampleA = firstTable;
+                  sampleB = 4;
+                  sampleAns = sampleA * sampleB;
+                }
+
+                const isAddOrSub =
+                  activeOperation === 'addition' || activeOperation === 'subtraction';
+                const effectiveFormat: QuestionFormat =
+                  draftConfig.questionFormat ??
+                  (draftConfig.additionMode === 'bonds' ? 'missing_number' : 'standard');
+                const previewMissingNumber = effectiveFormat === 'missing_number';
+                const previewColumnHelpers =
+                  isAddOrSub && !previewMissingNumber && draftConfig.showColumnHelpers !== false;
+                const hasAnyPreview =
+                  draftConfig.showVisualHintBeforeAnswer ||
+                  draftConfig.showVisualHintOnWrong ||
+                  draftConfig.allowRetryOnWrong ||
+                  draftConfig.bountiesEnabled ||
+                  previewColumnHelpers ||
+                  previewMissingNumber;
+
+                return (
+                  <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 p-4 space-y-3">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Preview: What Your Child Will See
+                    </div>
+                    {!hasAnyPreview ? (
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Clean focus mode: questions appear without column helpers, dot helpers, mistake explanations, retries, or bonus bounties.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {(draftConfig.bountiesEnabled ||
+                          draftConfig.allowRetryOnWrong ||
+                          draftConfig.showVisualHintBeforeAnswer ||
+                          previewColumnHelpers ||
+                          previewMissingNumber) && (
+                          <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2.5 text-center flex flex-col justify-between">
+                            <div className="space-y-2">
+                              <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                                Question Card
+                              </div>
+                              {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
+                                <div className="flex flex-wrap justify-center gap-1.5">
+                                  {draftConfig.bountiesEnabled && (
+                                    <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-neutral-900 shadow-xs">
+                                      2× Bounty Fact
+                                    </span>
+                                  )}
+                                  {draftConfig.allowRetryOnWrong && (
+                                    <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-3 py-1 text-xs font-bold text-sky-800 dark:text-sky-200">
+                                      Second Look
+                                    </span>
+                                  )}
+                                </div>
                               )}
-                              {draftConfig.allowRetryOnWrong && (
-                                <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-3 py-1 text-xs font-bold text-sky-800 dark:text-sky-200">
-                                  Second Look
-                                </span>
+                              {previewMissingNumber ? (
+                                <div className="text-lg font-black text-neutral-900 dark:text-neutral-100 py-1">
+                                  {sampleA.toLocaleString()} {opSym}{' '}
+                                  <span className="inline-block min-w-[34px] rounded-lg bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-1.5 py-0.5 text-amber-900 dark:text-amber-200">
+                                    ?
+                                  </span>{' '}
+                                  = {sampleAns.toLocaleString()}
+                                </div>
+                              ) : isAddOrSub ? (
+                                previewColumnHelpers ? (
+                                  <div className="flex justify-center overflow-x-auto pointer-events-none">
+                                    <ColumnArithmeticView
+                                      key={`preview-${activeOperation}-${maxRange}`}
+                                      operation={activeOperation}
+                                      factorA={sampleA}
+                                      factorB={sampleB}
+                                      numCols={getColumnCount(sampleA, sampleB, sampleAns)}
+                                      columnDigits={Array(
+                                        getColumnCount(sampleA, sampleB, sampleAns)
+                                      ).fill('')}
+                                      activePlace={0}
+                                      onSelectPlace={() => {}}
+                                      compact
+                                      disabled
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="py-1 flex justify-center">
+                                    <div className="inline-grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5 text-2xl font-black tabular-nums text-neutral-900 dark:text-neutral-100">
+                                      <span />
+                                      <span className="text-right pr-2">{sampleA}</span>
+                                      <span className="text-neutral-500 dark:text-neutral-400">{opSym}</span>
+                                      <span className="text-right pr-2">{sampleB}</span>
+                                      <div className="col-span-2 border-b-2 border-neutral-800 dark:border-neutral-200 my-1" />
+                                      <div className="col-span-2 flex justify-end">
+                                        <span className="inline-block min-w-[56px] rounded-xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-2.5 py-0.5 text-right text-amber-900 dark:text-amber-200">
+                                          ?
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )
+                              ) : (
+                                <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
+                                  {sampleA} {opSym} {sampleB} = ?
+                                </div>
+                              )}
+                              {draftConfig.showVisualHintBeforeAnswer && (
+                                <VisualArrayHint
+                                  factorA={sampleA}
+                                  factorB={sampleB}
+                                  operation={activeOperation}
+                                />
                               )}
                             </div>
-                          )}
-                          <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-                            {activeOperation === 'division'
-                              ? '12 ÷ 3 = ?'
-                              : activeOperation === 'addition'
-                              ? '3 + 4 = ?'
-                              : activeOperation === 'subtraction'
-                              ? '7 − 3 = ?'
-                              : '3 × 4 = ?'}
-                          </div>
-                          {draftConfig.showVisualHintBeforeAnswer && (
-                            <VisualArrayHint
-                              factorA={
-                                activeOperation === 'division'
-                                  ? 12
-                                  : activeOperation === 'subtraction'
-                                  ? 7
-                                  : 3
-                              }
-                              factorB={activeOperation === 'division' || activeOperation === 'subtraction' ? 3 : 4}
-                              operation={activeOperation}
-                            />
-                          )}
-                        </div>
-                        {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
-                          <div className="space-y-1 text-[10px] text-neutral-500 dark:text-neutral-400 pt-1">
-                            {draftConfig.bountiesEnabled && (
-                              <div>
-                                <strong>2× Bounty Fact:</strong> Tricky facts worth double coins.
-                              </div>
-                            )}
-                            {draftConfig.allowRetryOnWrong && (
-                              <div>
-                                <strong>Second Look:</strong> Shown when a missed fact returns.
+                            {(draftConfig.bountiesEnabled || draftConfig.allowRetryOnWrong) && (
+                              <div className="space-y-1 text-[10px] text-neutral-500 dark:text-neutral-400 pt-1">
+                                {draftConfig.bountiesEnabled && (
+                                  <div>
+                                    <strong>2× Bounty Fact:</strong> Tricky facts worth double coins.
+                                  </div>
+                                )}
+                                {draftConfig.allowRetryOnWrong && (
+                                  <div>
+                                    <strong>Second Look:</strong> Shown when a missed fact returns.
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
                         )}
-                      </div>
-                    )}
 
-                    {draftConfig.showVisualHintOnWrong && (
-                      <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2 text-center">
-                        <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-                          After a Mistake (Visual Explanation)
-                        </div>
-                        <div className="text-lg font-black text-orange-700 dark:text-orange-300">
-                          {activeOperation === 'division'
-                            ? '12 ÷ 3 = 4'
-                            : activeOperation === 'addition'
-                            ? '3 + 4 = 7'
-                            : activeOperation === 'subtraction'
-                            ? '7 − 3 = 4'
-                            : '3 × 4 = 12'}
-                        </div>
-                        <VisualArrayHint
-                          factorA={
-                            activeOperation === 'division'
-                              ? 12
-                              : activeOperation === 'subtraction'
-                              ? 7
-                              : 3
-                          }
-                          factorB={activeOperation === 'division' || activeOperation === 'subtraction' ? 3 : 4}
-                          operation={activeOperation}
-                          showAnswer
-                        />
+                        {draftConfig.showVisualHintOnWrong && (
+                          <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 p-3 space-y-2 text-center">
+                            <div className="text-[11px] font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                              After a Mistake (Visual Explanation)
+                            </div>
+                            <div className="text-lg font-black text-orange-700 dark:text-orange-300">
+                              {sampleA.toLocaleString()} {opSym} {sampleB.toLocaleString()} ={' '}
+                              {sampleAns.toLocaleString()}
+                            </div>
+                            <VisualArrayHint
+                              factorA={sampleA}
+                              factorB={sampleB}
+                              operation={activeOperation}
+                              showAnswer
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
+                );
+              })()}
             </section>
           </div>
 
@@ -1558,7 +1869,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 </label>
                 <input
                   type="text"
-                  maxLength={24}
+                  maxLength={60}
                   value={questName}
                   placeholder="My Custom Quest"
                   onChange={(e) => setQuestName(e.target.value)}

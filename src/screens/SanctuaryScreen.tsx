@@ -83,10 +83,10 @@ export const SanctuaryScreen: React.FC = () => {
       {state.dailyBonusCoins > 0 && (
         <div className="rounded-2xl bg-amber-100 border-2 border-amber-300 px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
           <div className="text-sm font-extrabold text-amber-900">
-            ☀️ {activePet.customName} woke up excited to see you! +{state.dailyBonusCoins} Daily Welcome Coins!
+            ☀️ {activePet.customName} woke up with a daily gift! +{state.dailyBonusCoins} Daily Welcome Coins!
           </div>
           <Button size="sm" variant="amber" onClick={dismissDailyBonus}>
-            Yay!
+            Claim!
           </Button>
         </div>
       )}

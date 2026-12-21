@@ -65,10 +65,10 @@ export function sanitizePetNickname(raw: string): { valid: boolean; cleaned: str
 }
 
 export const FLUENCY_THRESHOLD_PRESETS = [
-  { label: 'Sharp Year 4', ms: 3500, description: '3.5s per fact' },
-  { label: 'Balanced (Default)', ms: 4000, description: '4.0s per fact' },
-  { label: 'Gentle KS1', ms: 5500, description: '5.5s per fact' },
-  { label: 'SEND Supportive', ms: 7500, description: '7.5s per fact' },
+  { label: 'Quick Recall', ms: 4500, description: '4.5s per fact' },
+  { label: 'Balanced (Default)', ms: 6000, description: '6.0s per fact (UK MTC standard)' },
+  { label: 'Steady / KS1', ms: 8000, description: '8.0s per fact' },
+  { label: 'Supportive', ms: 10000, description: '10.0s per fact' },
 ] as const;
 
 export const ERROR_PATTERN_LABELS: Record<

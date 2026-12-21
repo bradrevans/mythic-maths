@@ -18,8 +18,8 @@ export const CoverageSummaryCard: React.FC<CoverageSummaryCardProps> = ({
         <div>
           <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
             {isDivision
-              ? '÷2–÷12 Division Coverage Summary'
-              : '2×–12× Tables Coverage Summary'}
+              ? '÷ Division Coverage Summary (÷2–÷12)'
+              : '× Multiplication Coverage Summary (2×–12×)'}
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {summary.totalPracticedCoreFacts} / {summary.totalCoreFacts} core facts practiced •{' '}

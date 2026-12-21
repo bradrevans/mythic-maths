@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AdultGateModal } from '../components/common/AdultGateModal';
 import { Button } from '../components/common/Button';
 import {
+  getQuestTimerBadge,
   getTemplateOperation,
   getTemplateOperationBadge,
   resolveTemplateConfig,
@@ -209,6 +210,7 @@ export const PracticeHubScreen: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredTemplates.map((t) => {
               const opBadge = getTemplateOperationBadge(t);
+              const timerBadge = getQuestTimerBadge(t.config);
               return (
                 <button
                   key={t.id}
@@ -233,7 +235,15 @@ export const PracticeHubScreen: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{t.subtitle}</p>
+                  <div className="mt-1.5 flex items-end justify-between gap-2">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">{t.subtitle}</p>
+                    <span
+                      title={timerBadge.title}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold shrink-0 ${timerBadge.className}`}
+                    >
+                      {timerBadge.label}
+                    </span>
+                  </div>
                 </button>
               );
             })}

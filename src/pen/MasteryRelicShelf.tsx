@@ -4,6 +4,7 @@ import {
   computeOperationBandStats,
   CROWN_144_RELIC_ID,
   getAttemptFactKey,
+  getBandFluencyThresholdMs,
   goldRelicId,
   makeFactKey,
   makeOperationFactKey,
@@ -14,6 +15,7 @@ import {
   CORE_TABLES,
   FactStatsSummary,
   NUMBER_RANGE_BANDS,
+  NumberRangeBand,
 } from '../engine/types';
 
 export type TrophyTier = 'none' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
@@ -77,12 +79,14 @@ export function getDivisionTableTier(
 
 export function getBandTrophyTier(
   stat?: FactStatsSummary,
-  rawTotal = 0
+  rawTotal = 0,
+  band: NumberRangeBand = 20
 ): TrophyTier {
   if (!stat || stat.state === 'UNSEEN') {
     return rawTotal > 0 ? 'bronze' : 'none';
   }
-  if (stat.state === 'FLUENT' && (stat.rollingMedianLatencyMs ?? Infinity) <= 3000) {
+  const diamondMs = getBandFluencyThresholdMs(band, 3500);
+  if (stat.state === 'FLUENT' && (stat.rollingMedianLatencyMs ?? Infinity) <= diamondMs) {
     return 'diamond';
   }
   if (stat.state === 'FLUENT') return 'platinum';
@@ -305,13 +309,13 @@ export const MasteryRelicShelf: React.FC<MasteryRelicShelfProps> = ({
     const addTier = aggregateTrophyTiers(
       NUMBER_RANGE_BANDS.map((bandMax) => {
         const key = `add:${bandMax}`;
-        return getBandTrophyTier(additionBandStats[key], attemptCountsByFact[key] ?? 0);
+        return getBandTrophyTier(additionBandStats[key], attemptCountsByFact[key] ?? 0, bandMax);
       })
     );
     const subTier = aggregateTrophyTiers(
       NUMBER_RANGE_BANDS.map((bandMax) => {
         const key = `sub:${bandMax}`;
-        return getBandTrophyTier(subtractionBandStats[key], attemptCountsByFact[key] ?? 0);
+        return getBandTrophyTier(subtractionBandStats[key], attemptCountsByFact[key] ?? 0, bandMax);
       })
     );
     const multTier = aggregateTrophyTiers(

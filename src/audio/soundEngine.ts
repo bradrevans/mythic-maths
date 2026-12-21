@@ -2,12 +2,31 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
+  private listenersAttached = false;
+
+  constructor() {
+    this.attachUnlockListeners();
+  }
+
+  private attachUnlockListeners() {
+    if (this.listenersAttached || typeof window === 'undefined') return;
+    this.listenersAttached = true;
+    const unlock = () => {
+      if (!this.enabled) return;
+      const ctx = this.ensureContextSync();
+      if (ctx && ctx.state === 'suspended') {
+        void ctx.resume().catch(() => undefined);
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+  }
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
   }
 
-  private async getReadyContext(): Promise<AudioContext | null> {
+  private ensureContextSync(): AudioContext | null {
     if (!this.enabled || typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
@@ -17,15 +36,31 @@ class SoundEngine {
         this.ctx = new AudioCtx();
       }
     }
-    if (!this.ctx) return null;
-    if (this.ctx.state === 'suspended') {
-      try {
-        await this.ctx.resume();
-      } catch {
-        return null;
-      }
-    }
     return this.ctx;
+  }
+
+  private scheduleTone(
+    ctx: AudioContext,
+    freq: number,
+    durationSec: number,
+    type: OscillatorType,
+    gainPeak: number,
+    delaySec: number
+  ) {
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.03);
   }
 
   private playTone(
@@ -35,23 +70,20 @@ class SoundEngine {
     gainPeak = 0.2,
     delaySec = 0
   ) {
-    void this.getReadyContext().then((ctx) => {
-      if (!ctx) return;
-      const now = ctx.currentTime + delaySec;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + durationSec + 0.03);
-    });
+    const ctx = this.ensureContextSync();
+    if (!ctx) return;
+    if (ctx.state === 'running') {
+      this.scheduleTone(ctx, freq, durationSec, type, gainPeak, delaySec);
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(
+        () => {
+          this.scheduleTone(ctx, freq, durationSec, type, gainPeak, delaySec + 0.01);
+        },
+        () => undefined
+      );
+    }
   }
 
   playTap() {

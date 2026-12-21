@@ -136,7 +136,7 @@ export const VisualArrayHint: React.FC<VisualArrayHintProps> = ({
                   key={i}
                   className={`inline-block h-2.5 w-2.5 rounded-full transition-opacity ${
                     removed
-                      ? 'bg-neutral-300 dark:bg-neutral-600 opacity-40 ring-1 ring-neutral-400'
+                      ? 'bg-transparent border-2 border-amber-500/80 dark:border-amber-400/80'
                       : 'bg-amber-500 shadow-xs'
                   }`}
                 />

@@ -1,6 +1,7 @@
 import {
   AttemptRecord,
   CORE_TABLES,
+  DEFAULT_ADD_SUB_BAND_FLUENCY_MS,
   DEFAULT_FLUENCY_THRESHOLD_MS,
   DEFAULT_ROLLING_WINDOW_SIZE,
   FactState,
@@ -249,10 +250,30 @@ export function computeAllDivisionStats(
  * Computes FactStatsSummary for each of the 5 curriculum range bands (10..10,000)
  * for addition or subtraction.
  */
+export function getBandFluencyThresholdMs(
+  band: NumberRangeBand,
+  baseThresholdMs = DEFAULT_FLUENCY_THRESHOLD_MS,
+  bandOverrides?: Partial<Record<NumberRangeBand, number>>
+): number {
+  const override = bandOverrides?.[band];
+  if (typeof override === 'number' && override > 0) {
+    return override;
+  }
+  if (baseThresholdMs === DEFAULT_FLUENCY_THRESHOLD_MS) {
+    return DEFAULT_ADD_SUB_BAND_FLUENCY_MS[band];
+  }
+  if (band <= 20) return baseThresholdMs;
+  if (band <= 100) return Math.round(baseThresholdMs * 1.5);
+  if (band <= 1000) return Math.round(baseThresholdMs * 2.5);
+  return Math.round(baseThresholdMs * 3.5);
+}
+
 export function computeOperationBandStats(
   attempts: AttemptRecord[],
   operation: 'addition' | 'subtraction',
-  options: Omit<ClassifyFactOptions, 'everFluentBefore'> = {}
+  options: Omit<ClassifyFactOptions, 'everFluentBefore'> & {
+    bandFluencyMs?: Partial<Record<NumberRangeBand, number>>;
+  } = {}
 ): Record<string, FactStatsSummary> {
   const grouped = new Map<string, AttemptRecord[]>();
   for (const attempt of attempts) {
@@ -266,11 +287,15 @@ export function computeOperationBandStats(
     }
   }
 
+  const baseThreshold = options.fluencyThresholdMs ?? DEFAULT_FLUENCY_THRESHOLD_MS;
   const prefix = operation === 'addition' ? 'add' : 'sub';
   const result: Record<string, FactStatsSummary> = {};
   for (const band of NUMBER_RANGE_BANDS) {
     const key = `${prefix}:${band}`;
-    result[key] = classifyFactFromAttempts(key, grouped.get(key) ?? [], options);
+    result[key] = classifyFactFromAttempts(key, grouped.get(key) ?? [], {
+      ...options,
+      fluencyThresholdMs: getBandFluencyThresholdMs(band, baseThreshold, options.bandFluencyMs),
+    });
   }
   return result;
 }

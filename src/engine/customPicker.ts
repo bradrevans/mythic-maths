@@ -4,7 +4,9 @@ import {
   FactState,
   FactStatsSummary,
   MathOperation,
+  MissingSlot,
   QuestionCandidate,
+  QuestionFormat,
 } from './types';
 
 export interface PoolFact {
@@ -77,6 +79,9 @@ export function normalizeCustomConfig(config: CustomPracticeConfig): CustomPract
     maxNumber,
     minNumber,
     additionMode: config.additionMode ?? 'any',
+    questionFormat:
+      config.questionFormat ??
+      (config.additionMode === 'bonds' ? 'missing_number' : 'standard'),
     timerMode,
     bountiesEnabled,
     questionCount: Math.max(1, Math.round(config.questionCount || 8)),
@@ -345,6 +350,18 @@ function weightedPickIndex(weights: number[], rng: () => number): number {
   return weights.length - 1;
 }
 
+function pickMissingSlot(config: CustomPracticeConfig, rng: () => number): MissingSlot {
+  const format: QuestionFormat =
+    config.questionFormat ?? (config.additionMode === 'bonds' ? 'missing_number' : 'standard');
+  if (format === 'standard') return 'result';
+  if (format === 'missing_number') {
+    return rng() < 0.5 ? 'first' : 'second';
+  }
+  const r = rng();
+  if (r < 0.5) return 'result';
+  return r < 0.75 ? 'first' : 'second';
+}
+
 export interface BuildSessionQueueParams {
   config: CustomPracticeConfig;
   factStats: Record<string, FactStatsSummary>;
@@ -379,6 +396,7 @@ export function buildSessionQueue(params: BuildSessionQueueParams): QuestionCand
       config.showVisualHintBeforeAnswer
         ? 0
         : Math.min(3, Math.floor(targetCount / 4));
+
     return items.map((item, idx) => ({
       operation: item.operation,
       factorA: item.factorA,
@@ -386,6 +404,7 @@ export function buildSessionQueue(params: BuildSessionQueueParams): QuestionCand
       correctAnswer: item.correctAnswer,
       factKey: item.factKey,
       isBounty: maxBounties > 0 && idx % 4 === 1 && idx / 4 < maxBounties,
+      missingSlot: pickMissingSlot(config, rng),
     }));
   }
 
@@ -503,6 +522,7 @@ export function buildSessionQueue(params: BuildSessionQueueParams): QuestionCand
       quotient: item.quotient,
       factKey: item.factKey,
       isBounty,
+      missingSlot: pickMissingSlot(config, rng),
     };
   });
 }

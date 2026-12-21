@@ -80,17 +80,9 @@ function getInitialState(): SanctuaryState {
     typeof window !== 'undefined'
       ? parseRouteFromPath(window.location.pathname)
       : { screen: 'sanctuary' as AppScreen, shopOpen: false };
-  let initialProfile: LearnerProfile | null = null;
-  if (typeof window !== 'undefined') {
-    try {
-      initialProfile = new LocalStorageAdapter(systemClock).loadProfileSync();
-    } catch {
-      initialProfile = null;
-    }
-  }
   return {
-    isLoading: initialProfile === null,
-    profile: initialProfile,
+    isLoading: true,
+    profile: null,
     attempts: [],
     sessions: [],
     everFluentMap: {},
@@ -199,23 +191,28 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         profile.lastActiveTimestamp,
         now
       );
+      const existingPending = profile.pendingDailyBonusCoins ?? 0;
       if (bonus > 0) {
-        dailyBonusCoins = bonus;
+        // Keep existing unclaimed reward without stacking across consecutive days
+        const nextPending = existingPending > 0 ? existingPending : bonus;
+        dailyBonusCoins = nextPending;
         updatedProfile = {
           ...profile,
-          coins: profile.coins + bonus,
-          lifetimeCoinsEarned: profile.lifetimeCoinsEarned + bonus,
+          pendingDailyBonusCoins: nextPending,
           lastLoginDate: today,
           lastActiveTimestamp: now,
         };
         await adapter.saveProfile(updatedProfile);
-      } else if (profile.lastLoginDate !== today) {
-        updatedProfile = {
-          ...profile,
-          lastLoginDate: today,
-          lastActiveTimestamp: now,
-        };
-        await adapter.saveProfile(updatedProfile);
+      } else {
+        dailyBonusCoins = existingPending;
+        if (profile.lastLoginDate !== today) {
+          updatedProfile = {
+            ...profile,
+            lastLoginDate: today,
+            lastActiveTimestamp: now,
+          };
+          await adapter.saveProfile(updatedProfile);
+        }
       }
     }
 
@@ -322,8 +319,19 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const dismissDailyBonus = useCallback(() => {
+    const current = profileRef.current;
+    const pending = current?.pendingDailyBonusCoins ?? 0;
+    if (current && pending > 0) {
+      soundEngine.playPurchase();
+      void persistProfile({
+        ...current,
+        coins: current.coins + pending,
+        lifetimeCoinsEarned: current.lifetimeCoinsEarned + pending,
+        pendingDailyBonusCoins: 0,
+      });
+    }
     dispatch({ type: 'DISMISS_DAILY_BONUS' });
-  }, []);
+  }, [persistProfile]);
 
   const completeOnboarding = useCallback(
     async (params: {
@@ -342,7 +350,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         params.firstQuests && params.firstQuests.length > 0
           ? params.firstQuests.map((q, idx) => ({
               id: `quest-${now}-${idx}`,
-              name: q.name.slice(0, 24),
+              name: q.name.slice(0, 60),
               createdAt: now + idx,
               config: q.config,
             }))
@@ -350,7 +358,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? [
               {
                 id: `quest-${now}`,
-                name: (params.firstQuestName ?? 'First Maths').slice(0, 24),
+                name: (params.firstQuestName ?? 'First Maths').slice(0, 60),
                 createdAt: now,
                 config: params.firstQuestConfig,
               },
@@ -481,7 +489,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     async (name: string, config: CustomPracticeConfig, existingId?: string): Promise<boolean> => {
       const currentProfile = profileRef.current;
       if (!currentProfile) return false;
-      const cleanName = name.trim().slice(0, 24) || 'My Quest';
+      const cleanName = name.trim().slice(0, 60) || 'My Quest';
       const existing = currentProfile.savedCustomPresets;
 
       const duplicate = existing.some(

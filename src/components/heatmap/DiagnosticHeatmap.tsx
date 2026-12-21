@@ -1,7 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { computeSymmetryGaps } from '../../engine/analytics';
-import { clampLatency, computeMedian, makeFactKey } from '../../engine/mastery';
-import { AttemptRecord, FactState, FactStatsSummary } from '../../engine/types';
+import {
+  clampLatency,
+  computeMedian,
+  getBandFluencyThresholdMs,
+  makeFactKey,
+} from '../../engine/mastery';
+import {
+  AttemptRecord,
+  FactState,
+  FactStatsSummary,
+  NUMBER_RANGE_BANDS,
+  NumberRangeBand,
+} from '../../engine/types';
 import { HeatmapCellPopover } from './HeatmapCellPopover';
 
 export type DiagnosticModeFilter = 'all' | 'timed' | 'untimed' | 'guided';
@@ -13,33 +24,44 @@ interface DiagnosticHeatmapProps {
 }
 
 // Okabe-Ito colour-blind safe palette
-const OKABE_ITO: Record<
+export const FACT_STATE_PALETTE: Record<
   FactState,
-  { bg: string; text: string; symbol: string; label: string; hatched?: boolean }
+  {
+    bg: string;
+    text: string;
+    symbol: string;
+    label: string;
+    description: string;
+    hatched?: boolean;
+  }
 > = {
   UNSEEN: {
     bg: '#E5E7EB',
     text: '#4B5563',
     symbol: '—',
     label: 'Unseen (<3)',
+    description: 'Fewer than 3 attempts',
   },
   NEEDS_PRACTICE: {
     bg: '#E69F00',
     text: '#111827',
     symbol: '●',
     label: 'Needs Practice',
+    description: 'Under 75% accuracy or timeouts',
   },
   HESITANT: {
     bg: '#56B4E9',
     text: '#0F172A',
     symbol: '⏱',
     label: 'Hesitant',
+    description: 'Accurate, building speed',
   },
   STEADY_UNTIMED: {
     bg: '#009E73',
     text: '#FFFFFF',
     symbol: '✓',
     label: 'Steady Untimed',
+    description: 'Accurate, untimed only',
     hatched: true,
   },
   FLUENT: {
@@ -47,7 +69,116 @@ const OKABE_ITO: Record<
     text: '#FFFFFF',
     symbol: '★',
     label: 'Fluent',
+    description: '85%+ accuracy at speed',
   },
+};
+
+export const FactStateLegend: React.FC<{
+  fluencyThresholdMs?: number;
+  bandFluencyMs?: Partial<Record<NumberRangeBand, number>>;
+  mode?: 'grid' | 'range';
+}> = ({ fluencyThresholdMs = 6000, bandFluencyMs, mode = 'grid' }) => {
+  const fmtSec = (ms: number) => `${Number((ms / 1000).toFixed(1))}s`;
+  const secLabel = fmtSec(fluencyThresholdMs);
+  const isRange = mode === 'range';
+
+  const bandSec = (band: NumberRangeBand) =>
+    fmtSec(getBandFluencyThresholdMs(band, fluencyThresholdMs, bandFluencyMs));
+
+  const rows: Array<{ state: FactState; rule: string; times: string[] }> = [
+    {
+      state: 'UNSEEN',
+      rule: '< 3 attempts',
+      times: isRange ? NUMBER_RANGE_BANDS.map(() => '—') : ['—'],
+    },
+    {
+      state: 'NEEDS_PRACTICE',
+      rule: '0 right, < 75% acc, or > 34% timeouts',
+      times: isRange ? NUMBER_RANGE_BANDS.map(() => '—') : ['—'],
+    },
+    {
+      state: 'STEADY_UNTIMED',
+      rule: '3+ attempts, ≥ 75% acc (untimed)',
+      times: isRange ? NUMBER_RANGE_BANDS.map(() => 'Untimed') : ['Untimed'],
+    },
+    {
+      state: 'HESITANT',
+      rule: '≥ 75% acc (timed), slower or < 85% acc',
+      times: isRange
+        ? NUMBER_RANGE_BANDS.map((b) => `> ${bandSec(b)}`)
+        : [`> ${secLabel}`],
+    },
+    {
+      state: 'FLUENT',
+      rule: '4+ attempts, ≥ 85% acc & within target',
+      times: isRange
+        ? NUMBER_RANGE_BANDS.map((b) => `≤ ${bandSec(b)}`)
+        : [`≤ ${secLabel}`],
+    },
+  ];
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40">
+      <table
+        className={`w-full text-left text-xs ${
+          isRange ? 'min-w-[600px]' : 'min-w-[420px]'
+        }`}
+      >
+        <thead>
+          <tr className="border-b border-neutral-200 dark:border-neutral-700 text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <th className="px-3 py-2">Status</th>
+            <th className="px-3 py-2">Criteria</th>
+            {isRange ? (
+              <>
+                <th className="px-3 py-2 text-center">≤10</th>
+                <th className="px-3 py-2 text-center">≤20</th>
+                <th className="px-3 py-2 text-center">≤100</th>
+                <th className="px-3 py-2 text-center">≤1,000</th>
+                <th className="px-3 py-2 text-center">≤10,000</th>
+              </>
+            ) : (
+              <th className="px-3 py-2 text-center">Speed Target</th>
+            )}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-200/70 dark:divide-neutral-700/70 font-semibold text-neutral-700 dark:text-neutral-200">
+          {rows.map((row) => {
+            const cfg = FACT_STATE_PALETTE[row.state];
+            return (
+              <tr key={row.state}>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold"
+                    style={{
+                      backgroundColor: cfg.bg,
+                      color: cfg.text,
+                      backgroundImage: cfg.hatched
+                        ? 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.22) 4px, rgba(255,255,255,0.22) 8px)'
+                        : undefined,
+                    }}
+                  >
+                    <span>{cfg.symbol}</span>
+                    <span>{cfg.label}</span>
+                  </span>
+                </td>
+                <td className="px-3 py-2 text-[11px] text-neutral-600 dark:text-neutral-300">
+                  {row.rule}
+                </td>
+                {row.times.map((t, idx) => (
+                  <td
+                    key={idx}
+                    className="px-3 py-2 text-center font-black text-neutral-900 dark:text-neutral-100 whitespace-nowrap"
+                  >
+                    {t}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 };
 
 export const DiagnosticHeatmap: React.FC<DiagnosticHeatmapProps> = ({
@@ -58,7 +189,7 @@ export const DiagnosticHeatmap: React.FC<DiagnosticHeatmapProps> = ({
   const [symmetryCollapsed, setSymmetryCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const palette = OKABE_ITO;
+  const palette = FACT_STATE_PALETTE;
 
   const selectedUntimedMedianMs = useMemo(() => {
     if (!selectedKey) return null;
@@ -93,7 +224,7 @@ export const DiagnosticHeatmap: React.FC<DiagnosticHeatmapProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-            12×12 Diagnostic Heatmap
+            × Multiplication Heatmap (1×–12×)
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Tap any cell to inspect accuracy, speed, and progress graphs over time.
@@ -107,29 +238,6 @@ export const DiagnosticHeatmap: React.FC<DiagnosticHeatmapProps> = ({
         >
           {symmetryCollapsed ? 'Expanded 144 View' : 'Symmetry Gap View'}
         </button>
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(palette) as FactState[]).map((st) => {
-          const cfg = palette[st];
-          return (
-            <span
-              key={st}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-              style={{
-                backgroundColor: cfg.bg,
-                color: cfg.text,
-                backgroundImage: cfg.hatched
-                  ? 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.22) 4px, rgba(255,255,255,0.22) 8px)'
-                  : undefined,
-              }}
-            >
-              <span>{cfg.symbol}</span>
-              <span>{cfg.label}</span>
-            </span>
-          );
-        })}
       </div>
 
       {/* Grid */}

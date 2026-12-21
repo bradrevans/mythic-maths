@@ -2,6 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { ACCENT_COLOR_OPTIONS, FLUENCY_THRESHOLD_PRESETS } from '../../data/constants';
+import { RANGE_BAND_META } from '../../engine/analytics';
+import { getBandFluencyThresholdMs } from '../../engine/mastery';
+import {
+  DEFAULT_ADD_SUB_BAND_FLUENCY_MS,
+  DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS,
+  DEFAULT_FLUENCY_THRESHOLD_MS,
+  NUMBER_RANGE_BANDS,
+  NumberRangeBand,
+} from '../../engine/types';
 import { useSanctuary } from '../../state/SanctuaryContext';
 
 export const ParentSettingsView: React.FC = () => {
@@ -205,11 +214,50 @@ export const ParentSettingsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Fluency Threshold */}
+        {/* Fluency Threshold: Multiplication & Division */}
         <div className="pt-2 space-y-2">
-          <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
-            Fluency Speed Target ({(settings.fluencyThresholdMs / 1000).toFixed(1)}s)
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+              Multiplication &amp; Division Fluency Target ({(settings.fluencyThresholdMs / 1000).toFixed(1)}s)
+            </label>
+            <div className="flex items-center gap-2">
+              {settings.fluencyThresholdMs !== DEFAULT_FLUENCY_THRESHOLD_MS && (
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ fluencyThresholdMs: DEFAULT_FLUENCY_THRESHOLD_MS })}
+                  className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-200"
+                >
+                  Reset to Default (6.0s)
+                </button>
+              )}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Decrease Multiplication and Division target"
+                  onClick={() =>
+                    updateSettings({
+                      fluencyThresholdMs: Math.max(2000, settings.fluencyThresholdMs - 500),
+                    })
+                  }
+                  className="h-7 w-7 rounded-lg border border-neutral-200 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900 font-black text-xs text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                >
+                  -
+                </button>
+                <button
+                  type="button"
+                  aria-label="Increase Multiplication and Division target"
+                  onClick={() =>
+                    updateSettings({
+                      fluencyThresholdMs: Math.min(30000, settings.fluencyThresholdMs + 500),
+                    })
+                  }
+                  className="h-7 w-7 rounded-lg border border-neutral-200 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900 font-black text-xs text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {FLUENCY_THRESHOLD_PRESETS.map((preset) => (
               <button
@@ -228,6 +276,90 @@ export const ParentSettingsView: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Fluency Threshold: Addition & Subtraction (Per Range) */}
+        {(() => {
+          const addSubMs = settings.addSubFluencyThresholdMs ?? DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS;
+          const bandMap: Record<NumberRangeBand, number> = {
+            10: getBandFluencyThresholdMs(10, addSubMs, settings.addSubBandFluencyMs),
+            20: getBandFluencyThresholdMs(20, addSubMs, settings.addSubBandFluencyMs),
+            100: getBandFluencyThresholdMs(100, addSubMs, settings.addSubBandFluencyMs),
+            1000: getBandFluencyThresholdMs(1000, addSubMs, settings.addSubBandFluencyMs),
+            10000: getBandFluencyThresholdMs(10000, addSubMs, settings.addSubBandFluencyMs),
+          };
+          const updateBandMs = (band: NumberRangeBand, nextMs: number) => {
+            const clamped = Math.max(2000, Math.min(60000, nextMs));
+            void updateSettings({
+              addSubBandFluencyMs: {
+                ...bandMap,
+                [band]: clamped,
+              },
+            });
+          };
+          return (
+            <div className="pt-2 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-extrabold uppercase text-neutral-500 dark:text-neutral-400">
+                  Addition &amp; Subtraction Fluency Targets (By Range)
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({
+                      addSubFluencyThresholdMs: DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS,
+                      addSubBandFluencyMs: { ...DEFAULT_ADD_SUB_BAND_FLUENCY_MS },
+                    })
+                  }
+                  className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 underline hover:text-neutral-800 dark:hover:text-neutral-200"
+                >
+                  Reset to Defaults
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                {NUMBER_RANGE_BANDS.map((band) => {
+                  const meta = RANGE_BAND_META[band];
+                  const ms = bandMap[band];
+                  return (
+                    <div
+                      key={band}
+                      className="rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-2.5 space-y-2"
+                    >
+                      <div>
+                        <div className="text-xs font-black text-neutral-900 dark:text-neutral-100">
+                          {meta.label}
+                        </div>
+                        <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">
+                          {meta.yearLabel}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${meta.label} target`}
+                          onClick={() => updateBandMs(band, ms - 500)}
+                          className="h-8 w-8 rounded-lg border border-neutral-200 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900 font-black text-sm text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          -
+                        </button>
+                        <span className="text-xs font-black text-neutral-900 dark:text-neutral-100 tabular-nums">
+                          {Number((ms / 1000).toFixed(1))}s
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Increase ${meta.label} target`}
+                          onClick={() => updateBandMs(band, ms + 500)}
+                          className="h-8 w-8 rounded-lg border border-neutral-200 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900 font-black text-sm text-neutral-700 dark:text-neutral-200 hover:border-neutral-400"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 4-digit PIN */}
         <div className="pt-2 flex flex-wrap items-end gap-3">

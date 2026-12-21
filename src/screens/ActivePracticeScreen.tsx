@@ -26,6 +26,12 @@ import {
   PracticeSession,
   QuestionCandidate,
 } from '../engine/types';
+import {
+  assembleColumnAnswer,
+  ColumnArithmeticView,
+  getColumnCount,
+} from '../practice/ColumnArithmeticView';
+import { ColumnHelperTutorial } from '../practice/ColumnHelperTutorial';
 import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { TimerPill } from '../practice/TimerPill';
 import { VisualArrayHint } from '../practice/VisualArrayHint';
@@ -57,7 +63,7 @@ function getOperationSpoken(op: MathOperation): string {
   }
 }
 
-function getCorrectAnswer(q: QuestionCandidate): number {
+function getFactResult(q: QuestionCandidate): number {
   if (typeof q.correctAnswer === 'number') return q.correctAnswer;
   switch (q.operation) {
     case 'division':
@@ -71,8 +77,14 @@ function getCorrectAnswer(q: QuestionCandidate): number {
   }
 }
 
+function getCorrectAnswer(q: QuestionCandidate): number {
+  if (q.missingSlot === 'first') return q.factorA;
+  if (q.missingSlot === 'second') return q.factorB;
+  return getFactResult(q);
+}
+
 export const ActivePracticeScreen: React.FC = () => {
-  const { state, finishPracticeSession, navigate } = useSanctuary();
+  const { state, finishPracticeSession, navigate, updateSettings } = useSanctuary();
   const profile = state.profile;
   const rawConfig = state.activeQuestConfig;
 
@@ -92,6 +104,8 @@ export const ActivePracticeScreen: React.FC = () => {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inputValue, setInputValue] = useState('');
+  const [columnDigits, setColumnDigits] = useState<string[]>([]);
+  const [activePlace, setActivePlace] = useState(0);
   const [streak, setStreak] = useState(0);
   const [coinsThisRun, setCoinsThisRun] = useState(0);
   const [feedback, setFeedback] = useState<{
@@ -103,6 +117,7 @@ export const ActivePracticeScreen: React.FC = () => {
   const [wobble, setWobble] = useState(false);
   const [wasInterrupted, setWasInterrupted] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [manualGuideOp, setManualGuideOp] = useState<'addition' | 'subtraction' | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
   // Timers
@@ -130,7 +145,6 @@ export const ActivePracticeScreen: React.FC = () => {
   const newlyFluentKeysRef = useRef<string[]>([]);
   const upgradedFactKeysRef = useRef<string[]>([]);
   const finishingRef = useRef(false);
-  const lastTickSecRef = useRef<number>(config?.perQuestionSeconds ?? 10);
 
   const currentQuestion = queue[currentIndex] ?? null;
 
@@ -189,7 +203,6 @@ export const ActivePracticeScreen: React.FC = () => {
     questionStartPerfRef.current =
       typeof performance !== 'undefined' ? performance.now() : Date.now();
     setQuestionRemaining(config.perQuestionSeconds);
-    lastTickSecRef.current = config.perQuestionSeconds;
     setWasInterrupted(false);
     const op = currentQuestion.operation ?? config.operation ?? 'multiplication';
     setAnnouncement(`${currentQuestion.factorA} ${getOperationSpoken(op)} ${currentQuestion.factorB}`);
@@ -213,6 +226,8 @@ export const ActivePracticeScreen: React.FC = () => {
     (updatedQueueLen: number) => {
       setFeedback(null);
       setInputValue('');
+      setColumnDigits([]);
+      setActivePlace(0);
       const nextIdx = currentIndex + 1;
 
       if (config?.sessionLimitType === 'questions' && nextIdx >= updatedQueueLen) {
@@ -247,6 +262,7 @@ export const ActivePracticeScreen: React.FC = () => {
       const opSymbol = getOperationSymbol(currentOp);
       const opSpoken = getOperationSpoken(currentOp);
       const correctProduct = getCorrectAnswer(currentQuestion);
+      const factResult = getFactResult(currentQuestion);
       const isCorrect = !isTimeout && rawGiven === correctProduct;
 
       const usedScaffolding = config.showVisualHintBeforeAnswer;
@@ -274,7 +290,9 @@ export const ActivePracticeScreen: React.FC = () => {
         isTimeout,
         mode: 'custom_practice',
         errorPattern:
-          isCorrect || currentOp !== 'multiplication'
+          isCorrect ||
+          currentOp !== 'multiplication' ||
+          (currentQuestion.missingSlot && currentQuestion.missingSlot !== 'result')
             ? null
             : classifyError(currentQuestion.factorA, currentQuestion.factorB, rawGiven),
         isBounty: currentQuestion.isBounty,
@@ -369,7 +387,9 @@ export const ActivePracticeScreen: React.FC = () => {
           correctProduct,
           coinsGained: coinRes.earned,
         });
-        setAnnouncement(`Correct! ${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} is ${correctProduct}`);
+        setAnnouncement(
+          `Correct! ${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} is ${factResult}`
+        );
       } else {
         soundEngine.playWrongGentle();
         setWobble(true);
@@ -398,11 +418,11 @@ export const ActivePracticeScreen: React.FC = () => {
         setFeedback({
           type: 'wrong',
           message: isTimeout
-            ? `Time’s up! ${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${correctProduct}`
-            : `${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${correctProduct}`,
+            ? `Time’s up! ${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${factResult}`
+            : `${currentQuestion.factorA} ${opSymbol} ${currentQuestion.factorB} = ${factResult}`,
           correctProduct,
         });
-        setAnnouncement(`${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} equals ${correctProduct}`);
+        setAnnouncement(`${currentQuestion.factorA} ${opSpoken} ${currentQuestion.factorB} equals ${factResult}`);
       }
     },
     [
@@ -421,9 +441,54 @@ export const ActivePracticeScreen: React.FC = () => {
     ]
   );
 
+  const currentOp = currentQuestion?.operation ?? config?.operation ?? 'multiplication';
+  const isMissingNumber =
+    currentQuestion?.missingSlot === 'first' || currentQuestion?.missingSlot === 'second';
+  const useColumnHelpers =
+    Boolean(currentQuestion) &&
+    !isMissingNumber &&
+    (currentOp === 'addition' || currentOp === 'subtraction') &&
+    config?.showColumnHelpers !== false;
+  const columnCount = useMemo(() => {
+    if (!currentQuestion || !useColumnHelpers) return 0;
+    return getColumnCount(
+      currentQuestion.factorA,
+      currentQuestion.factorB,
+      getCorrectAnswer(currentQuestion)
+    );
+  }, [currentQuestion, useColumnHelpers]);
+
+  const autoGuideOp: 'addition' | 'subtraction' | null =
+    useColumnHelpers &&
+    columnCount > 1 &&
+    (currentOp === 'addition' || currentOp === 'subtraction') &&
+    !profile?.settings.columnHelperGuideSeen?.[currentOp]
+      ? currentOp
+      : null;
+  const activeGuideOp = manualGuideOp ?? autoGuideOp;
+  const effectivePaused = isPaused || Boolean(activeGuideOp);
+
+  const handleCloseGuide = useCallback(() => {
+    const opToMark = activeGuideOp;
+    setManualGuideOp(null);
+    questionStartPerfRef.current =
+      typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (config) {
+      setQuestionRemaining(config.perQuestionSeconds);
+    }
+    if (opToMark && profile && !profile.settings.columnHelperGuideSeen?.[opToMark]) {
+      void updateSettings({
+        columnHelperGuideSeen: {
+          ...profile.settings.columnHelperGuideSeen,
+          [opToMark]: true,
+        },
+      });
+    }
+  }, [activeGuideOp, config, profile, updateSettings]);
+
   // Countdown tick (100ms)
   useEffect(() => {
-    if (!config || isPaused || feedback) return;
+    if (!config || effectivePaused || feedback) return;
     if (config.timerMode === 'none') return;
 
     const interval = setInterval(() => {
@@ -440,21 +505,9 @@ export const ActivePracticeScreen: React.FC = () => {
       } else {
         setQuestionRemaining((prev) => {
           const next = prev - 0.1;
-          const nextCeil = Math.ceil(Math.max(0, next));
-          if (nextCeil > 0 && nextCeil < lastTickSecRef.current) {
-            lastTickSecRef.current = nextCeil;
-            const progress =
-              config.perQuestionSeconds > 0
-                ? 1 - nextCeil / config.perQuestionSeconds
-                : 0;
-            soundEngine.playTick(progress);
-          }
           if (next <= 0) {
-            if (config.timerMode === 'per_question_soft' && lastTickSecRef.current > 0) {
-              lastTickSecRef.current = 0;
+            if (prev > 0 && config.timerMode === 'per_question_hard') {
               soundEngine.playTimeUpSoft();
-            }
-            if (config.timerMode === 'per_question_hard') {
               clearInterval(interval);
               handleAnswerEvaluation(null, true);
             }
@@ -466,11 +519,31 @@ export const ActivePracticeScreen: React.FC = () => {
     }, 100);
 
     return () => clearInterval(interval);
-  }, [config, feedback, finishRun, handleAnswerEvaluation, isPaused]);
+  }, [config, effectivePaused, feedback, finishRun, handleAnswerEvaluation]);
 
   const handleDigit = useCallback(
     (digit: string) => {
       if (feedback || !currentQuestion) return;
+      if (useColumnHelpers && columnCount > 0) {
+        setColumnDigits((prev) => {
+          const next = Array.from({ length: columnCount }, (_, i) => prev[i] ?? '');
+          next[activePlace] = digit;
+          const assembled = assembleColumnAnswer(next);
+          setInputValue(assembled.value);
+          if (autoSubmit && assembled.isContiguous) {
+            const expected = String(getCorrectAnswer(currentQuestion));
+            if (
+              assembled.value.length === expected.length &&
+              Number(assembled.value) === Number(expected)
+            ) {
+              setTimeout(() => handleAnswerEvaluation(Number(assembled.value), false), 40);
+            }
+          }
+          return next;
+        });
+        setActivePlace((p) => Math.min(columnCount - 1, p + 1));
+        return;
+      }
       setInputValue((prev) => {
         if (prev.length >= 5) return prev;
         const next = prev + digit;
@@ -483,13 +556,28 @@ export const ActivePracticeScreen: React.FC = () => {
         return next;
       });
     },
-    [autoSubmit, currentQuestion, feedback, handleAnswerEvaluation]
+    [activePlace, autoSubmit, columnCount, currentQuestion, feedback, handleAnswerEvaluation, useColumnHelpers]
   );
 
   const handleBackspace = useCallback(() => {
     if (feedback) return;
+    if (useColumnHelpers && columnCount > 0) {
+      setColumnDigits((prev) => {
+        const next = Array.from({ length: columnCount }, (_, i) => prev[i] ?? '');
+        if (next[activePlace] !== '') {
+          next[activePlace] = '';
+        } else if (activePlace > 0) {
+          const prevPlace = activePlace - 1;
+          next[prevPlace] = '';
+          setActivePlace(prevPlace);
+        }
+        setInputValue(assembleColumnAnswer(next).value);
+        return next;
+      });
+      return;
+    }
     setInputValue((prev) => prev.slice(0, -1));
-  }, [feedback]);
+  }, [activePlace, columnCount, feedback, useColumnHelpers]);
 
   const handleSubmit = useCallback(() => {
     if (feedback || inputValue.length === 0) return;
@@ -499,6 +587,7 @@ export const ActivePracticeScreen: React.FC = () => {
   // Physical keyboard support
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (activeGuideOp) return;
       if (feedback) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -522,7 +611,7 @@ export const ActivePracticeScreen: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [advanceToNext, feedback, handleBackspace, handleDigit, handleSubmit, queue.length]);
+  }, [activeGuideOp, advanceToNext, feedback, handleBackspace, handleDigit, handleSubmit, queue.length]);
 
   if (!config || !profile || !currentQuestion) {
     return (
@@ -570,7 +659,7 @@ export const ActivePracticeScreen: React.FC = () => {
               ? config.durationSeconds
               : config.perQuestionSeconds
           }
-          paused={isPaused}
+          paused={effectivePaused}
         />
 
         <div className="flex items-center gap-2">
@@ -628,7 +717,8 @@ export const ActivePracticeScreen: React.FC = () => {
                     aria-label={`Time remaining: ${Math.ceil(clampedRem)} seconds`}
                   >
                     <div
-                      className="h-full bg-emerald-500 transition-all duration-100"
+                      key={`timer-bar-${currentIndex}`}
+                      className="h-full bg-emerald-500 transition-[width] duration-100 ease-linear"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -669,14 +759,68 @@ export const ActivePracticeScreen: React.FC = () => {
             )}
           </div>
 
-          <div className="text-4xl sm:text-5xl font-black tracking-tight text-neutral-900 dark:text-neutral-100 py-3">
-            {currentQuestion.factorA}{' '}
-            {getOperationSymbol(currentQuestion.operation ?? config.operation ?? 'multiplication')}{' '}
-            {currentQuestion.factorB} ={' '}
-            <span className="inline-block min-w-[76px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-amber-900 dark:text-amber-200">
-              {inputValue || '?'}
-            </span>
-          </div>
+          {(() => {
+            const opSym = getOperationSymbol(currentOp);
+            const isVertical = currentOp === 'addition' || currentOp === 'subtraction';
+            if (isMissingNumber) {
+              const resultVal = getFactResult(currentQuestion);
+              const inputBox = (
+                <span className="inline-block min-w-[76px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-amber-900 dark:text-amber-200">
+                  {inputValue || '?'}
+                </span>
+              );
+              return (
+                <div className="text-4xl sm:text-5xl font-black tracking-tight text-neutral-900 dark:text-neutral-100 py-3">
+                  {currentQuestion.missingSlot === 'first' ? inputBox : currentQuestion.factorA}{' '}
+                  {opSym}{' '}
+                  {currentQuestion.missingSlot === 'second' ? inputBox : currentQuestion.factorB}{' '}
+                  = {resultVal}
+                </div>
+              );
+            }
+            if (useColumnHelpers && (currentOp === 'addition' || currentOp === 'subtraction')) {
+              return (
+                <ColumnArithmeticView
+                  key={`${currentIndex}-${currentQuestion.factorA}-${currentQuestion.factorB}`}
+                  operation={currentOp}
+                  factorA={currentQuestion.factorA}
+                  factorB={currentQuestion.factorB}
+                  numCols={columnCount}
+                  columnDigits={columnDigits}
+                  activePlace={activePlace}
+                  onSelectPlace={setActivePlace}
+                  disabled={Boolean(feedback)}
+                  onOpenGuide={() => setManualGuideOp(currentOp)}
+                />
+              );
+            }
+            if (isVertical) {
+              return (
+                <div className="py-3 flex justify-center">
+                  <div className="inline-grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-neutral-100">
+                    <span />
+                    <span className="text-right pr-3">{currentQuestion.factorA}</span>
+                    <span className="text-neutral-500 dark:text-neutral-400">{opSym}</span>
+                    <span className="text-right pr-3">{currentQuestion.factorB}</span>
+                    <div className="col-span-2 border-b-4 border-neutral-800 dark:border-neutral-200 my-1.5" />
+                    <div className="col-span-2 flex justify-end">
+                      <span className="inline-block min-w-[96px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-right text-amber-900 dark:text-amber-200">
+                        {inputValue || '?'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div className="text-4xl sm:text-5xl font-black tracking-tight text-neutral-900 dark:text-neutral-100 py-3">
+                {currentQuestion.factorA} {opSym} {currentQuestion.factorB} ={' '}
+                <span className="inline-block min-w-[76px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-amber-900 dark:text-amber-200">
+                  {inputValue || '?'}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Pre-answer Helper Dots */}
           {config.showVisualHintBeforeAnswer && !feedback && (
@@ -744,6 +888,14 @@ export const ActivePracticeScreen: React.FC = () => {
       <div className="text-xs text-slate-400 font-semibold">
         Fact key: {currentQuestion.factKey} • Type or tap numbers
       </div>
+
+      {activeGuideOp && (
+        <ColumnHelperTutorial
+          key={activeGuideOp}
+          operation={activeGuideOp}
+          onComplete={handleCloseGuide}
+        />
+      )}
     </div>
   );
 };

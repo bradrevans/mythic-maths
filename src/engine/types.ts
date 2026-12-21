@@ -3,6 +3,8 @@ export type PenId = 'ember_nest' | 'windspire_roost' | 'starlight_glade';
 export type PracticeMode = 'custom_practice';
 export type MathOperation = 'multiplication' | 'division' | 'addition' | 'subtraction';
 export type AdditionMode = 'any' | 'bonds' | 'mental_tens';
+export type QuestionFormat = 'standard' | 'missing_number' | 'mixed';
+export type MissingSlot = 'first' | 'second' | 'result';
 export type FactState = 'UNSEEN' | 'NEEDS_PRACTICE' | 'HESITANT' | 'STEADY_UNTIMED' | 'FLUENT';
 
 export const NUMBER_RANGE_BANDS = [10, 20, 100, 1000, 10000] as const;
@@ -90,6 +92,8 @@ export interface CustomPracticeConfig {
   allowRetryOnWrong: boolean;
   bountiesEnabled: boolean;
   autoSubmitOverride: boolean | null;
+  showColumnHelpers?: boolean;
+  questionFormat?: QuestionFormat;
 }
 
 export interface SavedCustomPreset {
@@ -166,12 +170,18 @@ export interface LearnerSettings {
   reducedMotion: boolean;
   autoSubmitOnMatch: boolean;
   fluencyThresholdMs: number;
+  addSubFluencyThresholdMs?: number;
+  addSubBandFluencyMs?: Partial<Record<NumberRangeBand, number>>;
   rollingWindowSize: number;
   lockCustomSetupBehindGate: boolean;
   showTemplatesOnPracticeHub: boolean;
   parentPin?: string | null;
   theme?: 'light' | 'dark';
   accentColor?: AccentColor;
+  columnHelperGuideSeen?: {
+    addition?: boolean;
+    subtraction?: boolean;
+  };
 }
 
 export interface LearnerProfile {
@@ -189,6 +199,7 @@ export interface LearnerProfile {
   settings: LearnerSettings;
   lastLoginDate: string;
   lastActiveTimestamp?: number;
+  pendingDailyBonusCoins?: number;
   onboardingCompleted?: boolean;
 }
 
@@ -214,10 +225,19 @@ export interface QuestionCandidate {
   factKey: string;
   isBounty: boolean;
   isRetry?: boolean;
+  missingSlot?: MissingSlot;
 }
 
 export const MAX_LATENCY_MS = 12000;
 export const MAX_SAVED_PRESETS = 5;
-export const DEFAULT_FLUENCY_THRESHOLD_MS = 4000;
+export const DEFAULT_FLUENCY_THRESHOLD_MS = 6000;
+export const DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS = 6000;
+export const DEFAULT_ADD_SUB_BAND_FLUENCY_MS: Record<NumberRangeBand, number> = {
+  10: 6000,
+  20: 6000,
+  100: 9000,
+  1000: 15000,
+  10000: 21000,
+};
 export const DEFAULT_ROLLING_WINDOW_SIZE = 8;
 export const CORE_TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;

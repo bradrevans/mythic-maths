@@ -1,4 +1,6 @@
 import {
+  DEFAULT_ADD_SUB_BAND_FLUENCY_MS,
+  DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS,
   DEFAULT_FLUENCY_THRESHOLD_MS,
   DEFAULT_ROLLING_WINDOW_SIZE,
   LearnerProfile,
@@ -93,6 +95,8 @@ export function createDefaultProfile(
       reducedMotion: false,
       autoSubmitOnMatch: false,
       fluencyThresholdMs: DEFAULT_FLUENCY_THRESHOLD_MS,
+      addSubFluencyThresholdMs: DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS,
+      addSubBandFluencyMs: { ...DEFAULT_ADD_SUB_BAND_FLUENCY_MS },
       rollingWindowSize: DEFAULT_ROLLING_WINDOW_SIZE,
       lockCustomSetupBehindGate: true,
       showTemplatesOnPracticeHub: false,
@@ -102,6 +106,7 @@ export function createDefaultProfile(
     },
     lastLoginDate: todayDate,
     lastActiveTimestamp: nowMs,
+    pendingDailyBonusCoins: 0,
     onboardingCompleted: false,
   };
 }
@@ -177,11 +182,19 @@ export function migrateProfile(
           ? candidate.settings.theme
           : 'dark',
       accentColor: candidate.settings?.accentColor ?? 'orange',
+      addSubBandFluencyMs: {
+        ...DEFAULT_ADD_SUB_BAND_FLUENCY_MS,
+        ...(candidate.settings?.addSubBandFluencyMs ?? {}),
+      },
     },
     lastLoginDate:
       typeof candidate.lastLoginDate === 'string' && candidate.lastLoginDate.length > 0
         ? candidate.lastLoginDate
         : todayDate,
+    pendingDailyBonusCoins:
+      typeof candidate.pendingDailyBonusCoins === 'number' && candidate.pendingDailyBonusCoins > 0
+        ? candidate.pendingDailyBonusCoins
+        : 0,
     onboardingCompleted: Boolean(candidate.onboardingCompleted),
   };
 

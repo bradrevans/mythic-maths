@@ -8,6 +8,7 @@ import {
 } from '../engine/types';
 import { CURRENT_SCHEMA_VERSION, createDefaultProfile, migrateProfile } from './migrations';
 import { ExportedSanctuaryBundle } from './StorageAdapter';
+import { decryptStorageText, encryptStorageText } from './storageCrypto';
 
 const KEY_PROFILE = 'mythic_tables_profile_v1';
 const KEY_ATTEMPTS = 'mythic_tables_attempts_v1';
@@ -27,37 +28,48 @@ export class LocalStorageAdapter implements StorageAdapter {
     return window.localStorage;
   }
 
-  loadProfileSync(): LearnerProfile {
+  private async readEncryptedJson<T>(key: string): Promise<T | null> {
     const storage = this.getStorage();
-    const raw = storage.getItem(KEY_PROFILE);
-    const today = this.clock.todayDateString();
-    const now = this.clock.nowMs();
-    if (!raw) {
-      const created = createDefaultProfile(today, now);
-      storage.setItem(KEY_PROFILE, JSON.stringify(created));
-      return created;
-    }
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+    const decrypted = await decryptStorageText(raw, storage);
+    if (!decrypted) return null;
     try {
-      const parsed = JSON.parse(raw);
-      const migrated = migrateProfile(parsed, today, now);
-      if (parsed?.schemaVersion !== CURRENT_SCHEMA_VERSION) {
-        storage.setItem(KEY_PROFILE, JSON.stringify(migrated));
+      const parsed = JSON.parse(decrypted.text) as T;
+      if (decrypted.wasPlaintext) {
+        // Auto-migrate existing plaintext saves to encrypted storage without losing progress
+        await this.writeEncryptedJson(key, parsed);
       }
-      return migrated;
+      return parsed;
     } catch {
-      const fallback = createDefaultProfile(today, now);
-      storage.setItem(KEY_PROFILE, JSON.stringify(fallback));
-      return fallback;
+      return null;
     }
+  }
+
+  private async writeEncryptedJson(key: string, value: unknown): Promise<void> {
+    const storage = this.getStorage();
+    const encrypted = await encryptStorageText(JSON.stringify(value), storage);
+    storage.setItem(key, encrypted);
   }
 
   async loadProfile(): Promise<LearnerProfile> {
-    return this.loadProfileSync();
+    const today = this.clock.todayDateString();
+    const now = this.clock.nowMs();
+    const parsed = await this.readEncryptedJson<Record<string, unknown>>(KEY_PROFILE);
+    if (!parsed) {
+      const created = createDefaultProfile(today, now);
+      await this.saveProfile(created);
+      return created;
+    }
+    const migrated = migrateProfile(parsed, today, now);
+    if (parsed?.schemaVersion !== CURRENT_SCHEMA_VERSION) {
+      await this.saveProfile(migrated);
+    }
+    return migrated;
   }
 
   async saveProfile(profile: LearnerProfile): Promise<void> {
-    const storage = this.getStorage();
-    storage.setItem(KEY_PROFILE, JSON.stringify(profile));
+    await this.writeEncryptedJson(KEY_PROFILE, profile);
   }
 
   async recordAttempt(attempt: AttemptRecord): Promise<void> {
@@ -68,24 +80,18 @@ export class LocalStorageAdapter implements StorageAdapter {
       attempts.length > MAX_STORED_ATTEMPTS
         ? attempts.slice(attempts.length - MAX_STORED_ATTEMPTS)
         : attempts;
-    this.getStorage().setItem(KEY_ATTEMPTS, JSON.stringify(trimmed));
+    await this.writeEncryptedJson(KEY_ATTEMPTS, trimmed);
   }
 
   async recordSession(session: PracticeSession): Promise<void> {
     const sessions = await this.getAllSessions();
     sessions.push(session);
-    this.getStorage().setItem(KEY_SESSIONS, JSON.stringify(sessions));
+    await this.writeEncryptedJson(KEY_SESSIONS, sessions);
   }
 
   async getAllSessions(): Promise<PracticeSession[]> {
-    const raw = this.getStorage().getItem(KEY_SESSIONS);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as PracticeSession[]) : [];
-    } catch {
-      return [];
-    }
+    const parsed = await this.readEncryptedJson<unknown>(KEY_SESSIONS);
+    return Array.isArray(parsed) ? (parsed as PracticeSession[]) : [];
   }
 
   async getAttemptsForFact(
@@ -101,30 +107,20 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async getAllAttempts(sinceTimestamp?: number): Promise<AttemptRecord[]> {
-    const raw = this.getStorage().getItem(KEY_ATTEMPTS);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      const list = parsed as AttemptRecord[];
-      if (sinceTimestamp !== undefined) {
-        return list.filter((a) => a.timestampMs >= sinceTimestamp);
-      }
-      return list;
-    } catch {
-      return [];
+    const parsed = await this.readEncryptedJson<unknown>(KEY_ATTEMPTS);
+    if (!Array.isArray(parsed)) return [];
+    const list = parsed as AttemptRecord[];
+    if (sinceTimestamp !== undefined) {
+      return list.filter((a) => a.timestampMs >= sinceTimestamp);
     }
+    return list;
   }
 
   async getEverFluentMap(): Promise<Record<string, boolean>> {
-    const raw = this.getStorage().getItem(KEY_EVER_FLUENT);
-    if (!raw) return {};
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
+    const parsed = await this.readEncryptedJson<unknown>(KEY_EVER_FLUENT);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, boolean>)
+      : {};
   }
 
   async markFactEverFluent(factorA: number, factorB: number): Promise<void> {
@@ -132,7 +128,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     const key = makeFactKey(factorA, factorB);
     if (!map[key]) {
       map[key] = true;
-      this.getStorage().setItem(KEY_EVER_FLUENT, JSON.stringify(map));
+      await this.writeEncryptedJson(KEY_EVER_FLUENT, map);
     }
   }
 
@@ -171,11 +167,12 @@ export class LocalStorageAdapter implements StorageAdapter {
         ? parsed.everFluentMap
         : {};
 
-    const storage = this.getStorage();
-    storage.setItem(KEY_PROFILE, JSON.stringify(migratedProfile));
-    storage.setItem(KEY_ATTEMPTS, JSON.stringify(attempts));
-    storage.setItem(KEY_SESSIONS, JSON.stringify(sessions));
-    storage.setItem(KEY_EVER_FLUENT, JSON.stringify(everFluentMap));
+    await Promise.all([
+      this.writeEncryptedJson(KEY_PROFILE, migratedProfile),
+      this.writeEncryptedJson(KEY_ATTEMPTS, attempts),
+      this.writeEncryptedJson(KEY_SESSIONS, sessions),
+      this.writeEncryptedJson(KEY_EVER_FLUENT, everFluentMap),
+    ]);
   }
 
   async resetAllData(): Promise<void> {

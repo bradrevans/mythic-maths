@@ -256,7 +256,8 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
               const bandMeta = RANGE_BAND_META[bandMax];
               const tier = getBandTrophyTier(
                 bandStats[bandKey],
-                attemptCountsByFact[bandKey]?.total ?? 0
+                attemptCountsByFact[bandKey]?.total ?? 0,
+                bandMax
               );
               const pill = TROPHY_PILL_STYLES[tier];
               return (

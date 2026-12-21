@@ -12,6 +12,7 @@ import {
 import { CREATURE_LIST } from '../data/creatures';
 import {
   CurriculumStage,
+  getQuestTimerBadge,
   getTemplateOperation,
   getTemplateOperationBadge,
   resolveTemplateConfig,
@@ -530,6 +531,7 @@ export const OnboardingScreen: React.FC = () => {
                       {displayedTemplates.map((t) => {
                         const active = selectedTemplateIds.includes(t.id);
                         const opBadge = getTemplateOperationBadge(t);
+                        const timerBadge = getQuestTimerBadge(t.config);
                         return (
                           <button
                             key={t.id}
@@ -558,9 +560,17 @@ export const OnboardingScreen: React.FC = () => {
                                 </span>
                               </div>
                             </div>
-                            <p className="mt-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                              {t.subtitle}
-                            </p>
+                            <div className="mt-1.5 flex items-end justify-between gap-2">
+                              <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                                {t.subtitle}
+                              </p>
+                              <span
+                                title={timerBadge.title}
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold shrink-0 ${timerBadge.className}`}
+                              >
+                                {timerBadge.label}
+                              </span>
+                            </div>
                           </button>
                         );
                       })}

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  getQuestTimerBadge,
   getTemplateOperation,
   STARTER_TEMPLATES,
   YEAR_GROUP_OPTIONS,
@@ -90,14 +91,7 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
       ? `${config.durationSeconds}s Sprint`
       : 'Endless';
 
-  const timerLabel =
-    config.timerMode === 'none'
-      ? 'Untimed'
-      : config.timerMode === 'per_question_soft'
-      ? `Soft ${config.perQuestionSeconds}s`
-      : config.timerMode === 'per_question_hard'
-      ? `Hard ${config.perQuestionSeconds}s`
-      : `${config.durationSeconds}s Clock`;
+  const timerBadge = getQuestTimerBadge(config);
 
   const orderLabel =
     config.questionOrder === 'smart_mix'
@@ -151,8 +145,11 @@ export const SavedQuestCard: React.FC<SavedQuestCardProps> = ({
           <span className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 text-[11px] font-bold text-neutral-700 dark:text-neutral-200">
             {limitLabel}
           </span>
-          <span className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 text-[11px] font-bold text-neutral-700 dark:text-neutral-200">
-            {timerLabel}
+          <span
+            title={timerBadge.title}
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${timerBadge.className}`}
+          >
+            {timerBadge.label}
           </span>
           <span className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 text-[11px] font-bold text-neutral-700 dark:text-neutral-200">
             {orderLabel}
