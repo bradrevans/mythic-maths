@@ -4,16 +4,14 @@ import { Modal } from '../components/common/Modal';
 import { PRESET_PET_NAMES, sanitizePetNickname } from '../data/constants';
 import { getLockedPenUnlockPrices, PEN_LIST, PenDefinition } from '../data/pens';
 import { getDefaultPenBackgroundId, SHOP_CATALOG } from '../data/shopCatalog';
-import { getUnlockedPetVariants } from '../engine/petVariants';
 import { EquippedSlots, ShopItem } from '../engine/types';
 import { useSanctuary } from '../state/SanctuaryContext';
 import { ItemCard } from './ItemCard';
 import { PenUnlockCard } from './PenUnlockCard';
-import { PetStylesPanel } from './PetStyleModal';
 
 export const ShopDrawer: React.FC = () => {
-  const { state, setShopOpen, buyShopItem, equipShopItem, unlockPen } = useSanctuary();
-  const [tab, setTab] = useState<'universal' | 'backgrounds' | 'styles' | 'pen_specific' | 'new_pens'>('universal');
+  const { state, setShopOpen, setShopTab, buyShopItem, equipShopItem, unlockPen } = useSanctuary();
+  const tab = state.shopTab;
   const [tierFilter, setTierFilter] = useState<0 | 1 | 2 | 3>(0);
   const [adoptingPen, setAdoptingPen] = useState<PenDefinition | null>(null);
   const [petName, setPetName] = useState('');
@@ -27,12 +25,6 @@ export const ShopDrawer: React.FC = () => {
   if (!state.shopOpen || !profile) return null;
 
   const activePen = profile.pens[profile.activePenId];
-  const { availableVariantChoices } = getUnlockedPetVariants({
-    factStats: state.factStats,
-    attempts: state.attempts,
-    earnedRelics: profile.earnedRelics,
-    chosenVariants: profile.unlockedElementalVariants,
-  });
   const decorItems = SHOP_CATALOG.filter((item) => item.slot !== 'pen_unlock');
 
   const visibleItems = decorItems.filter((item) => {
@@ -53,6 +45,7 @@ export const ShopDrawer: React.FC = () => {
   const handleToggleEquip = (item: ShopItem) => {
     const slotKey = item.slot as keyof EquippedSlots;
     const isEquipped = activePen.equippedSlots[slotKey] === item.id;
+    if (isEquipped && item.slot === 'sky_backdrop') return;
     equipShopItem(profile.activePenId, slotKey, isEquipped ? undefined : item.id);
   };
 
@@ -83,12 +76,11 @@ export const ShopDrawer: React.FC = () => {
 
         {/* Tabs & Tier Filter */}
         <div className="px-4 pt-3 pb-3 border-b border-amber-100 dark:border-neutral-800 space-y-2.5">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex gap-1.5">
             {(
               [
                 { id: 'universal', label: 'Universal' },
                 { id: 'backgrounds', label: 'Backgrounds' },
-                { id: 'styles', label: 'Styles' },
                 { id: 'pen_specific', label: 'This Habitat' },
                 { id: 'new_pens', label: 'New Habitats' },
               ] as const
@@ -96,7 +88,7 @@ export const ShopDrawer: React.FC = () => {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => setShopTab(t.id)}
                 style={
                   tab === t.id
                     ? {
@@ -105,23 +97,18 @@ export const ShopDrawer: React.FC = () => {
                       }
                     : undefined
                 }
-                className={`min-h-[40px] px-2.5 flex-1 basis-[calc(33%-6px)] rounded-2xl text-xs font-black border-2 transition-colors inline-flex items-center justify-center gap-1 ${
+                className={`min-h-[44px] flex-1 rounded-2xl text-xs font-black border-2 transition-colors ${
                   tab === t.id
                     ? 'text-white'
                     : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
                 }`}
               >
-                <span>{t.label}</span>
-                {t.id === 'styles' && availableVariantChoices > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-neutral-950">
-                    {availableVariantChoices}
-                  </span>
-                )}
+                {t.label}
               </button>
             ))}
           </div>
 
-          {tab !== 'new_pens' && tab !== 'styles' && (
+          {tab !== 'new_pens' && (
             <div className="flex gap-1.5">
               {([0, 1, 2, 3] as const).map((tier) => (
                 <button
@@ -151,9 +138,7 @@ export const ShopDrawer: React.FC = () => {
 
         {/* Item Grid */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {tab === 'styles' ? (
-            <PetStylesPanel />
-          ) : tab === 'new_pens' ? (
+          {tab === 'new_pens' ? (
             PEN_LIST.map((pen) => {
               const unlocked = profile.pens[pen.penId]?.unlocked;
               const price = penPrices[pen.penId];

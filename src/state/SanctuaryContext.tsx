@@ -36,6 +36,8 @@ export interface SessionSummaryData {
   };
 }
 
+export type ShopTab = 'universal' | 'backgrounds' | 'pen_specific' | 'new_pens';
+
 export interface SanctuaryState {
   isLoading: boolean;
   profile: LearnerProfile | null;
@@ -46,6 +48,7 @@ export interface SanctuaryState {
   dailyBonusCoins: number;
   activeScreen: AppScreen;
   shopOpen: boolean;
+  shopTab: ShopTab;
   activeQuestConfig: CustomPracticeConfig | null;
   activeQuestLabel: string;
   activePresetId?: string;
@@ -58,7 +61,8 @@ export interface SanctuaryContextValue {
   state: SanctuaryState;
   navigate: (screen: AppScreen) => void;
   setParentUnlocked: (unlocked: boolean) => void;
-  setShopOpen: (open: boolean) => void;
+  setShopOpen: (open: boolean, tab?: ShopTab) => void;
+  setShopTab: (tab: ShopTab) => void;
   dismissDailyBonus: () => void;
   completeOnboarding: (params: {
     speciesId: SpeciesId;

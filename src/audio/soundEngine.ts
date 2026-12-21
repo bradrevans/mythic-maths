@@ -170,6 +170,95 @@ class SoundEngine {
       play();
     }
   }
+
+  /**
+   * Starts a soft, layered twinkling chime that slowly fades in over ~3 seconds.
+   * Returns a cleanup function to stop the loop immediately.
+   */
+  startHatchSparkle(): () => void {
+    const ctx = this.ensureContextSync();
+    if (!ctx) return () => {};
+
+    let stopped = false;
+    const masterGain = ctx.createGain();
+    const now = ctx.currentTime;
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.exponentialRampToValueAtTime(0.075, now + 3.0);
+    masterGain.connect(ctx.destination);
+
+    // Soft high Lydian/pentatonic twinkle frequencies
+    const baseTwinkles = [1174.66, 1479.98, 1760.0, 2217.46, 2637.02, 1975.53];
+    let step = 0;
+
+    const scheduleSingleTwinkle = (freq: number, delaySec: number, peak: number, dur: number) => {
+      if (stopped) return;
+      const t = ctx.currentTime + delaySec;
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, t);
+
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2.004, t);
+
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.22, t);
+
+      noteGain.gain.setValueAtTime(0.0001, t);
+      noteGain.gain.linearRampToValueAtTime(peak, t + 0.055);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      osc1.connect(noteGain);
+      osc2.connect(g2);
+      g2.connect(noteGain);
+      noteGain.connect(masterGain);
+
+      osc1.start(t);
+      osc2.start(t);
+      osc1.stop(t + dur + 0.02);
+      osc2.stop(t + dur + 0.02);
+    };
+
+    const triggerLayer = () => {
+      if (stopped) return;
+      const playBurst = () => {
+        if (stopped) return;
+        const f1 = baseTwinkles[(step * 3) % baseTwinkles.length];
+        const f2 = baseTwinkles[(step * 3 + 2) % baseTwinkles.length];
+        const f3 = baseTwinkles[(step * 3 + 4) % baseTwinkles.length];
+        step += 1;
+
+        scheduleSingleTwinkle(f1, 0, 0.45, 0.75);
+        scheduleSingleTwinkle(f2, 0.16, 0.35, 0.65);
+        scheduleSingleTwinkle(f3, 0.34, 0.28, 0.6);
+      };
+
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(playBurst).catch(() => undefined);
+      } else {
+        playBurst();
+      }
+    };
+
+    triggerLayer();
+    const interval = window.setInterval(triggerLayer, 780);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      try {
+        const t = ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(t);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), t);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      } catch {
+        // Ignore audio context teardown errors
+      }
+    };
+  }
 }
 
 export const soundEngine = new SoundEngine();

@@ -142,9 +142,10 @@ export const ColumnHelperTutorial: React.FC<ColumnHelperTutorialProps> = ({
               soundEngine.playTap();
               onComplete();
             }}
-            className="text-xs font-bold text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 px-2 py-1 rounded-lg"
+            aria-label="Close guide"
+            className="h-9 w-9 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 font-black text-sm flex items-center justify-center shrink-0"
           >
-            Skip
+            ✕
           </button>
         </div>
 

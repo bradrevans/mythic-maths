@@ -26,6 +26,7 @@ import {
   SanctuaryContext,
   SanctuaryState,
   SessionSummaryData,
+  ShopTab,
 } from './SanctuaryContext';
 
 const SCREEN_PATHS: Record<AppScreen, string> = {
@@ -61,7 +62,8 @@ type Action =
     }
   | { type: 'SET_PROFILE'; profile: LearnerProfile }
   | { type: 'NAVIGATE'; screen: AppScreen }
-  | { type: 'SET_SHOP_OPEN'; open: boolean }
+  | { type: 'SET_SHOP_OPEN'; open: boolean; tab?: ShopTab }
+  | { type: 'SET_SHOP_TAB'; tab: ShopTab }
   | { type: 'DISMISS_DAILY_BONUS' }
   | { type: 'CLEAR_JUST_HATCHED' }
   | { type: 'SET_PARENT_UNLOCKED'; unlocked: boolean }
@@ -93,6 +95,7 @@ function getInitialState(): SanctuaryState {
     dailyBonusCoins: 0,
     activeScreen: initial.screen,
     shopOpen: initial.shopOpen,
+    shopTab: 'universal',
     activeQuestConfig: null,
     activeQuestLabel: 'Custom Quest',
     lastSessionSummary: null,
@@ -134,7 +137,16 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
         parentUnlocked: CHILD_SCREENS.has(action.screen) ? false : state.parentUnlocked,
       };
     case 'SET_SHOP_OPEN':
-      return { ...state, shopOpen: action.open };
+      return {
+        ...state,
+        shopOpen: action.open,
+        shopTab: action.open ? action.tab ?? 'universal' : state.shopTab,
+      };
+    case 'SET_SHOP_TAB':
+      return {
+        ...state,
+        shopTab: action.tab,
+      };
     case 'SYNC_HISTORY':
       return {
         ...state,
@@ -191,7 +203,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     let updatedProfile = profile;
     let dailyBonusCoins = 0;
 
-    if (profile.onboardingCompleted) {
+    const activePetHatched =
+      (profile.pets[profile.activePetId]?.hatchQuestsCompleted ?? 3) >= 3;
+
+    if (profile.onboardingCompleted && activePetHatched) {
       const bonus = calculateDailyReturnBonus(
         profile.lastLoginDate,
         today,
@@ -307,7 +322,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const setShopOpen = useCallback(
-    (open: boolean) => {
+    (open: boolean, tab?: ShopTab) => {
       if (typeof window !== 'undefined') {
         if (open) {
           window.history.pushState(
@@ -320,10 +335,14 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
         }
       }
-      dispatch({ type: 'SET_SHOP_OPEN', open });
+      dispatch({ type: 'SET_SHOP_OPEN', open, tab });
     },
     [state.activeScreen]
   );
+
+  const setShopTab = useCallback((tab: ShopTab) => {
+    dispatch({ type: 'SET_SHOP_TAB', tab });
+  }, []);
 
   const dismissDailyBonus = useCallback(() => {
     const current = profileRef.current;
@@ -759,6 +778,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       navigate,
       setParentUnlocked,
       setShopOpen,
+      setShopTab,
       dismissDailyBonus,
       completeOnboarding,
       startQuest,
@@ -782,6 +802,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       navigate,
       setParentUnlocked,
       setShopOpen,
+      setShopTab,
       dismissDailyBonus,
       completeOnboarding,
       startQuest,

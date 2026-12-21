@@ -1,5 +1,4 @@
 import React from 'react';
-import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { SpeciesId } from '../engine/types';
@@ -46,7 +45,6 @@ export const EggHatchTutorial: React.FC<EggHatchTutorialProps> = ({
           <button
             type="button"
             onClick={() => {
-              soundEngine.playTap();
               onClose();
             }}
             aria-label="Close guide"
@@ -100,7 +98,6 @@ export const EggHatchTutorial: React.FC<EggHatchTutorialProps> = ({
             variant="secondary"
             className="flex-1"
             onClick={() => {
-              soundEngine.playTap();
               onClose();
             }}
           >
@@ -110,7 +107,6 @@ export const EggHatchTutorial: React.FC<EggHatchTutorialProps> = ({
             variant="primary"
             className="flex-1"
             onClick={() => {
-              soundEngine.playTap();
               onStartPractice();
             }}
           >

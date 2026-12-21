@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Button } from '../components/common/Button';
 import {
   computeAllDivisionStats,
   computeOperationBandStats,
@@ -10,6 +11,7 @@ import {
   makeOperationFactKey,
   silverRelicId,
 } from '../engine/mastery';
+import { getUnlockedPetVariants } from '../engine/petVariants';
 import {
   AttemptRecord,
   CORE_TABLES,
@@ -437,10 +439,17 @@ const TIER_BADGE_STYLES: Record<
   },
 };
 
-export const TrophyStandCard: React.FC<MasteryRelicShelfProps> = ({
+export const TrophyStandCard: React.FC<
+  MasteryRelicShelfProps & {
+    onOpenTrophies?: () => void;
+    onOpenStyles?: () => void;
+  }
+> = ({
   earnedRelics,
   factStats = {},
   attempts = [],
+  onOpenTrophies,
+  onOpenStyles,
 }) => {
   const relicSet = useMemo(() => new Set(earnedRelics), [earnedRelics]);
   const attemptedKeys = useMemo(
@@ -502,23 +511,66 @@ export const TrophyStandCard: React.FC<MasteryRelicShelfProps> = ({
   ]);
 
   const hasCrown = relicSet.has(CROWN_144_RELIC_ID);
+  const { trophyPoints, nextVariant } = useMemo(
+    () =>
+      getUnlockedPetVariants({
+        factStats,
+        attempts,
+        earnedRelics,
+      }),
+    [attempts, earnedRelics, factStats]
+  );
+  const ladderMax = 150;
+  const ladderPct = Math.min(100, Math.round((trophyPoints / ladderMax) * 100));
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm space-y-3">
+    <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
             Trophy Stand
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Reach Diamond in an operation to unlock an Elemental Style
+            Earn Trophy Points across bands &amp; tables to unlock Elemental Styles
           </p>
         </div>
-        {hasCrown && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-200">
-            👑 Crown of 144
+        <div className="flex flex-wrap items-center gap-2">
+          {hasCrown && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-200">
+              👑 Crown of 144
+            </span>
+          )}
+          {onOpenStyles && (
+            <Button variant="secondary" onClick={onOpenStyles}>
+              Styles
+            </Button>
+          )}
+          {onOpenTrophies && (
+            <Button variant="primary" onClick={onOpenTrophies}>
+              Trophies
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Compact Style Progress Bar */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+            ⭐ {trophyPoints} / {ladderMax} Trophy Points
           </span>
-        )}
+          <span className="font-bold text-neutral-500 dark:text-neutral-400">
+            {nextVariant
+              ? `Next Style: ${nextVariant.label} (${nextVariant.requiredPoints} pts)`
+              : 'All Elemental Styles Unlocked!'}
+          </span>
+        </div>
+        <div className="h-2.5 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-amber-500 transition-all duration-300"
+            style={{ width: `${ladderPct}%` }}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

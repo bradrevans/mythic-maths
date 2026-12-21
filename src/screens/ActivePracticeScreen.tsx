@@ -629,26 +629,38 @@ export const ActivePracticeScreen: React.FC = () => {
     config.sessionLimitType === 'questions' && currentIndex + 1 >= queue.length;
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col items-center justify-between p-4 sm:p-6">
+    <div className="min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col items-center justify-between gap-1.5 sm:gap-3 px-3 py-2.5 sm:p-6">
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
 
       {/* Top HUD */}
       <div className="w-full max-w-xl flex items-center justify-between gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            if (config.sessionLimitType === 'endless' || sessionAttemptsRef.current.length > 0) {
-              finishRun();
-            } else {
-              navigate('practice');
-            }
-          }}
-        >
-          {config.sessionLimitType === 'endless' ? 'Finish & Collect' : '✕ Exit'}
-        </Button>
+        {config.sessionLimitType === 'endless' ? (
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => finishRun()}
+          >
+            Finish &amp; Collect
+          </Button>
+        ) : (
+          <button
+            type="button"
+            aria-label="Exit session"
+            title="Exit"
+            onClick={() => {
+              if (sessionAttemptsRef.current.length > 0) {
+                finishRun();
+              } else {
+                navigate('practice');
+              }
+            }}
+            className="h-10 w-10 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-lg flex items-center justify-center shadow-sm transition-all"
+          >
+            ✕
+          </button>
+        )}
 
         <TimerPill
           timerMode={config.timerMode}
@@ -664,11 +676,14 @@ export const ActivePracticeScreen: React.FC = () => {
         />
 
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-800">
+          <span
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/40 px-3 text-sm font-black text-amber-900 dark:text-amber-200"
+            aria-label={`${coinsThisRun} coins this session`}
+          >
             🪙 {coinsThisRun}
           </span>
           {streak >= 2 && (
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+            <span className="min-h-[40px] inline-flex items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 border-2 border-emerald-200 dark:border-emerald-500/40 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200">
               🔥 {streak}
             </span>
           )}
@@ -677,7 +692,7 @@ export const ActivePracticeScreen: React.FC = () => {
 
       {/* Progress Bar */}
       {totalForProgress && (
-        <div className="w-full max-w-xl my-2">
+        <div className="w-full max-w-xl my-0.5 sm:my-2">
           <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
             <span>{state.activeQuestLabel}</span>
             <span>
@@ -697,7 +712,7 @@ export const ActivePracticeScreen: React.FC = () => {
       )}
 
       {/* Main Question Card */}
-      <div className="w-full max-w-xl flex-1 flex flex-col items-center justify-center gap-4 my-2">
+      <div className="w-full max-w-xl flex-1 flex flex-col items-center justify-center gap-2 sm:gap-4 my-0.5 sm:my-2">
         <div
           className={`relative w-full overflow-hidden rounded-3xl bg-white dark:bg-neutral-900 border-2 text-center shadow-lg transition-all ${
             wobble ? 'animate-wobble border-orange-300' : 'border-amber-200 dark:border-neutral-700'
@@ -761,41 +776,42 @@ export const ActivePracticeScreen: React.FC = () => {
               </>
             );
           })()}
-          <div className="p-6 pt-2">
-          <div className="flex flex-col items-center justify-center gap-2 mb-1">
-            <div
-              className={`transition-transform duration-300 ${
-                feedback?.type === 'correct' ? 'scale-110' : 'scale-100'
-              }`}
-            >
-              <PetActorSvg
-                speciesId={profile.activePetId}
-                size={128}
-                isCelebrating={feedback?.type === 'correct'}
-                variant={profile.pets[profile.activePetId]?.activeVariant ?? 'base'}
-                eggStage={getPetEggStage(profile.pets[profile.activePetId])}
-                eggShakeLevel={getPetEggShakeLevel(profile.pets[profile.activePetId])}
-              />
-            </div>
-            {(currentQuestion.isBounty || currentQuestion.isRetry) && (
-              <div className="flex flex-wrap justify-center gap-2">
-                {currentQuestion.isBounty && (
-                  <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-neutral-900 shadow-xs">
-                    2× Bounty Fact
-                  </span>
-                )}
-                {currentQuestion.isRetry && (
-                  <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-3 py-1 text-xs font-bold text-sky-800 dark:text-sky-200">
-                    Second Look
-                  </span>
-                )}
+          <div className="px-4 py-2.5 sm:p-6 sm:pt-2">
+          <div className="flex flex-col items-center justify-center gap-1.5 sm:gap-2 mb-1">
+            <div className="h-[96px] sm:h-[148px] flex items-center justify-center pt-2">
+              <div
+                className={`transition-transform duration-300 ${
+                  feedback?.type === 'correct' ? 'scale-110' : 'scale-100'
+                }`}
+              >
+                <PetActorSvg
+                  speciesId={profile.activePetId}
+                  size={128}
+                  isCelebrating={feedback?.type === 'correct'}
+                  variant={profile.pets[profile.activePetId]?.activeVariant ?? 'base'}
+                  eggStage={getPetEggStage(profile.pets[profile.activePetId])}
+                  eggShakeLevel={getPetEggShakeLevel(profile.pets[profile.activePetId])}
+                  className="!h-20 !w-20 sm:!h-32 sm:!w-32"
+                />
               </div>
-            )}
+            </div>
+            <div className="h-7 flex flex-wrap items-center justify-center gap-2">
+              {currentQuestion.isBounty && (
+                <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-neutral-900 shadow-xs">
+                  2× Bounty Fact
+                </span>
+              )}
+              {currentQuestion.isRetry && (
+                <span className="rounded-full bg-sky-100 dark:bg-sky-900/50 px-3 py-1 text-xs font-bold text-sky-800 dark:text-sky-200">
+                  Second Look
+                </span>
+              )}
+            </div>
           </div>
 
+          <div className="min-h-[96px] sm:min-h-[112px] flex items-center justify-center">
           {(() => {
             const opSym = getOperationSymbol(currentOp);
-            const isVertical = currentOp === 'addition' || currentOp === 'subtraction';
             if (isMissingNumber) {
               const resultVal = getFactResult(currentQuestion);
               const inputBox = (
@@ -827,24 +843,6 @@ export const ActivePracticeScreen: React.FC = () => {
                 />
               );
             }
-            if (isVertical) {
-              return (
-                <div className="py-3 flex justify-center">
-                  <div className="inline-grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-neutral-100">
-                    <span />
-                    <span className="text-right pr-3">{currentQuestion.factorA}</span>
-                    <span className="text-neutral-500 dark:text-neutral-400">{opSym}</span>
-                    <span className="text-right pr-3">{currentQuestion.factorB}</span>
-                    <div className="col-span-2 border-b-4 border-neutral-800 dark:border-neutral-200 my-1.5" />
-                    <div className="col-span-2 flex justify-end">
-                      <span className="inline-block min-w-[96px] rounded-2xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-3 py-1 text-right text-amber-900 dark:text-amber-200">
-                        {inputValue || '?'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
             return (
               <div className="text-4xl sm:text-5xl font-black tracking-tight text-neutral-900 dark:text-neutral-100 py-3">
                 {currentQuestion.factorA} {opSym} {currentQuestion.factorB} ={' '}
@@ -854,10 +852,11 @@ export const ActivePracticeScreen: React.FC = () => {
               </div>
             );
           })()}
+          </div>
 
-          {/* Pre-answer Helper Dots */}
-          {config.showVisualHintBeforeAnswer && !feedback && (
-            <div className="mt-3">
+          {/* Pre-answer Helper Dots (keep space reserved on feedback so card doesn't reflow) */}
+          {config.showVisualHintBeforeAnswer && (
+            <div className={`mt-3 ${feedback ? 'invisible pointer-events-none' : ''}`}>
               <VisualArrayHint
                 factorA={currentQuestion.factorA}
                 factorB={currentQuestion.factorB}
@@ -865,17 +864,20 @@ export const ActivePracticeScreen: React.FC = () => {
               />
             </div>
           )}
+          </div>
+        </div>
 
-          {/* Feedback Banner + Manual Next Confirmation */}
-          {feedback && (
+        {/* Numpad / Post-Answer Feedback Slot (exact keypad height so card stays stationary) */}
+        <div className="w-full min-h-[268px] sm:min-h-[332px] flex items-center justify-center">
+          {feedback ? (
             <div
-              className={`mt-3 rounded-2xl p-4 text-sm font-extrabold space-y-3 ${
+              className={`w-full rounded-3xl p-4 sm:p-5 text-center font-extrabold space-y-3 shadow-md border-2 ${
                 feedback.type === 'correct'
-                  ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-700'
-                  : 'bg-orange-100 dark:bg-orange-900/40 text-orange-900 dark:text-orange-100 border border-orange-300 dark:border-orange-700'
+                  ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 border-emerald-300 dark:border-emerald-700'
+                  : 'bg-orange-100 dark:bg-orange-900/40 text-orange-900 dark:text-orange-100 border-orange-300 dark:border-orange-700'
               }`}
             >
-              <div className="text-base">{feedback.message}</div>
+              <div className="text-lg font-black">{feedback.message}</div>
               {feedback.coinsGained !== undefined && feedback.coinsGained > 0 && (
                 <div className="text-xs font-black">+{feedback.coinsGained} coins earned!</div>
               )}
@@ -891,34 +893,32 @@ export const ActivePracticeScreen: React.FC = () => {
               )}
               <div className="pt-1">
                 <Button
-                  size="md"
+                  size="lg"
                   variant={feedback.type === 'correct' ? 'primary' : 'amber'}
                   onClick={() => {
                     soundEngine.playTap();
                     advanceToNext(queue.length);
                   }}
-                  className="w-full sm:w-auto min-w-[200px]"
+                  className="w-full sm:w-auto min-w-[220px]"
                   autoFocus
                 >
                   {isLastQuestion ? 'See Results 🎉' : 'Next Question →'}
                 </Button>
               </div>
             </div>
+          ) : (
+            <KeypadNumpad
+              onDigit={handleDigit}
+              onBackspace={handleBackspace}
+              onSubmit={handleSubmit}
+              disabled={false}
+              canSubmit={inputValue.length > 0}
+            />
           )}
-          </div>
         </div>
-
-        {/* Numpad */}
-        <KeypadNumpad
-          onDigit={handleDigit}
-          onBackspace={handleBackspace}
-          onSubmit={handleSubmit}
-          disabled={Boolean(feedback)}
-          canSubmit={inputValue.length > 0}
-        />
       </div>
 
-      <div className="text-xs text-slate-400 font-semibold">
+      <div className="hidden sm:block text-xs text-slate-400 font-semibold">
         Fact key: {currentQuestion.factKey} • Type or tap numbers
       </div>
 

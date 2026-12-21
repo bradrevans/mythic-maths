@@ -14,61 +14,72 @@ import {
   getAttemptFactKey,
 } from '../engine/mastery';
 import {
-  aggregateTrophyTiers,
   getBandTrophyTier,
   getDivisionTableTier,
   getTableTrophyTier,
+  TrophyTier,
 } from '../pen/MasteryRelicShelf';
 
 export interface PetVariantMeta {
   id: PetVariant;
   label: string;
+  requiredPoints: number;
   unlockHint: string;
   dotColor: string;
 }
 
-export const CHOICE_ELEMENTAL_VARIANTS: PetVariant[] = [
-  'solar',
-  'frost',
-  'storm',
-  'celestial',
-];
+export const TROPHY_TIER_POINTS: Record<TrophyTier, number> = {
+  none: 0,
+  bronze: 1,
+  silver: 2,
+  gold: 3,
+  platinum: 4,
+  diamond: 5,
+};
+
+export const MAX_TROPHY_POINTS = 170;
 
 export const PET_VARIANTS: PetVariantMeta[] = [
   {
     id: 'base',
     label: 'Classic',
+    requiredPoints: 0,
     unlockHint: 'Starter look',
     dotColor: '#F59E0B',
   },
   {
-    id: 'solar',
-    label: 'Solar',
-    unlockHint: 'Diamond Trophy choice',
-    dotColor: '#EA580C',
-  },
-  {
     id: 'frost',
     label: 'Frost',
-    unlockHint: 'Diamond Trophy choice',
+    requiredPoints: 5,
+    unlockHint: '5 Trophy Points',
     dotColor: '#0EA5E9',
+  },
+  {
+    id: 'solar',
+    label: 'Solar',
+    requiredPoints: 20,
+    unlockHint: '20 Trophy Points',
+    dotColor: '#EA580C',
   },
   {
     id: 'storm',
     label: 'Storm',
-    unlockHint: 'Diamond Trophy choice',
+    requiredPoints: 50,
+    unlockHint: '50 Trophy Points',
     dotColor: '#7C3AED',
   },
   {
     id: 'celestial',
     label: 'Celestial',
-    unlockHint: 'Diamond Trophy choice',
+    requiredPoints: 100,
+    unlockHint: '100 Trophy Points',
     dotColor: '#4338CA',
   },
   {
     id: 'prismatic',
     label: 'Prismatic',
-    unlockHint: 'Diamond in all 4 categories',
+    requiredPoints: 150,
+    unlockHint: '150 Trophy Points',
     dotColor: '#EC4899',
   },
 ];
@@ -80,10 +91,10 @@ export function getUnlockedPetVariants(params: {
   chosenVariants?: PetVariant[];
 }): {
   unlocked: Record<PetVariant, boolean>;
-  diamondCount: number;
-  availableVariantChoices: number;
+  trophyPoints: number;
+  nextVariant: PetVariantMeta | null;
 } {
-  const { factStats, attempts, earnedRelics = [], chosenVariants = [] } = params;
+  const { factStats, attempts, earnedRelics = [] } = params;
   const attemptedKeys = new Set(attempts.map((a) => getAttemptFactKey(a)));
   const relicSet = new Set(earnedRelics);
 
@@ -91,43 +102,50 @@ export function getUnlockedPetVariants(params: {
   const subStats = computeOperationBandStats(attempts, 'subtraction');
   const divStats = computeAllDivisionStats(attempts);
 
-  const addTier = aggregateTrophyTiers(
-    NUMBER_RANGE_BANDS.map((band) =>
-      getBandTrophyTier(addStats[band], addStats[band]?.totalAttemptsCount ?? 0, band)
-    )
-  );
-  const subTier = aggregateTrophyTiers(
-    NUMBER_RANGE_BANDS.map((band) =>
-      getBandTrophyTier(subStats[band], subStats[band]?.totalAttemptsCount ?? 0, band)
-    )
-  );
-  const mulTier = aggregateTrophyTiers(
-    CORE_TABLES.map((t) => getTableTrophyTier(t, relicSet, factStats, attemptedKeys))
-  );
-  const divTier = aggregateTrophyTiers(
-    CORE_TABLES.map((t) => getDivisionTableTier(t, divStats, attemptedKeys))
-  );
+  const attemptCountsByFact: Record<string, number> = {};
+  for (const a of attempts) {
+    const k = getAttemptFactKey(a);
+    attemptCountsByFact[k] = (attemptCountsByFact[k] ?? 0) + 1;
+  }
 
-  const diamondCount = [addTier, subTier, mulTier, divTier].filter(
-    (t) => t === 'diamond'
-  ).length;
+  let trophyPoints = 0;
 
-  const chosenSet = new Set(
-    chosenVariants.filter((v) => CHOICE_ELEMENTAL_VARIANTS.includes(v))
-  );
-  const availableVariantChoices = Math.max(0, diamondCount - chosenSet.size);
+  for (const band of NUMBER_RANGE_BANDS) {
+    const addKey = `add:${band}`;
+    trophyPoints +=
+      TROPHY_TIER_POINTS[
+        getBandTrophyTier(addStats[addKey], attemptCountsByFact[addKey] ?? 0, band)
+      ];
+    const subKey = `sub:${band}`;
+    trophyPoints +=
+      TROPHY_TIER_POINTS[
+        getBandTrophyTier(subStats[subKey], attemptCountsByFact[subKey] ?? 0, band)
+      ];
+  }
+
+  for (const t of CORE_TABLES) {
+    trophyPoints +=
+      TROPHY_TIER_POINTS[getTableTrophyTier(t, relicSet, factStats, attemptedKeys)];
+    trophyPoints +=
+      TROPHY_TIER_POINTS[getDivisionTableTier(t, divStats, attemptedKeys)];
+  }
+
+  const unlocked: Record<PetVariant, boolean> = {
+    base: true,
+    frost: trophyPoints >= 5,
+    solar: trophyPoints >= 20,
+    storm: trophyPoints >= 50,
+    celestial: trophyPoints >= 100,
+    prismatic: trophyPoints >= 150,
+  };
+
+  const nextVariant =
+    PET_VARIANTS.find((v) => !unlocked[v.id]) ?? null;
 
   return {
-    unlocked: {
-      base: true,
-      solar: chosenSet.has('solar'),
-      frost: chosenSet.has('frost'),
-      storm: chosenSet.has('storm'),
-      celestial: chosenSet.has('celestial'),
-      prismatic: diamondCount === 4,
-    },
-    diamondCount,
-    availableVariantChoices,
+    unlocked,
+    trophyPoints,
+    nextVariant,
   };
 }
 

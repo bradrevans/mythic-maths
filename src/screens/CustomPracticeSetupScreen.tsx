@@ -1745,43 +1745,26 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                                   </span>{' '}
                                   = {sampleAns.toLocaleString()}
                                 </div>
-                              ) : isAddOrSub ? (
-                                previewColumnHelpers ? (
-                                  <div className="flex justify-center overflow-x-auto pointer-events-none">
-                                    <ColumnArithmeticView
-                                      key={`preview-${activeOperation}-${maxRange}`}
-                                      operation={activeOperation}
-                                      factorA={sampleA}
-                                      factorB={sampleB}
-                                      numCols={getColumnCount(sampleA, sampleB, sampleAns)}
-                                      columnDigits={Array(
-                                        getColumnCount(sampleA, sampleB, sampleAns)
-                                      ).fill('')}
-                                      activePlace={0}
-                                      onSelectPlace={() => {}}
-                                      compact
-                                      disabled
-                                    />
-                                  </div>
-                                ) : (
-                                  <div className="py-1 flex justify-center">
-                                    <div className="inline-grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5 text-2xl font-black tabular-nums text-neutral-900 dark:text-neutral-100">
-                                      <span />
-                                      <span className="text-right pr-2">{sampleA}</span>
-                                      <span className="text-neutral-500 dark:text-neutral-400">{opSym}</span>
-                                      <span className="text-right pr-2">{sampleB}</span>
-                                      <div className="col-span-2 border-b-2 border-neutral-800 dark:border-neutral-200 my-1" />
-                                      <div className="col-span-2 flex justify-end">
-                                        <span className="inline-block min-w-[56px] rounded-xl bg-amber-50 dark:bg-neutral-800 border-2 border-amber-300 dark:border-amber-500 px-2.5 py-0.5 text-right text-amber-900 dark:text-amber-200">
-                                          ?
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )
+                              ) : previewColumnHelpers && isAddOrSub ? (
+                                <div className="flex justify-center overflow-x-auto pointer-events-none">
+                                  <ColumnArithmeticView
+                                    key={`preview-${activeOperation}-${maxRange}`}
+                                    operation={activeOperation}
+                                    factorA={sampleA}
+                                    factorB={sampleB}
+                                    numCols={getColumnCount(sampleA, sampleB, sampleAns)}
+                                    columnDigits={Array(
+                                      getColumnCount(sampleA, sampleB, sampleAns)
+                                    ).fill('')}
+                                    activePlace={0}
+                                    onSelectPlace={() => {}}
+                                    compact
+                                    disabled
+                                  />
+                                </div>
                               ) : (
                                 <div className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-                                  {sampleA} {opSym} {sampleB} = ?
+                                  {sampleA.toLocaleString()} {opSym} {sampleB.toLocaleString()} = ?
                                 </div>
                               )}
                               {draftConfig.showVisualHintBeforeAnswer && (

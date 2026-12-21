@@ -1,17 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
-import { Modal } from '../components/common/Modal';
-import { PEN_LIST, PenDefinition } from '../data/pens';
+import { PEN_LIST } from '../data/pens';
 import {
   getPetEggShakeLevel,
   getPetEggStage,
-  getUnlockedPetVariants,
 } from '../engine/petVariants';
 import { PenId } from '../engine/types';
 import { EggHatchTutorial } from '../pen/EggHatchTutorial';
 import { HabitatDiorama } from '../pen/HabitatDiorama';
 import { TrophyStandCard } from '../pen/MasteryRelicShelf';
+import { PetStyleModal } from '../shop/PetStyleModal';
 import { ShopDrawer } from '../shop/ShopDrawer';
 import { useSanctuary } from '../state/SanctuaryContext';
 
@@ -28,7 +27,7 @@ export const SanctuaryScreen: React.FC = () => {
 
   const [isYawning, setIsYawning] = useState(false);
   const [manualEggGuideOpen, setManualEggGuideOpen] = useState(false);
-  const [lockedPenModal, setLockedPenModal] = useState<PenDefinition | null>(null);
+  const [stylesOpen, setStylesOpen] = useState(false);
   const [customUnlockedOrder, setCustomUnlockedOrder] = useState<PenId[]>([]);
   const [hatchAnim, setHatchAnim] = useState<
     null | 'stage2' | 'stage3' | 'flash_in' | 'flash_out'
@@ -98,7 +97,6 @@ export const SanctuaryScreen: React.FC = () => {
 
   const activePet = profile.pets[profile.activePetId];
   const activePen = profile.pens[profile.activePenId];
-  const unlockedCount = PEN_LIST.filter((p) => profile.pens[p.penId]?.unlocked).length;
 
   const moveUnlockedPen = (penId: PenId, dir: -1 | 1) => {
     const currentUnlockedIds = orderedPens
@@ -111,6 +109,8 @@ export const SanctuaryScreen: React.FC = () => {
     [next[idx], next[target]] = [next[target], next[idx]];
     setCustomUnlockedOrder(next);
   };
+
+  const unlockedPens = orderedPens.filter((pen) => profile.pens[pen.penId]?.unlocked);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
@@ -135,8 +135,84 @@ export const SanctuaryScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Companion Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-800 p-4 shadow-sm">
+      {/* Companion Header Bar with Slimline Pet Tabs */}
+      <div>
+        {unlockedPens.length > 0 && (
+          <div className="flex flex-wrap items-end gap-1.5 pl-6 -mb-[2px] relative z-10">
+            {unlockedPens.map((pen, idx) => {
+              const pet = profile.pets[pen.speciesId];
+              const isCurrent = profile.activePenId === pen.penId;
+              return (
+                <div
+                  key={pen.penId}
+                  style={
+                    isCurrent
+                      ? {
+                          backgroundColor: 'var(--accent-500)',
+                          borderColor: 'var(--accent-600)',
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-t-2xl border-2 border-b-0 px-4 py-2 transition-colors ${
+                    isCurrent
+                      ? 'text-white shadow-xs pb-2.5'
+                      : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-neutral-800'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => switchActivePen(pen.penId)}
+                    className="text-sm font-black tracking-tight"
+                  >
+                    {pet.customName}
+                  </button>
+                  {unlockedPens.length > 1 && (
+                    <div className="flex items-center gap-0.5 pl-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveUnlockedPen(pen.penId, -1)}
+                        aria-label={`Move ${pet.customName} left`}
+                        className={`h-5 w-5 rounded text-[10px] font-black disabled:opacity-30 ${
+                          isCurrent
+                            ? 'text-white/80 hover:text-white'
+                            : 'text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200'
+                        }`}
+                      >
+                        ◀
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === unlockedPens.length - 1}
+                        onClick={() => moveUnlockedPen(pen.penId, 1)}
+                        aria-label={`Move ${pet.customName} right`}
+                        className={`h-5 w-5 rounded text-[10px] font-black disabled:opacity-30 ${
+                          isCurrent
+                            ? 'text-white/80 hover:text-white'
+                            : 'text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200'
+                        }`}
+                      >
+                        ▶
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {unlockedPens.length < PEN_LIST.length && (
+              <button
+                type="button"
+                onClick={() => setShopOpen(true, 'new_pens')}
+                title="Adopt a new creature"
+                aria-label="Adopt a new creature"
+                className="inline-flex items-center justify-center rounded-t-2xl border-2 border-b-0 border-amber-300 dark:border-amber-700 bg-amber-100 dark:bg-amber-950/60 px-3.5 py-2 text-sm font-black text-amber-800 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition-colors"
+              >
+                +
+              </button>
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-100 dark:border-neutral-800 p-4 shadow-sm">
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-neutral-100">
@@ -178,25 +254,12 @@ export const SanctuaryScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="amber" onClick={() => setShopOpen(true)}>
             Shop
-            {(() => {
-              const { availableVariantChoices } = getUnlockedPetVariants({
-                factStats: state.factStats,
-                attempts: state.attempts,
-                earnedRelics: profile.earnedRelics,
-                chosenVariants: profile.unlockedElementalVariants,
-              });
-              if (availableVariantChoices <= 0) return null;
-              return (
-                <span className="ml-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white text-[11px] font-black text-amber-700 px-1">
-                  {availableVariantChoices}
-                </span>
-              );
-            })()}
           </Button>
           <Button variant="primary" size="lg" onClick={() => navigate('practice')}>
             Practice
           </Button>
         </div>
+      </div>
       </div>
 
       {/* Spotlight backdrop during egg hatch */}
@@ -248,6 +311,13 @@ export const SanctuaryScreen: React.FC = () => {
         earnedRelics={profile.earnedRelics}
         factStats={state.factStats}
         attempts={state.attempts}
+        onOpenStyles={() => setStylesOpen(true)}
+        onOpenTrophies={() => navigate('atlas')}
+      />
+
+      <PetStyleModal
+        isOpen={stylesOpen}
+        onClose={() => setStylesOpen(false)}
       />
 
       {(manualEggGuideOpen ||
@@ -271,109 +341,6 @@ export const SanctuaryScreen: React.FC = () => {
           }}
         />
       )}
-
-      {/* Habitat Pen Switcher (Unlocked first, locked greyed out) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {orderedPens.map((pen, idx) => {
-          const owned = profile.pens[pen.penId];
-          const isCurrent = profile.activePenId === pen.penId;
-
-          if (!owned.unlocked) {
-            return (
-              <button
-                key={pen.penId}
-                type="button"
-                onClick={() => setLockedPenModal(pen)}
-                className="min-h-[68px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-800 bg-neutral-100/80 dark:bg-neutral-900/50 p-3 text-left opacity-60 hover:opacity-80 transition-opacity flex items-center justify-between gap-2"
-              >
-                <div>
-                  <div className="font-black text-sm text-neutral-500 dark:text-neutral-400">
-                    {pen.displayName}
-                  </div>
-                  <div className="text-xs text-neutral-400 dark:text-neutral-500">
-                    Locked Habitat
-                  </div>
-                </div>
-                <span className="text-xs font-extrabold text-neutral-400 dark:text-neutral-500">
-                  🔒
-                </span>
-              </button>
-            );
-          }
-
-          return (
-            <div
-              key={pen.penId}
-              style={isCurrent ? { borderColor: 'var(--accent-500)' } : undefined}
-              className={`min-h-[68px] rounded-2xl border-2 p-3 flex items-center justify-between gap-2 ${
-                isCurrent
-                  ? 'bg-neutral-100/80 dark:bg-neutral-800/90 shadow-sm'
-                  : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => switchActivePen(pen.penId)}
-                className="flex-1 text-left"
-              >
-                <div className="font-black text-sm text-neutral-900 dark:text-neutral-100">
-                  {pen.displayName}
-                </div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {profile.pets[pen.speciesId].customName}
-                </div>
-              </button>
-
-              <div className="flex items-center gap-1">
-                {unlockedCount >= 2 && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveUnlockedPen(pen.penId, -1)}
-                      aria-label={`Move ${pen.displayName} left`}
-                      className="h-8 w-7 rounded-lg text-xs font-black text-neutral-500 hover:bg-neutral-200/70 dark:hover:bg-neutral-700 disabled:opacity-25"
-                    >
-                      ◀
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx >= unlockedCount - 1}
-                      onClick={() => moveUnlockedPen(pen.penId, 1)}
-                      aria-label={`Move ${pen.displayName} right`}
-                      className="h-8 w-7 rounded-lg text-xs font-black text-neutral-500 hover:bg-neutral-200/70 dark:hover:bg-neutral-700 disabled:opacity-25"
-                    >
-                      ▶
-                    </button>
-                  </>
-                )}
-                <span className="text-xs font-extrabold pl-1">
-                  {isCurrent ? 'Active' : 'Visit'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <Modal
-        open={Boolean(lockedPenModal)}
-        onClose={() => setLockedPenModal(null)}
-        title={lockedPenModal?.displayName ?? 'Locked Habitat'}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            <strong>{lockedPenModal?.displayName}</strong> is not unlocked yet. You can purchase
-            new habitats in the <strong>Sanctuary Shop</strong> under the{' '}
-            <strong>New Habitats</strong> tab!
-          </p>
-          <div className="flex justify-end">
-            <Button variant="primary" onClick={() => setLockedPenModal(null)}>
-              Got it
-            </Button>
-          </div>
-        </div>
-      </Modal>
 
       <ShopDrawer />
     </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { CROWN_144_RELIC_ID } from '../engine/mastery';
@@ -11,6 +12,30 @@ function formatTrophyLabel(relicId: string): string {
   if (!match) return relicId;
   const [, table, tier] = match;
   return tier === 'gold' ? `🥇 ${table}× Gold Trophy` : `🥈 ${table}× Silver Trophy`;
+}
+
+function formatFactKeyLabel(factKey: string): string {
+  const parts = factKey.split(':');
+  if (parts.length === 2) {
+    const [op, band] = parts;
+    const bandLabel = Number(band).toLocaleString();
+    if (op === 'add') return `+ Within ${bandLabel}`;
+    if (op === 'sub') return `− Within ${bandLabel}`;
+    if (op === 'mul') return `${bandLabel}× Table`;
+    if (op === 'div') return `÷${bandLabel} Table`;
+  }
+  if (parts.length === 3) {
+    const [op, a, b] = parts;
+    if (op === 'add') return `${a} + ${b}`;
+    if (op === 'sub') return `${a} − ${b}`;
+    if (op === 'div') return `${a} ÷ ${b}`;
+    if (op === 'mul') return `${a} × ${b}`;
+  }
+  if (factKey.includes('x')) {
+    const [a, b] = factKey.split('x');
+    return `${a} × ${b}`;
+  }
+  return factKey;
 }
 
 export const SessionSummaryScreen: React.FC = () => {
@@ -27,8 +52,15 @@ export const SessionSummaryScreen: React.FC = () => {
       setSpotlightOn(false);
       return;
     }
-    const t = setTimeout(() => setSpotlightOn(true), 2000);
-    return () => clearTimeout(t);
+    let stopSparkle: (() => void) | null = null;
+    const t = setTimeout(() => {
+      setSpotlightOn(true);
+      stopSparkle = soundEngine.startHatchSparkle();
+    }, 800);
+    return () => {
+      clearTimeout(t);
+      stopSparkle?.();
+    };
   }, [isReadyToHatch]);
 
   if (!summary || !profile) {
@@ -51,7 +83,7 @@ export const SessionSummaryScreen: React.FC = () => {
       {isReadyToHatch && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-[3px] transition-opacity duration-[2000ms] ease-in-out ${
+          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-[3px] transition-opacity duration-[3000ms] ease-in-out ${
             spotlightOn ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />
@@ -102,14 +134,16 @@ export const SessionSummaryScreen: React.FC = () => {
         </div>
 
         {/* Coin Breakdown */}
-        <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2 text-sm">
-          <div className="flex justify-between font-black text-amber-900 text-base">
-            <span>Total Coins Earned</span>
-            <span>🪙 +{totalCoins}</span>
+        <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/35 border-2 border-amber-200 dark:border-amber-700/60 p-4 space-y-2 text-sm">
+          <div className="flex justify-between items-center font-black text-amber-900 dark:text-amber-100 text-base">
+            <span>Rewards Earned</span>
+            <span className="rounded-full bg-amber-200/80 dark:bg-amber-500/30 px-3 py-0.5 text-sm font-black text-amber-950 dark:text-amber-100">
+              🪙 +{totalCoins}
+            </span>
           </div>
-          <div className="border-t border-amber-200/80 pt-2 space-y-1 text-xs font-semibold text-amber-800">
+          <div className="border-t border-amber-200/80 dark:border-amber-700/50 pt-2 space-y-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
             <div className="flex justify-between">
-              <span>Practice & Bounties</span>
+              <span>Practice &amp; Bounties</span>
               <span>+{coinsBreakdown.modeCoins}</span>
             </div>
             {coinsBreakdown.streakBonus > 0 && (
@@ -131,7 +165,7 @@ export const SessionSummaryScreen: React.FC = () => {
               </div>
             )}
             {coinsBreakdown.completionBonus > 0 && (
-              <div className="flex justify-between font-bold text-emerald-700">
+              <div className="flex justify-between font-bold text-emerald-700 dark:text-emerald-300">
                 <span>Quest Completion Bonus</span>
                 <span>+{coinsBreakdown.completionBonus}</span>
               </div>
@@ -141,13 +175,15 @@ export const SessionSummaryScreen: React.FC = () => {
 
         {/* Trophy Celebrations */}
         {newlyEarnedRelics.length > 0 && (
-          <div className="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-amber-300 p-4 space-y-2">
-            <div className="text-sm font-black text-amber-900">✨ New Trophies Unlocked!</div>
+          <div className="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 dark:from-amber-950/60 dark:to-yellow-950/40 border-2 border-amber-300 dark:border-amber-600 p-4 space-y-2">
+            <div className="text-sm font-black text-amber-900 dark:text-amber-100">
+              ✨ New Trophies Unlocked!
+            </div>
             <div className="flex flex-wrap justify-center gap-2">
               {newlyEarnedRelics.map((r) => (
                 <span
                   key={r}
-                  className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-800 shadow-xs"
+                  className="rounded-full bg-white dark:bg-neutral-900 px-3 py-1 text-xs font-black text-slate-800 dark:text-neutral-100 shadow-xs"
                 >
                   {formatTrophyLabel(r)}
                 </span>
@@ -156,12 +192,29 @@ export const SessionSummaryScreen: React.FC = () => {
           </div>
         )}
 
-        {/* Trophies & Stars Tile Upgrades */}
+        {/* Prominent Star Tile Upgrades */}
         {upgradedFactKeys.length > 0 && (
-          <p className="text-xs font-bold text-emerald-700">
-            {upgradedFactKeys.length} Times Table{' '}
-            {upgradedFactKeys.length === 1 ? 'star' : 'stars'} levelled up!
-          </p>
+          <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-300 dark:border-emerald-700 p-4 space-y-2">
+            <div className="text-sm font-black text-emerald-900 dark:text-emerald-100">
+              ⭐ {upgradedFactKeys.length}{' '}
+              {upgradedFactKeys.length === 1 ? 'Star Levelled Up!' : 'Stars Levelled Up!'}
+            </div>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {upgradedFactKeys.slice(0, 8).map((k) => (
+                <span
+                  key={k}
+                  className="rounded-full bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-700 px-2.5 py-0.5 text-xs font-black text-emerald-800 dark:text-emerald-200"
+                >
+                  ⭐ {formatFactKeyLabel(k)}
+                </span>
+              ))}
+              {upgradedFactKeys.length > 8 && (
+                <span className="rounded-full bg-emerald-200/70 dark:bg-emerald-900/60 px-2.5 py-0.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
+                  +{upgradedFactKeys.length - 8} more
+                </span>
+              )}
+            </div>
+          </div>
         )}
 
         <div className="space-y-3 pt-2">
@@ -170,7 +223,7 @@ export const SessionSummaryScreen: React.FC = () => {
               variant="secondary"
               className={
                 isReadyToHatch
-                  ? `relative z-50 transition-all duration-[2000ms] ease-in-out ${
+                  ? `relative z-50 transition-all duration-[3000ms] ease-in-out ${
                       spotlightOn
                         ? 'ring-4 ring-amber-300/85 animate-sanctuaryGlow'
                         : 'ring-0 ring-amber-300/0'

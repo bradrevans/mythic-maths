@@ -54,10 +54,15 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           <Button
             size="sm"
             variant={equipped ? 'secondary' : 'primary'}
+            disabled={equipped && item.slot === 'sky_backdrop'}
             className="w-full"
             onClick={() => onToggleEquip(item)}
           >
-            {equipped ? '✓ Equipped (Tap to Remove)' : 'Equip in Habitat'}
+            {equipped
+              ? item.slot === 'sky_backdrop'
+                ? '✓ Equipped'
+                : '✓ Equipped (Tap to Remove)'
+              : 'Equip in Habitat'}
           </Button>
         ) : (
           <Button
