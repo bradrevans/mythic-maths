@@ -1,5 +1,7 @@
 export type SpeciesId = 'dragon' | 'gryphon' | 'unicorn';
 export type PenId = 'ember_nest' | 'windspire_roost' | 'starlight_glade';
+export type PetVariant = 'base' | 'solar' | 'frost' | 'storm' | 'celestial' | 'prismatic';
+export type PetPose = 'idle' | 'happy' | 'play' | 'sleep';
 export type PracticeMode = 'custom_practice';
 export type MathOperation = 'multiplication' | 'division' | 'addition' | 'subtraction';
 export type AdditionMode = 'any' | 'bonds' | 'mental_tens';
@@ -38,6 +40,7 @@ export interface ShopItem {
   tier: 1 | 2 | 3 | 4;
   price: number;
   svgAssetId: string;
+  imageUrl?: string;
   description: string;
 }
 
@@ -58,6 +61,8 @@ export interface OwnedPet {
   bondLevel: number;
   totalQuestionsWithPet: number;
   adoptedAtTimestamp: number;
+  hatchQuestsCompleted?: number;
+  activeVariant?: PetVariant;
 }
 
 export interface OwnedPen {
@@ -182,6 +187,7 @@ export interface LearnerSettings {
     addition?: boolean;
     subtraction?: boolean;
   };
+  eggHatchGuideSeen?: boolean;
 }
 
 export interface LearnerProfile {
@@ -194,6 +200,7 @@ export interface LearnerProfile {
   pets: Record<SpeciesId, OwnedPet>;
   pens: Record<PenId, OwnedPen>;
   unlockedItems: string[];
+  unlockedElementalVariants?: PetVariant[];
   earnedRelics: string[];
   savedCustomPresets: SavedCustomPreset[];
   settings: LearnerSettings;

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '../components/common/Button';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { CROWN_144_RELIC_ID } from '../engine/mastery';
+import { getPetEggShakeLevel, getPetEggStage } from '../engine/petVariants';
 import { useSanctuary } from '../state/SanctuaryContext';
 
 function formatTrophyLabel(relicId: string): string {
@@ -16,6 +17,19 @@ export const SessionSummaryScreen: React.FC = () => {
   const { state, navigate, startQuest } = useSanctuary();
   const summary = state.lastSessionSummary;
   const profile = state.profile;
+  const isReadyToHatch = Boolean(
+    profile && state.justHatchedPetId === profile.activePetId
+  );
+  const [spotlightOn, setSpotlightOn] = useState(false);
+
+  useEffect(() => {
+    if (!isReadyToHatch) {
+      setSpotlightOn(false);
+      return;
+    }
+    const t = setTimeout(() => setSpotlightOn(true), 2000);
+    return () => clearTimeout(t);
+  }, [isReadyToHatch]);
 
   if (!summary || !profile) {
     return (
@@ -33,14 +47,33 @@ export const SessionSummaryScreen: React.FC = () => {
       : 0;
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4 sm:p-6">
+      {isReadyToHatch && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-[3px] transition-opacity duration-[2000ms] ease-in-out ${
+            spotlightOn ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        />
+      )}
       <div className="w-full max-w-xl rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 shadow-xl p-6 sm:p-8 text-center space-y-6">
         <div className="flex justify-center">
           <PetActorSvg
             speciesId={profile.activePetId}
             size={130}
-            isCelebrating
+            isCelebrating={state.justHatchedPetId !== profile.activePetId}
             showCrown144={profile.earnedRelics.includes(CROWN_144_RELIC_ID)}
+            variant={profile.pets[profile.activePetId]?.activeVariant ?? 'base'}
+            eggStage={
+              state.justHatchedPetId === profile.activePetId
+                ? 2
+                : getPetEggStage(profile.pets[profile.activePetId])
+            }
+            eggShakeLevel={
+              state.justHatchedPetId === profile.activePetId
+                ? 2
+                : getPetEggShakeLevel(profile.pets[profile.activePetId])
+            }
           />
         </div>
 
@@ -52,6 +85,20 @@ export const SessionSummaryScreen: React.FC = () => {
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 mt-1">
             {session.correctCount} / {session.totalQuestions} correct ({accuracyPct}%)
           </p>
+          {(() => {
+            const activePet = profile.pets[profile.activePetId];
+            const isJustHatched = state.justHatchedPetId === profile.activePetId;
+            const isStillEgg = getPetEggStage(activePet) !== null;
+            if (!isJustHatched && !isStillEgg) return null;
+            const done = Math.min(3, activePet?.hatchQuestsCompleted ?? 0);
+            return (
+              <div className="mt-3 flex justify-center">
+                <span className="rounded-full border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-700 px-3.5 py-1 text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                  🥚 Hatching Progress: {done}/3 Quests Complete
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Coin Breakdown */}
@@ -119,13 +166,33 @@ export const SessionSummaryScreen: React.FC = () => {
 
         <div className="space-y-3 pt-2">
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="secondary" onClick={() => navigate('sanctuary')}>
+            <Button
+              variant="secondary"
+              className={
+                isReadyToHatch
+                  ? `relative z-50 transition-all duration-[2000ms] ease-in-out ${
+                      spotlightOn
+                        ? 'ring-4 ring-amber-300/85 animate-sanctuaryGlow'
+                        : 'ring-0 ring-amber-300/0'
+                    }`
+                  : ''
+              }
+              onClick={() => navigate('sanctuary')}
+            >
               Sanctuary
             </Button>
-            <Button variant="secondary" onClick={() => navigate('practice')}>
+            <Button
+              variant="secondary"
+              disabled={isReadyToHatch}
+              onClick={() => navigate('practice')}
+            >
               Practice Hub
             </Button>
-            <Button variant="secondary" onClick={() => navigate('atlas')}>
+            <Button
+              variant="secondary"
+              disabled={isReadyToHatch}
+              onClick={() => navigate('atlas')}
+            >
               Trophies
             </Button>
           </div>
@@ -133,6 +200,7 @@ export const SessionSummaryScreen: React.FC = () => {
             <div className="flex justify-center">
               <Button
                 variant="primary"
+                disabled={isReadyToHatch}
                 className="w-full sm:w-auto min-w-[200px]"
                 onClick={() =>
                   startQuest(state.activeQuestConfig!, questLabel, state.activePresetId)

@@ -1,4 +1,8 @@
 import React from 'react';
+import {
+  BACKGROUND_IMAGE_BY_ID,
+  getDefaultPenBackgroundId,
+} from '../data/shopCatalog';
 import { PenId } from '../engine/types';
 
 interface LayeredSkyBackdropProps {
@@ -9,6 +13,21 @@ interface LayeredSkyBackdropProps {
 export const LayeredSkyBackdrop: React.FC<LayeredSkyBackdropProps> = ({ penId, itemId }) => {
   const isSunset = itemId === 'sky_sunset_glow';
   const isStarry = itemId === 'sky_starry_twilight';
+  const resolvedBgId = itemId ?? getDefaultPenBackgroundId(penId);
+  const bgUrl = !isSunset && !isStarry ? BACKGROUND_IMAGE_BY_ID[resolvedBgId] : undefined;
+
+  if (bgUrl) {
+    return (
+      <image
+        href={bgUrl}
+        x="0"
+        y="0"
+        width="1200"
+        height="720"
+        preserveAspectRatio="xMidYMid slice"
+      />
+    );
+  }
 
   const topColor = isStarry
     ? '#1E1B4B'

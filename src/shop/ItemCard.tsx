@@ -29,7 +29,15 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900'
       }`}
     >
-      <div className="space-y-1">
+      <div className="space-y-2">
+        {item.imageUrl && (
+          <img
+            src={item.imageUrl}
+            alt={item.displayName}
+            loading="lazy"
+            className="w-full aspect-video object-cover rounded-xl border border-neutral-200 dark:border-neutral-700"
+          />
+        )}
         <div className="flex items-start justify-between gap-2">
           <div className="font-black text-sm text-neutral-900 dark:text-neutral-100">
             {item.displayName}

@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { PEN_LIST, PenDefinition } from '../data/pens';
+import {
+  getPetEggShakeLevel,
+  getPetEggStage,
+  getUnlockedPetVariants,
+} from '../engine/petVariants';
 import { PenId } from '../engine/types';
+import { EggHatchTutorial } from '../pen/EggHatchTutorial';
 import { HabitatDiorama } from '../pen/HabitatDiorama';
+import { TrophyStandCard } from '../pen/MasteryRelicShelf';
 import { ShopDrawer } from '../shop/ShopDrawer';
 import { useSanctuary } from '../state/SanctuaryContext';
 
@@ -14,12 +22,17 @@ export const SanctuaryScreen: React.FC = () => {
     setShopOpen,
     switchActivePen,
     dismissDailyBonus,
+    clearJustHatched,
+    updateSettings,
   } = useSanctuary();
 
-  const [reactionBanner, setReactionBanner] = useState<string>('');
   const [isYawning, setIsYawning] = useState(false);
+  const [manualEggGuideOpen, setManualEggGuideOpen] = useState(false);
   const [lockedPenModal, setLockedPenModal] = useState<PenDefinition | null>(null);
   const [customUnlockedOrder, setCustomUnlockedOrder] = useState<PenId[]>([]);
+  const [hatchAnim, setHatchAnim] = useState<
+    null | 'stage2' | 'stage3' | 'flash_in' | 'flash_out'
+  >(null);
 
   useEffect(() => {
     if (state.dailyBonusCoins > 0) {
@@ -28,6 +41,37 @@ export const SanctuaryScreen: React.FC = () => {
       return () => clearTimeout(t);
     }
   }, [state.dailyBonusCoins]);
+
+  useEffect(() => {
+    if (!state.profile || state.justHatchedPetId !== state.profile.activePetId) return;
+    setHatchAnim('stage2');
+    const t1 = setTimeout(() => {
+      soundEngine.playEggCrack();
+      setHatchAnim('stage3');
+    }, 1400);
+    const t2 = setTimeout(() => {
+      soundEngine.playEggCrack();
+    }, 2350);
+    const t3 = setTimeout(() => {
+      soundEngine.playCelebration();
+      setHatchAnim('flash_in');
+    }, 3200);
+    const t4 = setTimeout(() => {
+      setHatchAnim('flash_out');
+    }, 3750);
+    const t5 = setTimeout(() => {
+      setHatchAnim(null);
+      clearJustHatched();
+    }, 4750);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+      clearTimeout(t5);
+    };
+  }, [clearJustHatched, state.justHatchedPetId, state.profile]);
 
   const profile = state.profile;
 
@@ -112,6 +156,21 @@ export const SanctuaryScreen: React.FC = () => {
               >
                 🤝 Bond Lv.{activePet.bondLevel} · Practice
               </span>
+              {(() => {
+                const eggStage = getPetEggStage(activePet);
+                if (!eggStage) return null;
+                const done = activePet.hatchQuestsCompleted ?? 0;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setManualEggGuideOpen(true)}
+                    title="Complete 3 maths quests to hatch your companion! Tap for guide"
+                    className="rounded-full bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200 hover:brightness-95 transition-all"
+                  >
+                    🥚 Egg · {done}/3 Quests to Hatch
+                  </button>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -119,6 +178,20 @@ export const SanctuaryScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="amber" onClick={() => setShopOpen(true)}>
             Shop
+            {(() => {
+              const { availableVariantChoices } = getUnlockedPetVariants({
+                factStats: state.factStats,
+                attempts: state.attempts,
+                earnedRelics: profile.earnedRelics,
+                chosenVariants: profile.unlockedElementalVariants,
+              });
+              if (availableVariantChoices <= 0) return null;
+              return (
+                <span className="ml-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white text-[11px] font-black text-amber-700 px-1">
+                  {availableVariantChoices}
+                </span>
+              );
+            })()}
           </Button>
           <Button variant="primary" size="lg" onClick={() => navigate('practice')}>
             Practice
@@ -126,25 +199,77 @@ export const SanctuaryScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* Spotlight backdrop during egg hatch */}
+      {hatchAnim !== null && (
+        <div
+          aria-hidden="true"
+          className={`!mt-0 fixed inset-0 z-40 bg-black/75 backdrop-blur-[2px] transition-opacity duration-500 ${
+            hatchAnim === 'flash_out' ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+      )}
+
       {/* 9-Layer Habitat Diorama */}
-      <HabitatDiorama
-        penId={profile.activePenId}
-        speciesId={profile.activePetId}
-        equippedSlots={activePen.equippedSlots}
+      <div className={hatchAnim !== null ? 'relative z-50 overflow-hidden rounded-3xl' : ''}>
+        <HabitatDiorama
+          penId={profile.activePenId}
+          speciesId={profile.activePetId}
+          equippedSlots={activePen.equippedSlots}
+          earnedRelics={profile.earnedRelics}
+          factStats={state.factStats}
+          attempts={state.attempts}
+          isYawning={isYawning}
+          variant={activePet.activeVariant ?? 'base'}
+          eggStage={
+            hatchAnim === 'stage2'
+              ? 2
+              : hatchAnim === 'stage3' || hatchAnim === 'flash_in'
+              ? 3
+              : getPetEggStage(activePet)
+          }
+          eggShakeLevel={
+            hatchAnim === 'stage2' || hatchAnim === 'stage3'
+              ? 2
+              : getPetEggShakeLevel(activePet)
+          }
+        />
+        {(hatchAnim === 'flash_in' || hatchAnim === 'flash_out') && (
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 z-20 pointer-events-none bg-white transition-opacity duration-900 ${
+              hatchAnim === 'flash_in' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
+      </div>
+
+      {/* Standalone Trophy Stand */}
+      <TrophyStandCard
         earnedRelics={profile.earnedRelics}
         factStats={state.factStats}
         attempts={state.attempts}
-        isYawning={isYawning}
-        onToyReaction={(msg) => {
-          setReactionBanner(`${activePet.customName}: ${msg}`);
-          setTimeout(() => setReactionBanner(''), 2500);
-        }}
       />
 
-      {reactionBanner && (
-        <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-4 py-2 text-center text-sm font-bold text-emerald-800 dark:text-emerald-200">
-          {reactionBanner}
-        </div>
+      {(manualEggGuideOpen ||
+        (getPetEggStage(activePet) !== null && !profile.settings.eggHatchGuideSeen)) && (
+        <EggHatchTutorial
+          speciesId={activePet.speciesId}
+          petName={activePet.customName}
+          questsCompleted={activePet.hatchQuestsCompleted ?? 0}
+          onClose={() => {
+            setManualEggGuideOpen(false);
+            if (!profile.settings.eggHatchGuideSeen) {
+              void updateSettings({ eggHatchGuideSeen: true });
+            }
+          }}
+          onStartPractice={() => {
+            setManualEggGuideOpen(false);
+            if (!profile.settings.eggHatchGuideSeen) {
+              void updateSettings({ eggHatchGuideSeen: true });
+            }
+            navigate('practice');
+          }}
+        />
       )}
 
       {/* Habitat Pen Switcher (Unlocked first, locked greyed out) */}

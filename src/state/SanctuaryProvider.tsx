@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { getLockedPenUnlockPrices, PENS } from '../data/pens';
-import { SHOP_ITEMS_BY_ID } from '../data/shopCatalog';
+import { getDefaultPenBackgroundId, SHOP_ITEMS_BY_ID } from '../data/shopCatalog';
 import { systemClock } from '../engine/clock';
 import { calculateDailyReturnBonus } from '../engine/economy';
 import { computeAllFactStats } from '../engine/mastery';
@@ -14,6 +14,7 @@ import {
   LearnerProfile,
   LearnerSettings,
   PenId,
+  PetVariant,
   PracticeSession,
   SavedCustomPreset,
   SpeciesId,
@@ -62,6 +63,7 @@ type Action =
   | { type: 'NAVIGATE'; screen: AppScreen }
   | { type: 'SET_SHOP_OPEN'; open: boolean }
   | { type: 'DISMISS_DAILY_BONUS' }
+  | { type: 'CLEAR_JUST_HATCHED' }
   | { type: 'SET_PARENT_UNLOCKED'; unlocked: boolean }
   | { type: 'SYNC_HISTORY'; screen: AppScreen; shopOpen: boolean }
   | { type: 'START_QUEST'; config: CustomPracticeConfig; label: string; presetId?: string }
@@ -73,6 +75,7 @@ type Action =
       everFluentMap: Record<string, boolean>;
       factStats: Record<string, FactStatsSummary>;
       summary: SessionSummaryData;
+      justHatchedPetId?: SpeciesId | null;
     };
 
 function getInitialState(): SanctuaryState {
@@ -94,6 +97,7 @@ function getInitialState(): SanctuaryState {
     activeQuestLabel: 'Custom Quest',
     lastSessionSummary: null,
     parentUnlocked: false,
+    justHatchedPetId: null,
   };
 }
 
@@ -140,6 +144,8 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
       };
     case 'DISMISS_DAILY_BONUS':
       return { ...state, dailyBonusCoins: 0 };
+    case 'CLEAR_JUST_HATCHED':
+      return { ...state, justHatchedPetId: null };
     case 'START_QUEST':
       return {
         ...state,
@@ -157,6 +163,7 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
         sessions: action.sessions,
         everFluentMap: action.everFluentMap,
         factStats: action.factStats,
+        justHatchedPetId: action.justHatchedPetId ?? state.justHatchedPetId,
         lastSessionSummary: action.summary,
         activeScreen: 'session_summary',
       };
@@ -431,6 +438,11 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const updatedQuestionsWithPet =
         activePet.totalQuestionsWithPet + params.session.totalQuestions;
       const newBondLevel = Math.max(1, 1 + Math.floor(updatedQuestionsWithPet / 20));
+      const prevHatchQuests = activePet.hatchQuestsCompleted ?? 3;
+      const nextHatchQuests =
+        params.session.totalQuestions > 0 && prevHatchQuests < 3
+          ? Math.min(3, prevHatchQuests + 1)
+          : prevHatchQuests;
 
       const nextProfile: LearnerProfile = {
         ...state.profile,
@@ -445,6 +457,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ...activePet,
             totalQuestionsWithPet: updatedQuestionsWithPet,
             bondLevel: newBondLevel,
+            hatchQuestsCompleted: nextHatchQuests,
           },
         },
         lastActiveTimestamp: systemClock.nowMs(),
@@ -473,6 +486,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         sessions: allSessions,
         everFluentMap: nextEverFluent,
         factStats,
+        justHatchedPetId:
+          prevHatchQuests < 3 && nextHatchQuests === 3
+            ? state.profile.activePetId
+            : null,
         summary: {
           session: params.session,
           questLabel: state.activeQuestLabel,
@@ -619,16 +636,23 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const speciesId = PENS[penId].speciesId;
       const now = systemClock.nowMs();
+      const defaultBg = getDefaultPenBackgroundId(penId);
+      const existingPen = state.profile.pens[penId];
       const nextProfile: LearnerProfile = {
         ...state.profile,
         coins: state.profile.coins - price,
         activePenId: penId,
         activePetId: speciesId,
+        unlockedItems: Array.from(new Set([...state.profile.unlockedItems, defaultBg])),
         pens: {
           ...state.profile.pens,
           [penId]: {
-            ...state.profile.pens[penId],
+            ...existingPen,
             unlocked: true,
+            equippedSlots: {
+              sky_backdrop: defaultBg,
+              ...existingPen.equippedSlots,
+            },
           },
         },
         pets: {
@@ -637,6 +661,8 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ...state.profile.pets[speciesId],
             customName: customName.trim().slice(0, 16) || state.profile.pets[speciesId].customName,
             adoptedAtTimestamp: now,
+            hatchQuestsCompleted: 0,
+            activeVariant: 'base',
           },
         },
       };
@@ -646,6 +672,50 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     [persistProfile, state.profile]
   );
+
+  const setPetVariant = useCallback(
+    async (speciesId: SpeciesId, variant: PetVariant) => {
+      if (!state.profile) return;
+      const pet = state.profile.pets[speciesId];
+      if (!pet) return;
+      await persistProfile({
+        ...state.profile,
+        pets: {
+          ...state.profile.pets,
+          [speciesId]: {
+            ...pet,
+            activeVariant: variant,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const unlockPetVariant = useCallback(
+    async (speciesId: SpeciesId, variant: PetVariant) => {
+      if (!state.profile) return;
+      const pet = state.profile.pets[speciesId];
+      if (!pet) return;
+      const existing = state.profile.unlockedElementalVariants ?? [];
+      await persistProfile({
+        ...state.profile,
+        unlockedElementalVariants: Array.from(new Set([...existing, variant])),
+        pets: {
+          ...state.profile.pets,
+          [speciesId]: {
+            ...pet,
+            activeVariant: variant,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const clearJustHatched = useCallback(() => {
+    dispatch({ type: 'CLEAR_JUST_HATCHED' });
+  }, []);
 
   const updateSettings = useCallback(
     async (partial: Partial<LearnerSettings>) => {
@@ -699,6 +769,9 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       buyShopItem,
       equipShopItem,
       unlockPen,
+      setPetVariant,
+      unlockPetVariant,
+      clearJustHatched,
       updateSettings,
       exportDataJson,
       importDataJson,
@@ -719,6 +792,9 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       buyShopItem,
       equipShopItem,
       unlockPen,
+      setPetVariant,
+      unlockPetVariant,
+      clearJustHatched,
       updateSettings,
       exportDataJson,
       importDataJson,

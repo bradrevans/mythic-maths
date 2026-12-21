@@ -32,6 +32,7 @@ import {
   getColumnCount,
 } from '../practice/ColumnArithmeticView';
 import { ColumnHelperTutorial } from '../practice/ColumnHelperTutorial';
+import { getPetEggShakeLevel, getPetEggStage } from '../engine/petVariants';
 import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { TimerPill } from '../practice/TimerPill';
 import { VisualArrayHint } from '../practice/VisualArrayHint';
@@ -771,6 +772,9 @@ export const ActivePracticeScreen: React.FC = () => {
                 speciesId={profile.activePetId}
                 size={128}
                 isCelebrating={feedback?.type === 'correct'}
+                variant={profile.pets[profile.activePetId]?.activeVariant ?? 'base'}
+                eggStage={getPetEggStage(profile.pets[profile.activePetId])}
+                eggShakeLevel={getPetEggShakeLevel(profile.pets[profile.activePetId])}
               />
             </div>
             {(currentQuestion.isBounty || currentQuestion.isRetry) && (

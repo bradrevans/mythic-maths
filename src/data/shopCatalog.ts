@@ -1,4 +1,4 @@
-import { ShopItem } from '../engine/types';
+import { PenId, ShopItem } from '../engine/types';
 
 export const SHOP_CATALOG: ShopItem[] = [
   // Universal Tier 1 (5)
@@ -114,25 +114,105 @@ export const SHOP_CATALOG: ShopItem[] = [
     svgAssetId: 'ground_stepping_stones',
     description: 'Polished iridescent pavers set across the terrain floor.',
   },
+  // Illustrated Habitat Backgrounds (available for all pets)
   {
-    id: 'sky_sunset_glow',
-    displayName: 'Amber Sunset Sky',
+    id: 'bg_daytime_mountains',
+    displayName: 'Daytime Mountains',
     slot: 'sky_backdrop',
     scope: 'universal',
-    tier: 2,
-    price: 240,
-    svgAssetId: 'sky_sunset_glow',
-    description: 'Coral-to-gold radiant twilight gradient backdrop.',
+    tier: 1,
+    price: 250,
+    svgAssetId: 'bg_daytime_mountains',
+    imageUrl: '/assets/backgrounds/daytime_mountains.jpeg',
+    description: 'Sunlit mountain ridge with warm volcanic stone.',
   },
   {
-    id: 'sky_starry_twilight',
-    displayName: 'Starry Twilight Sky',
+    id: 'bg_daytime_peaks',
+    displayName: 'Daytime Peaks',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 1,
+    price: 250,
+    svgAssetId: 'bg_daytime_peaks',
+    imageUrl: '/assets/backgrounds/daytime_peaks.jpeg',
+    description: 'Breezy alpine peaks overlooking sunlit clouds.',
+  },
+  {
+    id: 'bg_daytime_forest',
+    displayName: 'Daytime Forest',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 1,
+    price: 250,
+    svgAssetId: 'bg_daytime_forest',
+    imageUrl: '/assets/backgrounds/daytime_forest.jpeg',
+    description: 'Sun-dappled emerald woodland clearing.',
+  },
+  {
+    id: 'bg_erupting_volcano',
+    displayName: 'Erupting Volcano',
     slot: 'sky_backdrop',
     scope: 'universal',
     tier: 2,
-    price: 280,
-    svgAssetId: 'sky_starry_twilight',
-    description: 'Deep indigo atmospheric sky with twinkling distant stars.',
+    price: 500,
+    svgAssetId: 'bg_erupting_volcano',
+    imageUrl: '/assets/backgrounds/erupting_volcano.jpeg',
+    description: 'Dramatic glowing magma ridge under warm twilight.',
+  },
+  {
+    id: 'bg_firefly_forest',
+    displayName: 'Firefly Forest',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 2,
+    price: 500,
+    svgAssetId: 'bg_firefly_forest',
+    imageUrl: '/assets/backgrounds/firefly_forest.jpeg',
+    description: 'Enchanted dusk clearing sparkling with golden fireflies.',
+  },
+  {
+    id: 'bg_moonlit_forest',
+    displayName: 'Moonlit Forest',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 2,
+    price: 500,
+    svgAssetId: 'bg_moonlit_forest',
+    imageUrl: '/assets/backgrounds/moonlit_forest.jpeg',
+    description: 'Peaceful silver-lit woodland under a glowing moon.',
+  },
+  {
+    id: 'bg_aurora_peaks',
+    displayName: 'Aurora Peaks',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 3,
+    price: 750,
+    svgAssetId: 'bg_aurora_peaks',
+    imageUrl: '/assets/backgrounds/aurora_peaks.jpeg',
+    description: 'Starry mountain summit lit by northern aurora ribbons.',
+  },
+  {
+    id: 'bg_crystal_caves',
+    displayName: 'Crystal Caves',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 3,
+    price: 750,
+    svgAssetId: 'bg_crystal_caves',
+    imageUrl: '/assets/backgrounds/crystal_caves.jpeg',
+    description: 'Shimmering underground cavern of amethyst and quartz.',
+  },
+  {
+    id: 'bg_cherryblossom_peaks',
+    displayName: 'Cherry Blossom Peaks',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 3,
+    price: 750,
+    svgAssetId: 'bg_cherryblossom_peaks',
+    imageUrl: '/assets/backgrounds/cherryblossom_peaks.jpeg',
+    description: 'Springtime cliffside drifted with pink sakura petals.',
   },
 
   // Universal Tier 3 (3)
@@ -300,3 +380,20 @@ export const SHOP_CATALOG: ShopItem[] = [
 export const SHOP_ITEMS_BY_ID: Record<string, ShopItem> = Object.fromEntries(
   SHOP_CATALOG.map((item) => [item.id, item])
 );
+
+export const BACKGROUND_IMAGE_BY_ID: Record<string, string> = Object.fromEntries(
+  SHOP_CATALOG.filter((item) => item.slot === 'sky_backdrop' && item.imageUrl).map(
+    (item) => [item.id, item.imageUrl!]
+  )
+);
+
+export function getDefaultPenBackgroundId(penId: PenId): string {
+  switch (penId) {
+    case 'ember_nest':
+      return 'bg_daytime_mountains';
+    case 'windspire_roost':
+      return 'bg_daytime_peaks';
+    case 'starlight_glade':
+      return 'bg_daytime_forest';
+  }
+}

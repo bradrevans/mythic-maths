@@ -8,6 +8,7 @@ import {
   LearnerProfile,
   LearnerSettings,
   PenId,
+  PetVariant,
   PracticeSession,
   SpeciesId,
 } from '../engine/types';
@@ -50,6 +51,7 @@ export interface SanctuaryState {
   activePresetId?: string;
   lastSessionSummary: SessionSummaryData | null;
   parentUnlocked: boolean;
+  justHatchedPetId: SpeciesId | null;
 }
 
 export interface SanctuaryContextValue {
@@ -82,6 +84,9 @@ export interface SanctuaryContextValue {
   buyShopItem: (itemId: string) => Promise<boolean>;
   equipShopItem: (penId: PenId, slot: keyof EquippedSlots, itemId: string | undefined) => Promise<void>;
   unlockPen: (penId: PenId, customName: string) => Promise<boolean>;
+  setPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
+  unlockPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
+  clearJustHatched: () => void;
   updateSettings: (partial: Partial<LearnerSettings>) => Promise<void>;
   exportDataJson: () => Promise<string>;
   importDataJson: (json: string) => Promise<void>;

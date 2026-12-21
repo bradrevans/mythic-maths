@@ -1,3 +1,4 @@
+import { getDefaultPenBackgroundId } from '../data/shopCatalog';
 import {
   DEFAULT_ADD_SUB_BAND_FLUENCY_MS,
   DEFAULT_ADD_SUB_FLUENCY_THRESHOLD_MS,
@@ -49,6 +50,8 @@ export function createDefaultProfile(
         bondLevel: 1,
         totalQuestionsWithPet: 0,
         adoptedAtTimestamp: starterSpecies === 'dragon' ? nowMs : 0,
+        hatchQuestsCompleted: 0,
+        activeVariant: 'base',
       },
       gryphon: {
         speciesId: 'gryphon',
@@ -57,6 +60,8 @@ export function createDefaultProfile(
         bondLevel: 1,
         totalQuestionsWithPet: 0,
         adoptedAtTimestamp: starterSpecies === 'gryphon' ? nowMs : 0,
+        hatchQuestsCompleted: 0,
+        activeVariant: 'base',
       },
       unicorn: {
         speciesId: 'unicorn',
@@ -65,29 +70,32 @@ export function createDefaultProfile(
         bondLevel: 1,
         totalQuestionsWithPet: 0,
         adoptedAtTimestamp: starterSpecies === 'unicorn' ? nowMs : 0,
+        hatchQuestsCompleted: 0,
+        activeVariant: 'base',
       },
     },
     pens: {
       ember_nest: {
         penId: 'ember_nest',
         unlocked: starterPen === 'ember_nest',
-        equippedSlots: {},
+        equippedSlots: { sky_backdrop: getDefaultPenBackgroundId('ember_nest') },
         cozyLevel: 1,
       },
       windspire_roost: {
         penId: 'windspire_roost',
         unlocked: starterPen === 'windspire_roost',
-        equippedSlots: {},
+        equippedSlots: { sky_backdrop: getDefaultPenBackgroundId('windspire_roost') },
         cozyLevel: 1,
       },
       starlight_glade: {
         penId: 'starlight_glade',
         unlocked: starterPen === 'starlight_glade',
-        equippedSlots: {},
+        equippedSlots: { sky_backdrop: getDefaultPenBackgroundId('starlight_glade') },
         cozyLevel: 1,
       },
     },
     unlockedItems: [],
+    unlockedElementalVariants: [],
     earnedRelics: [],
     savedCustomPresets: [],
     settings: {
@@ -136,29 +144,59 @@ export function migrateProfile(
         ? candidate.lifetimeCoinsEarned
         : 0,
     pets: {
-      dragon: { ...base.pets.dragon, ...(candidate.pets?.dragon ?? {}) },
-      gryphon: { ...base.pets.gryphon, ...(candidate.pets?.gryphon ?? {}) },
-      unicorn: { ...base.pets.unicorn, ...(candidate.pets?.unicorn ?? {}) },
+      dragon: {
+        ...base.pets.dragon,
+        ...(candidate.pets?.dragon ?? {}),
+        hatchQuestsCompleted:
+          candidate.pets?.dragon?.hatchQuestsCompleted ??
+          (candidate.onboardingCompleted ? 3 : 0),
+      },
+      gryphon: {
+        ...base.pets.gryphon,
+        ...(candidate.pets?.gryphon ?? {}),
+        hatchQuestsCompleted:
+          candidate.pets?.gryphon?.hatchQuestsCompleted ??
+          (candidate.onboardingCompleted ? 3 : 0),
+      },
+      unicorn: {
+        ...base.pets.unicorn,
+        ...(candidate.pets?.unicorn ?? {}),
+        hatchQuestsCompleted:
+          candidate.pets?.unicorn?.hatchQuestsCompleted ??
+          (candidate.onboardingCompleted ? 3 : 0),
+      },
     },
     pens: {
       ember_nest: {
         ...base.pens.ember_nest,
         ...(candidate.pens?.ember_nest ?? {}),
-        equippedSlots: { ...(candidate.pens?.ember_nest?.equippedSlots ?? {}) },
+        equippedSlots: {
+          sky_backdrop: getDefaultPenBackgroundId('ember_nest'),
+          ...(candidate.pens?.ember_nest?.equippedSlots ?? {}),
+        },
       },
       windspire_roost: {
         ...base.pens.windspire_roost,
         ...(candidate.pens?.windspire_roost ?? {}),
-        equippedSlots: { ...(candidate.pens?.windspire_roost?.equippedSlots ?? {}) },
+        equippedSlots: {
+          sky_backdrop: getDefaultPenBackgroundId('windspire_roost'),
+          ...(candidate.pens?.windspire_roost?.equippedSlots ?? {}),
+        },
       },
       starlight_glade: {
         ...base.pens.starlight_glade,
         ...(candidate.pens?.starlight_glade ?? {}),
-        equippedSlots: { ...(candidate.pens?.starlight_glade?.equippedSlots ?? {}) },
+        equippedSlots: {
+          sky_backdrop: getDefaultPenBackgroundId('starlight_glade'),
+          ...(candidate.pens?.starlight_glade?.equippedSlots ?? {}),
+        },
       },
     },
     unlockedItems: Array.isArray(candidate.unlockedItems)
       ? Array.from(new Set(candidate.unlockedItems))
+      : [],
+    unlockedElementalVariants: Array.isArray(candidate.unlockedElementalVariants)
+      ? Array.from(new Set(candidate.unlockedElementalVariants))
       : [],
     earnedRelics: Array.isArray(candidate.earnedRelics)
       ? Array.from(new Set(candidate.earnedRelics))

@@ -131,6 +131,45 @@ class SoundEngine {
       this.playTone(n, 0.22, 'triangle', 0.18, idx * 0.07);
     });
   }
+
+  playEggCrack() {
+    const ctx = this.ensureContextSync();
+    if (!ctx) return;
+    const play = () => {
+      const now = ctx.currentTime;
+      const sampleCount = Math.floor(ctx.sampleRate * 0.09);
+      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        const decay = Math.pow(1 - i / sampleCount, 2.8);
+        data[i] = (Math.random() * 2 - 1) * decay;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1750, now);
+      filter.Q.setValueAtTime(1.6, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+
+      // Subtle low shell snap underneath
+      this.scheduleTone(ctx, 190, 0.06, 'triangle', 0.2, 0);
+    };
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(play).catch(() => undefined);
+    } else {
+      play();
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();
