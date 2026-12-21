@@ -702,16 +702,23 @@ export const ActivePracticeScreen: React.FC = () => {
             wobble ? 'animate-wobble border-orange-300' : 'border-amber-200 dark:border-neutral-700'
           } ${feedback?.type === 'correct' ? 'border-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
         >
-          {(config.timerMode === 'per_question_soft' ||
-            config.timerMode === 'per_question_hard') &&
-            (() => {
-              const clampedRem = Math.max(0, questionRemaining);
-              const pct =
-                config.perQuestionSeconds > 0
-                  ? Math.max(0, Math.min(100, (clampedRem / config.perQuestionSeconds) * 100))
-                  : 0;
-              return (
-                <>
+          {(() => {
+            const hasPerQTimer =
+              config.timerMode === 'per_question_soft' ||
+              config.timerMode === 'per_question_hard';
+            const showGuideBtn =
+              useColumnHelpers &&
+              columnCount > 1 &&
+              (currentOp === 'addition' || currentOp === 'subtraction');
+            const clampedRem = Math.max(0, questionRemaining);
+            const pct =
+              config.perQuestionSeconds > 0
+                ? Math.max(0, Math.min(100, (clampedRem / config.perQuestionSeconds) * 100))
+                : 0;
+
+            return (
+              <>
+                {hasPerQTimer && (
                   <div
                     className="h-2.5 w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden"
                     aria-label={`Time remaining: ${Math.ceil(clampedRem)} seconds`}
@@ -722,15 +729,38 @@ export const ActivePracticeScreen: React.FC = () => {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <div className="flex justify-end px-4 pt-2">
-                    <span className="rounded-full px-2.5 py-0.5 text-xs font-black tabular-nums bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-                      {Math.ceil(clampedRem)}s
-                    </span>
+                )}
+                {(showGuideBtn || hasPerQTimer) && (
+                  <div className="flex items-center justify-between px-4 pt-3">
+                    {showGuideBtn ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTap();
+                          setManualGuideOp(currentOp);
+                        }}
+                        aria-label="How column working helpers work"
+                        title="How it works"
+                        className="h-9 w-9 rounded-full bg-amber-100 dark:bg-amber-900/50 border-2 border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-200 font-black text-base flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-transform"
+                      >
+                        ?
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    {hasPerQTimer ? (
+                      <span className="rounded-full px-2.5 py-0.5 text-xs font-black tabular-nums bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                        {Math.ceil(clampedRem)}s
+                      </span>
+                    ) : (
+                      <span />
+                    )}
                   </div>
-                </>
-              );
-            })()}
-          <div className="p-6 pt-4">
+                )}
+              </>
+            );
+          })()}
+          <div className="p-6 pt-2">
           <div className="flex flex-col items-center justify-center gap-2 mb-1">
             <div
               className={`transition-transform duration-300 ${
@@ -790,7 +820,6 @@ export const ActivePracticeScreen: React.FC = () => {
                   activePlace={activePlace}
                   onSelectPlace={setActivePlace}
                   disabled={Boolean(feedback)}
-                  onOpenGuide={() => setManualGuideOp(currentOp)}
                 />
               );
             }

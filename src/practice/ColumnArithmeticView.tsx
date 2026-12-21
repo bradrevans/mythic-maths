@@ -61,7 +61,6 @@ interface ColumnArithmeticViewProps {
   onBorrowToggle?: (placeIndex: number, isBorrowed: boolean) => void;
   highlightCarryPlace?: number;
   highlightBorrowPlace?: number;
-  onOpenGuide?: () => void;
 }
 
 function getDigitAtPlace(num: number, placeIndex: number): number | null {
@@ -85,7 +84,6 @@ export const ColumnArithmeticView: React.FC<ColumnArithmeticViewProps> = ({
   onBorrowToggle,
   highlightCarryPlace,
   highlightBorrowPlace,
-  onOpenGuide,
 }) => {
   // Carries for addition: keyed by placeIndex (1 = Tens, 2 = Hundreds, ...)
   const [carries, setCarries] = useState<Record<number, number>>({});
@@ -325,29 +323,6 @@ export const ColumnArithmeticView: React.FC<ColumnArithmeticViewProps> = ({
           })}
         </div>
       </div>
-
-      {/* Subtle hint for kids */}
-      {numCols > 1 && (
-        <div className="mt-1.5 flex items-center justify-center gap-2 flex-wrap">
-          <p className="text-[11px] font-semibold text-neutral-400 dark:text-neutral-500">
-            {operation === 'addition'
-              ? 'Start with Ones (O) • Tap + above to carry'
-              : 'Start with Ones (O) • Tap a top digit to borrow'}
-          </p>
-          {onOpenGuide && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playTap();
-                onOpenGuide();
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2 py-0.5 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:border-amber-400 transition-colors"
-            >
-              ? How it works
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 };
