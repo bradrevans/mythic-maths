@@ -5,7 +5,6 @@ import {
   computeOperationBandStats,
   CROWN_144_RELIC_ID,
   getAttemptFactKey,
-  getBandFluencyThresholdMs,
   goldRelicId,
   makeFactKey,
   makeOperationFactKey,
@@ -89,18 +88,15 @@ export function getDivisionTableTier(
 export function getBandTrophyTier(
   stat?: FactStatsSummary,
   rawTotal = 0,
-  band: NumberRangeBand = 20
+  _band: NumberRangeBand = 20
 ): TrophyTier {
   if (!stat || stat.state === 'UNSEEN') {
     return rawTotal > 0 ? 'bronze' : 'none';
   }
-  const diamondMs = getBandFluencyThresholdMs(band, 3500);
-  if (stat.state === 'FLUENT' && (stat.rollingMedianLatencyMs ?? Infinity) <= diamondMs) {
-    return 'diamond';
-  }
-  if (stat.state === 'FLUENT') return 'platinum';
+  if (stat.state === 'FLUENT') return 'diamond';
+  if (stat.state === 'HESITANT') return 'platinum';
   if (stat.state === 'STEADY_UNTIMED') return 'gold';
-  if (stat.totalAttemptsCount >= 10 && stat.rollingAccuracy >= 0.7) return 'silver';
+  if (stat.state === 'NEEDS_PRACTICE') return 'silver';
   return 'bronze';
 }
 

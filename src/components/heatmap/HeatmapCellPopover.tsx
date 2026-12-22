@@ -1,6 +1,14 @@
 import React, { useMemo } from 'react';
 import { clampLatency } from '../../engine/mastery';
-import { AttemptRecord, FactStatsSummary } from '../../engine/types';
+import { AttemptRecord, FactState, FactStatsSummary } from '../../engine/types';
+
+const FACT_STATE_LABELS: Record<FactState, string> = {
+  UNSEEN: 'Unseen',
+  NEEDS_PRACTICE: 'Needs Practice',
+  STEADY_UNTIMED: 'Steady (Untimed)',
+  HESITANT: 'Hesitant',
+  FLUENT: 'Fluent',
+};
 
 interface HeatmapCellPopoverProps {
   factKey: string;
@@ -80,7 +88,11 @@ export const HeatmapCellPopover: React.FC<HeatmapCellPopoverProps> = ({
             {a} × {b} = {a * b}
           </div>
           <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-            State: <span className="font-extrabold">{stat?.state ?? 'UNSEEN'}</span> •{' '}
+            State:{' '}
+            <span className="font-extrabold">
+              {FACT_STATE_LABELS[stat?.state ?? 'UNSEEN']}
+            </span>{' '}
+            •{' '}
             Attempts in window: {stat?.totalAttemptsCount ?? 0} •{' '}
             Accuracy:{' '}
             {stat && stat.totalAttemptsCount > 0
@@ -98,7 +110,7 @@ export const HeatmapCellPopover: React.FC<HeatmapCellPopoverProps> = ({
           </div>
           {mirrorStat && a !== b && (
             <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Reverse ({b} × {a}): {mirrorStat.state}
+              Reverse ({b} × {a}): {FACT_STATE_LABELS[mirrorStat.state]}
               {mirrorStat.rollingMedianLatencyMs !== null
                 ? ` (${(mirrorStat.rollingMedianLatencyMs / 1000).toFixed(2)}s)`
                 : ''}
