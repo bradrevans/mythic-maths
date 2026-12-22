@@ -65,6 +65,7 @@ export const OnboardingScreen: React.FC = () => {
   const [isMobileBrowser, setIsMobileBrowser] = useState(false);
   const [isIosBrowser, setIsIosBrowser] = useState(false);
   const [isStandaloneApp, setIsStandaloneApp] = useState(false);
+  const [installCompleted, setInstallCompleted] = useState(false);
 
   const isDark = state.profile?.settings.theme === 'dark';
 
@@ -88,7 +89,7 @@ export const OnboardingScreen: React.FC = () => {
       setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
     };
     const handleInstalled = () => {
-      setIsStandaloneApp(true);
+      setInstallCompleted(true);
       setDeferredInstallPrompt(null);
     };
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
@@ -332,7 +333,26 @@ export const OnboardingScreen: React.FC = () => {
                 sessions and sets a 4-digit PIN.
               </p>
             </div>
-            {isMobileBrowser && !isStandaloneApp && (
+            {(isMobileBrowser || Boolean(deferredInstallPrompt) || installCompleted) &&
+              !isStandaloneApp && (
+              installCompleted ? (
+                <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-400 dark:border-emerald-700 px-4 py-3 sm:px-5 sm:py-3.5 max-w-lg mx-auto text-left shadow-sm space-y-1">
+                  <div className="text-xs sm:text-sm font-black text-emerald-900 dark:text-emerald-200">
+                    ✓ Mythic Maths Installed!
+                  </div>
+                  <p className="text-xs font-semibold text-emerald-900/90 dark:text-emerald-100">
+                    {isMobileBrowser ? (
+                      <>
+                        You can now close this browser tab and open <strong>Mythic Maths</strong> from the app icon on your Home Screen.
+                      </>
+                    ) : (
+                      <>
+                        You can now close this browser tab and open <strong>Mythic Maths</strong> from your desktop or apps menu.
+                      </>
+                    )}
+                  </p>
+                </div>
+              ) : (
               <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border-2 border-sky-300 dark:border-sky-700/70 px-4 py-3 sm:px-5 sm:py-3.5 max-w-lg mx-auto text-left shadow-sm space-y-2">
                 <div className="flex items-center gap-2.5">
                   <img
@@ -342,10 +362,12 @@ export const OnboardingScreen: React.FC = () => {
                   />
                   <div>
                     <div className="text-xs sm:text-sm font-black text-sky-950 dark:text-sky-100">
-                      Install as a Mobile App
+                      {isMobileBrowser ? 'Install as a Mobile App' : 'Install as an App'}
                     </div>
                     <p className="text-[11px] sm:text-xs font-medium text-sky-900/80 dark:text-sky-200/80">
-                      Install before starting so your progress stays saved right on your Home Screen!
+                      {isMobileBrowser
+                        ? 'Install before starting so your progress stays saved right on your Home Screen!'
+                        : 'Install before starting so your progress stays saved right inside the app!'}
                     </p>
                   </div>
                 </div>
@@ -357,7 +379,10 @@ export const OnboardingScreen: React.FC = () => {
                     onClick={async () => {
                       try {
                         await deferredInstallPrompt.prompt();
-                        await deferredInstallPrompt.userChoice;
+                        const choice = await deferredInstallPrompt.userChoice;
+                        if (choice.outcome === 'accepted') {
+                          setInstallCompleted(true);
+                        }
                       } catch {
                         // ignore
                       } finally {
@@ -396,6 +421,7 @@ export const OnboardingScreen: React.FC = () => {
                   </ol>
                 )}
               </div>
+              )
             )}
             <div className="pt-1 sm:pt-2">
               <Button size="lg" onClick={() => goToStep(2)}>
