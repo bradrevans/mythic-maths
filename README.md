@@ -1,21 +1,27 @@
 # Mythic Maths
 
-A positive-care maths practice app (Multiplication, Division, Addition, and Subtraction) for children, built with parent-controlled custom quests, a collectible creature sanctuary, and diagnostic recall analytics.
+A positive-care maths practice app (Multiplication, Division, Addition, and Subtraction) for children, built with parent-controlled custom quests, an interactive creature sanctuary, and diagnostic recall analytics.
 
 ## Features
 
-- **Creature Sanctuary & Shop**: Adopt a mythical companion (Ember Dragon, Breeze Gryphon, or Starlight Unicorn), customise its 9-layer vector SVG habitat, unlock new habitats, and play with interactive toys. Positive-care loop only — no hunger, decay, or penalties.
+- **Creature Sanctuary & Shop**:
+  - Adopt and hatch mythical companions (**Ember Dragon**, **Breeze Gryphon**, **Starlight Unicorn**, and **Solar Phoenix**) through a 3-quest egg hatching sequence.
+  - Unlock **Elemental Styles** (**Frost**, **Solar**, **Storm**, **Celestial**, **Prismatic**) by earning **Trophy Points** and building your companion's **Bond Level**.
+  - Customise habitats with illustrated backgrounds and place up to 4 illustrated toys and treats using the interactive **Placement Preview** (tap to place, drag to swap, flip direction, or remove).
+  - Creatures wander the sanctuary with subtle perspective depth scaling, respond to tapping the ground, play with placed items, and celebrate a **Daily Treasure Chest** key ceremony with a 7-day coin streak.
+  - Includes a **Fullscreen** toggle (locking to landscape on supported mobile browsers). Positive-care loop only — no hunger, decay, or penalties.
 - **Practice Hub & Custom Quest Builder**:
   - Parents set a 4-digit PIN during onboarding and manage quests behind the PIN gate.
-  - Configure exact first and second multipliers (`1×`–`12×`), direction scope, session length (question count, timed sprint, or endless), per-question timers (untimed, soft visual bar, or hard countdown), question order (Smart Mix, Random Shuffle, or Sequential), dot-array helpers, and gentle retries.
-  - Starter templates or build-from-scratch custom quests, with a 12×12 preview grid on every quest card.
-- **Trophies & 1★–5★ Progress Grid**:
-  - Every multiplication fact progresses from **0★ Not Started** through **1★ Bronze**, **2★ Silver**, **3★ Gold**, **4★ Platinum**, and **5★ Diamond**.
-  - Core tables (`2×`–`12×`) earn animated **Bronze**, **Silver**, **Gold**, **Platinum**, and **Diamond** trophies on the shelf.
+  - Configure Multiplication & Division (`1×`–`12×`) or Addition & Subtraction number-range bands (`Up to 10` through `Up to 10,000`), session length, per-question timers, question order (Smart Mix, Random Shuffle, or Sequential), visual helpers (Ten-Frame, Part-Whole, Dot-Array), and gentle retries.
+  - Starter templates or build-from-scratch custom quests.
+- **Trophies & Mastery Progress**:
+  - Every fact progresses from **0★ Not Started** through **1★ Bronze**, **2★ Silver**, **3★ Gold**, **4★ Platinum**, and **5★ Diamond**.
+  - Number-range bands and core tables (`2×`–`12×`) earn **Bronze** (`1 pt`) to **Diamond** (`5 pts`) trophies, tracked in the unified **Trophy Guide & Trophy Points** view (`/trophies`).
 - **Parent Console**:
-  - Filterable diagnostics (**All Practice**, **Timed**, **Untimed**, **Guided (Helper Dots)**), 2×–12× coverage summary, 12×12 diagnostic heatmap, error pattern breakdown, speed trends, fatigue curve, and per-quest completion history.
+  - Filterable diagnostics (**All Practice**, **Timed**, **Untimed**, **Guided**), coverage summaries, 12×12 diagnostic heatmap, error pattern breakdown, speed trends, fatigue curve, and per-quest completion history.
   - Full local JSON export/import backup and data reset.
-- **Customisable & Accessible**:
+- **PWA, Customisable & Accessible**:
+  - Installable as a Progressive Web App (`manifest.webmanifest` + `sw.js`) with guided install prompts during onboarding for mobile and desktop browsers.
   - Neutral Light and Dark themes, 12 child-chosen accent colours, procedural Web Audio sound effects with mute toggle, reduced-motion support, and full browser history routing.
 
 ## Tech Stack
@@ -24,7 +30,7 @@ A positive-care maths practice app (Multiplication, Division, Addition, and Subt
 - Vite
 - Tailwind CSS
 - Vitest + jsdom
-- Local browser persistence (`localStorage`)
+- Local browser persistence (`localStorage`, encrypted profile envelope) + PWA Service Worker (`public/sw.js`)
 
 ## Getting Started
 
@@ -42,12 +48,13 @@ npm run dev
 
 ## Project Structure
 
-- `src/engine/` — Pure domain logic (mastery state machine, custom question picker, error classifier, economy, analytics)
-- `src/storage/` — Storage adapter, `localStorage` persistence, and schema migrations
+- `src/engine/` — Pure domain logic (mastery state machine, pet variants & bond levels, custom question picker, error classifier, economy, analytics)
+- `src/storage/` — Storage adapter, encrypted `localStorage` persistence, and schema migrations
 - `src/state/` — React Context + `useReducer` provider and browser history routing
 - `src/screens/` — Onboarding, Sanctuary, Practice Hub, Custom Quest Builder, Active Practice, Session Summary, Parent Console, and PIN gate
 - `src/components/` — Reusable UI, heatmaps, and parent diagnostic charts
-- `src/pen/` — 9-layer habitat SVG diorama and animated trophy shelf
-- `src/practice/` — Keypad/numpad, visual dot-array hints, timer display, and quest cards
-- `src/shop/` — Sanctuary shop drawer and item cards
+- `src/pen/` — Interactive habitat diorama, hotspot layering, egg hatch tutorial, and trophy shelf
+- `src/practice/` — Keypad/numpad, visual helpers, timer display, and quest cards
+- `src/shop/` — Sanctuary shop drawer, item cards, placement preview modal, and elemental styles modal
 - `src/tests/` — Vitest unit tests for engine and storage
+- `public/` — Illustrated pet sprites, eggs, backgrounds, props, trophies, icons, `manifest.webmanifest`, and `sw.js`
