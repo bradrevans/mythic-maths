@@ -6,7 +6,7 @@ interface ToyInteractiveSlotProps {
   itemId?: string;
   isActive: boolean;
   disabled?: boolean;
-  onTapToy: () => void;
+  onTapToy: (effectiveItemId: string) => void;
 }
 
 export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
@@ -24,10 +24,34 @@ export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
       ? 'default_feather'
       : 'default_orb');
 
+  const activeAnimClass = !isActive
+    ? ''
+    : effectiveId === 'toy_acorn_ball' ||
+      effectiveId === 'toy_ember_ball' ||
+      effectiveId === 'toy_bouncy_orb' ||
+      effectiveId === 'default_pebble'
+    ? 'animate-toyBallBounce'
+    : effectiveId === 'toy_celestial_orb' || effectiveId === 'default_orb'
+    ? 'animate-toyOrbFloat'
+    : effectiveId === 'toy_feather_wand' || effectiveId === 'default_feather'
+    ? 'animate-toyWandFlutter'
+    : effectiveId === 'toy_spark_ribbon'
+    ? 'animate-toyRibbonTwirl'
+    : 'animate-gentleHop';
+
+  const TOY_IMAGE_MAP: Record<string, string> = {
+    toy_feather_wand: '/assets/props/toy_feather_wand.png',
+    toy_acorn_ball: '/assets/props/toy_acorn_ball.png',
+    toy_ember_ball: '/assets/props/toy_ember_ball.png',
+    toy_spark_ribbon: '/assets/props/toy_spark_ribbon.png',
+    toy_celestial_orb: '/assets/props/toy_celestial_orb.png',
+  };
+  const toyImageHref = TOY_IMAGE_MAP[effectiveId];
+
   return (
     <g
       transform="translate(270, 505)"
-      onClick={disabled ? undefined : onTapToy}
+      onClick={disabled ? undefined : () => onTapToy(effectiveId)}
       style={{ cursor: disabled ? 'default' : 'pointer' }}
       className="outline-none focus:outline-none"
       role={disabled ? undefined : 'button'}
@@ -39,7 +63,7 @@ export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
           : (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onTapToy();
+                onTapToy(effectiveId);
               }
             }
       }
@@ -47,15 +71,25 @@ export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
       {/* Invisible generous tap target */}
       <circle cx="50" cy="50" r="64" fill="transparent" />
 
-      <g transform={isActive ? 'translate(0, -14) scale(1.08)' : ''}>
-        {effectiveId === 'toy_bouncy_orb' && (
+      <g className={activeAnimClass}>
+        {toyImageHref && (
+          <image
+            href={toyImageHref}
+            x="-5"
+            y="-5"
+            width="110"
+            height="110"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        )}
+        {!toyImageHref && effectiveId === 'toy_bouncy_orb' && (
           <g>
             <circle cx="50" cy="52" r="28" fill="#FBBF24" stroke="#D97706" strokeWidth="3" />
             <circle cx="40" cy="42" r="8" fill="#FEF9C3" opacity="0.8" />
           </g>
         )}
 
-        {(effectiveId === 'toy_feather_wand' || effectiveId === 'default_feather') && (
+        {!toyImageHref && effectiveId === 'default_feather' && (
           <g>
             <line x1="20" y1="86" x2="72" y2="26" stroke="#92400E" strokeWidth="5" strokeLinecap="round" />
             <path d="M 70 26 Q 94 10 92 42 Q 72 48 64 34 Z" fill="#3BA99C" stroke="#0F766E" strokeWidth="2" />

@@ -200,13 +200,14 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
   const TROPHY_GUIDE_ITEMS: Array<{
     label: string;
     hint: string;
+    points: number;
     tier: TrophyTier;
   }> = [
-    { label: 'Bronze', hint: 'Start a table', tier: 'bronze' },
-    { label: 'Silver', hint: 'Try all facts', tier: 'silver' },
-    { label: 'Gold', hint: 'All steady', tier: 'gold' },
-    { label: 'Platinum', hint: 'Getting fast', tier: 'platinum' },
-    { label: 'Diamond', hint: 'All mastered', tier: 'diamond' },
+    { label: 'Bronze', hint: 'Start a table', points: 1, tier: 'bronze' },
+    { label: 'Silver', hint: 'Try all facts', points: 2, tier: 'silver' },
+    { label: 'Gold', hint: 'All steady', points: 3, tier: 'gold' },
+    { label: 'Platinum', hint: 'Getting fast', points: 4, tier: 'platinum' },
+    { label: 'Diamond', hint: 'All mastered', points: 5, tier: 'diamond' },
   ];
 
   const renderSectionHeader = (symbol: string, title: string, subtitle: string) => (
@@ -526,31 +527,41 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
         </p>
       </div>
 
-      {/* Trophy Points Progress */}
-      <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm">
-        <TrophyPointsProgressBar trophyPoints={trophyPoints} nextVariant={nextVariant} />
-      </div>
-
-      {/* Shared Trophy Guide */}
-      <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-300 mb-2">
-          Trophy Guide
+      {/* Unified Trophy Guide & Trophy Points */}
+      <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <div className="text-xs font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
+            Trophy Guide &amp; Trophy Points
+          </div>
+          <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+            Each trophy is worth <strong className="text-amber-600 dark:text-amber-300">1 to 5 Trophy Points</strong> depending on its tier. Upgrade trophies from Bronze to Diamond to earn more points, and combine them with Bond Levels to unlock Elemental Styles!
+          </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {TROPHY_GUIDE_ITEMS.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-2xl bg-neutral-950/60 border border-neutral-700/70 p-2.5 flex flex-col items-center text-center"
-            >
-              <svg viewBox="-8 -6 38 44" className="w-24 h-24 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
-                <TrophyGraphic tier={item.tier} />
-              </svg>
-              <div className="text-xs font-black text-white leading-tight mt-1">
-                {item.label}
+
+        <div className="rounded-2xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-3 sm:p-4 text-white border border-neutral-700/90">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {TROPHY_GUIDE_ITEMS.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl bg-neutral-950/60 border border-neutral-700/70 p-2.5 flex flex-col items-center text-center"
+              >
+                <svg viewBox="-8 -6 38 44" className="w-24 h-24 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
+                  <TrophyGraphic tier={item.tier} />
+                </svg>
+                <div className="text-xs font-black text-white leading-tight mt-1">
+                  {item.label}
+                </div>
+                <div className="text-[10px] font-extrabold text-amber-300 mt-0.5">
+                  {item.points} {item.points === 1 ? 'pt' : 'pts'}
+                </div>
+                <div className="text-[10px] text-neutral-300 mt-0.5">{item.hint}</div>
               </div>
-              <div className="text-[10px] text-neutral-300">{item.hint}</div>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-neutral-200/80 dark:border-neutral-800">
+          <TrophyPointsProgressBar trophyPoints={trophyPoints} nextVariant={nextVariant} />
         </div>
       </div>
 

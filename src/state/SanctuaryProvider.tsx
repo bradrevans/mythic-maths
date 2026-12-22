@@ -16,6 +16,7 @@ import {
   CustomPracticeConfig,
   EquippedSlots,
   FactStatsSummary,
+  HotspotId,
   LearnerProfile,
   LearnerSettings,
   PenId,
@@ -686,12 +687,15 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const pen = state.profile.pens[penId];
       if (!pen?.unlocked) return;
       const nextEquipped: EquippedSlots = { ...pen.equippedSlots };
-      if (itemId) {
+      if (itemId && slot !== 'placedHotspots') {
         nextEquipped[slot] = itemId;
-      } else {
+      } else if (slot !== 'placedHotspots') {
         delete nextEquipped[slot];
       }
-      const equippedCount = Object.values(nextEquipped).filter(Boolean).length;
+      const hotspotCount = Object.values(nextEquipped.placedHotspots ?? {}).filter(Boolean).length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+      ).length;
       await persistProfile({
         ...state.profile,
         pens: {
@@ -699,7 +703,93 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           [penId]: {
             ...pen,
             equippedSlots: nextEquipped,
-            cozyLevel: 1 + equippedCount,
+            cozyLevel: 1 + slotCount + hotspotCount,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const placeHotspotItem = useCallback(
+    async (penId: PenId, hotspotId: HotspotId, itemId: string | undefined) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const nextHotspots = { ...(pen.equippedSlots.placedHotspots ?? {}) };
+      if (itemId) {
+        (Object.keys(nextHotspots) as HotspotId[]).forEach((key) => {
+          if (nextHotspots[key] === itemId) {
+            delete nextHotspots[key];
+          }
+        });
+        nextHotspots[hotspotId] = itemId;
+      } else {
+        delete nextHotspots[hotspotId];
+      }
+      const nextEquipped: EquippedSlots = {
+        ...pen.equippedSlots,
+        placedHotspots: nextHotspots,
+      };
+      const hotspotCount = Object.values(nextHotspots).filter(Boolean).length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+      ).length;
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + slotCount + hotspotCount,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const setPlacedHotspots = useCallback(
+    async (
+      penId: PenId,
+      placedHotspots: Partial<Record<HotspotId, string>>,
+      placedHotspotsFlipped?: Partial<Record<HotspotId, boolean>>
+    ) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const cleaned: Partial<Record<HotspotId, string>> = {};
+      const cleanedFlipped: Partial<Record<HotspotId, boolean>> = {};
+      (Object.entries(placedHotspots) as Array<[HotspotId, string | undefined]>).forEach(
+        ([k, v]) => {
+          if (v) {
+            cleaned[k] = v;
+            if (placedHotspotsFlipped?.[k]) {
+              cleanedFlipped[k] = true;
+            }
+          }
+        }
+      );
+      const nextEquipped: EquippedSlots = {
+        ...pen.equippedSlots,
+        placedHotspots: cleaned,
+        placedHotspotsFlipped: cleanedFlipped,
+      };
+      delete nextEquipped.interactive_toy;
+      delete nextEquipped.foreground_prop;
+      const hotspotCount = Object.keys(cleaned).length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+      ).length;
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + slotCount + hotspotCount,
           },
         },
       });
@@ -892,6 +982,8 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       switchActivePen,
       buyShopItem,
       equipShopItem,
+      placeHotspotItem,
+      setPlacedHotspots,
       unlockPen,
       setPetVariant,
       unlockPetVariant,
@@ -919,6 +1011,8 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       switchActivePen,
       buyShopItem,
       equipShopItem,
+      placeHotspotItem,
+      setPlacedHotspots,
       unlockPen,
       setPetVariant,
       unlockPetVariant,

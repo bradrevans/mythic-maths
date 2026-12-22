@@ -88,6 +88,64 @@ const EGG_TAP_MESSAGES: Record<0 | 1 | 2, string[]> = {
   ],
 };
 
+const ITEM_INTERACT_MESSAGES: Record<string, Array<(name: string) => string>> = {
+  toy_acorn_ball: [
+    (n) => `${n} bats the Acorn Ball and chases its bounce!`,
+    (n) => `Boing! ${n} pounces on the Acorn Ball!`,
+    (n) => `${n} nudges the Acorn Ball across the habitat!`,
+  ],
+  toy_ember_ball: [
+    (n) => `${n} leaps after the glowing Ember Ball!`,
+    (n) => `Whoosh! ${n} swats the Ember Ball into a fiery bounce!`,
+    (n) => `${n} can't get enough of the bouncy Ember Ball!`,
+  ],
+  toy_bouncy_orb: [
+    (n) => `${n} hops excitedly after the bouncing orb!`,
+    (n) => `Boing! ${n} bats the bouncy orb into the air!`,
+  ],
+  toy_celestial_orb: [
+    (n) => `${n} gazes in wonder at the floating Celestial Orb!`,
+    (n) => `The Celestial Orb shimmers as ${n} bats at its starlight!`,
+    (n) => `${n} chases the levitating Celestial Orb!`,
+  ],
+  toy_feather_wand: [
+    (n) => `${n} leaps high to swat the fluttering Feather Wand!`,
+    (n) => `Swish! ${n} pounces right at the Feather Wand!`,
+    (n) => `${n} tracks every swoop of the Feather Wand!`,
+  ],
+  toy_spark_ribbon: [
+    (n) => `${n} spins and leaps after the twirling Spark Ribbon!`,
+    (n) => `Dazzling! ${n} tries to catch the sparkling ribbon!`,
+    (n) => `${n} bounds playfully through the Spark Ribbon trails!`,
+  ],
+  treat_ember_berry: [
+    (n) => `${n} happily munches the warm Ember Berry!`,
+    (n) => `Yum! ${n} savors the spicy-sweet Ember Berry!`,
+    (n) => `${n} does a joyful wiggle after tasting the Ember Berry!`,
+  ],
+  treat_cloud_puff: [
+    (n) => `${n} nibbles the fluffy Cloud Puff!`,
+    (n) => `So light and sweet! ${n} loves the Cloud Puff!`,
+    (n) => `${n} bounces happily after a bite of Cloud Puff!`,
+  ],
+  treat_star_fruit: [
+    (n) => `${n} gobbles up a sparkling bite of Star Fruit!`,
+    (n) => `Cosmic crunch! ${n} beams over the Star Fruit!`,
+    (n) => `${n} twinkles with delight after eating Star Fruit!`,
+  ],
+  default: [
+    (n) => `${n} pounces playfully on its favorite toy!`,
+    (n) => `${n} is having a blast playing!`,
+  ],
+};
+
+const POST_PLAY_HAPPY_MESSAGES: Array<(name: string) => string> = [
+  (n) => `${n} is beaming with happiness after playing!`,
+  (n) => `Playtime made ${n} super happy!`,
+  (n) => `${n} lets out a joyful chirp! That was fun!`,
+  (n) => `${n} looks so cheerful and content now!`,
+];
+
 export const SanctuaryScreen: React.FC = () => {
   const {
     state,
@@ -628,6 +686,7 @@ export const SanctuaryScreen: React.FC = () => {
           </div>
         )}
         <HabitatDiorama
+          key={profile.activePenId}
           penId={profile.activePenId}
           speciesId={profile.activePetId}
           equippedSlots={activePen.equippedSlots}
@@ -673,6 +732,22 @@ export const SanctuaryScreen: React.FC = () => {
               soundEngine.playTap();
               pushFlavorToast("Today's treasure chest is already open!");
             }
+          }}
+          onInteractItem={(itemId, phase) => {
+            if (phase === 'happy') {
+              const texts = POST_PLAY_HAPPY_MESSAGES.map((fn) => fn(activePet.customName));
+              const latest = petTapToasts[petTapToasts.length - 1]?.text;
+              const choices = texts.filter((t) => t !== latest);
+              const chosen = choices[Math.floor(Math.random() * choices.length)] ?? texts[0];
+              pushFlavorToast(chosen);
+              return;
+            }
+            const pool = ITEM_INTERACT_MESSAGES[itemId] ?? ITEM_INTERACT_MESSAGES.default;
+            const texts = pool.map((fn) => fn(activePet.customName));
+            const latest = petTapToasts[petTapToasts.length - 1]?.text;
+            const choices = texts.filter((t) => t !== latest);
+            const chosen = choices[Math.floor(Math.random() * choices.length)] ?? texts[0];
+            pushFlavorToast(chosen);
           }}
         />
         {(hatchAnim !== null || dailyChestStage !== null) && (

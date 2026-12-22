@@ -9,13 +9,15 @@ import { EquippedSlots, ShopItem } from '../engine/types';
 import { useSanctuary } from '../state/SanctuaryContext';
 import { ItemCard } from './ItemCard';
 import { PenUnlockCard } from './PenUnlockCard';
+import { PlacementPreviewModal } from './PlacementPreviewModal';
 
 export const ShopDrawer: React.FC = () => {
-  const { state, setShopOpen, setShopTab, buyShopItem, equipShopItem, unlockPen } = useSanctuary();
+  const { state, setShopOpen, setShopTab, buyShopItem, equipShopItem, setPlacedHotspots, unlockPen } = useSanctuary();
   const tab = state.shopTab;
   const [tierFilter, setTierFilter] = useState<0 | 1 | 2 | 3>(0);
   const [adoptingPen, setAdoptingPen] = useState<PenDefinition | null>(null);
   const [petName, setPetName] = useState('');
+  const [placingItem, setPlacingItem] = useState<ShopItem | null>(null);
 
   const profile = state.profile;
   const penPrices = useMemo(
@@ -36,22 +38,12 @@ export const ShopDrawer: React.FC = () => {
       if (item.slot !== 'sky_backdrop') return false;
     } else if (tab === 'universal') {
       if (item.scope !== 'universal' || item.slot === 'sky_backdrop') return false;
-    } else if (
-      tab === 'pen_specific' &&
-      (item.scope !== 'pen_specific' || item.penId !== profile.activePenId)
-    ) {
+    } else {
       return false;
     }
     if (tierFilter !== 0 && item.tier !== tierFilter) return false;
     return true;
   });
-
-  const handleToggleEquip = (item: ShopItem) => {
-    const slotKey = item.slot as keyof EquippedSlots;
-    const isEquipped = activePen.equippedSlots[slotKey] === item.id;
-    if (isEquipped && item.slot === 'sky_backdrop') return;
-    equipShopItem(profile.activePenId, slotKey, isEquipped ? undefined : item.id);
-  };
 
   return (
     <>
@@ -83,9 +75,8 @@ export const ShopDrawer: React.FC = () => {
           <div className="flex gap-1.5">
             {(
               [
-                { id: 'universal', label: 'Universal' },
+                { id: 'universal', label: 'Accessories' },
                 { id: 'backgrounds', label: 'Backgrounds' },
-                { id: 'pen_specific', label: 'This Habitat' },
                 { id: 'new_pens', label: 'New Habitats' },
               ] as const
             ).map((t) => (
@@ -192,8 +183,15 @@ export const ShopDrawer: React.FC = () => {
                   equipped={equipped}
                   canAfford={profile.coins >= item.price}
                   unlockHint={!owned && unlockingPen ? `Unlocks with ${unlockingPen.displayName}` : undefined}
+                  placedHotspots={activePen.equippedSlots.placedHotspots}
                   onBuy={(it) => buyShopItem(it.id)}
-                  onToggleEquip={handleToggleEquip}
+                  onToggleEquip={(it) => {
+                    const sk = it.slot as keyof EquippedSlots;
+                    const eq = activePen.equippedSlots[sk] === it.id;
+                    if (eq && it.slot === 'sky_backdrop') return;
+                    equipShopItem(profile.activePenId, sk, eq ? undefined : it.id);
+                  }}
+                  onOpenPlacement={(it) => setPlacingItem(it)}
                 />
               );
             })
@@ -201,6 +199,19 @@ export const ShopDrawer: React.FC = () => {
         </div>
         </div>
       </div>
+
+      {/* Sanctuary Hotspot Placement Preview Modal */}
+      <PlacementPreviewModal
+        open={Boolean(placingItem)}
+        item={placingItem}
+        penId={profile.activePenId}
+        equippedSlots={activePen.equippedSlots}
+        onCancel={() => setPlacingItem(null)}
+        onConfirm={(nextHotspots, nextFlipped) => {
+          void setPlacedHotspots(profile.activePenId, nextHotspots, nextFlipped);
+          setPlacingItem(null);
+        }}
+      />
 
       {/* Name newly adopted companion modal */}
       <Modal

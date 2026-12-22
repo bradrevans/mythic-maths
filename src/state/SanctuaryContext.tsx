@@ -5,6 +5,7 @@ import {
   CustomPracticeConfig,
   EquippedSlots,
   FactStatsSummary,
+  HotspotId,
   LearnerProfile,
   LearnerSettings,
   PenId,
@@ -38,7 +39,7 @@ export interface SessionSummaryData {
   };
 }
 
-export type ShopTab = 'universal' | 'backgrounds' | 'pen_specific' | 'new_pens';
+export type ShopTab = 'universal' | 'backgrounds' | 'new_pens';
 
 export interface SanctuaryState {
   isLoading: boolean;
@@ -90,6 +91,12 @@ export interface SanctuaryContextValue {
   switchActivePen: (penId: PenId) => Promise<void>;
   buyShopItem: (itemId: string) => Promise<boolean>;
   equipShopItem: (penId: PenId, slot: keyof EquippedSlots, itemId: string | undefined) => Promise<void>;
+  placeHotspotItem: (penId: PenId, hotspotId: HotspotId, itemId: string | undefined) => Promise<void>;
+  setPlacedHotspots: (
+    penId: PenId,
+    placedHotspots: Partial<Record<HotspotId, string>>,
+    placedHotspotsFlipped?: Partial<Record<HotspotId, boolean>>
+  ) => Promise<void>;
   unlockPen: (penId: PenId, customName: string) => Promise<boolean>;
   setPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
   unlockPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;

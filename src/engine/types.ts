@@ -44,6 +44,8 @@ export interface ShopItem {
   description: string;
 }
 
+export type HotspotId = 'left_front' | 'left_mid' | 'right_mid' | 'right_front';
+
 export interface EquippedSlots {
   sky_backdrop?: string;
   ground_terrain?: string;
@@ -52,6 +54,8 @@ export interface EquippedSlots {
   foreground_prop?: string;
   interactive_toy?: string;
   ambient_fx?: string;
+  placedHotspots?: Partial<Record<HotspotId, string>>;
+  placedHotspotsFlipped?: Partial<Record<HotspotId, boolean>>;
 }
 
 export interface OwnedPet {
