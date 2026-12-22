@@ -33,7 +33,9 @@ export function createDefaultProfile(
       ? 'ember_nest'
       : starterSpecies === 'gryphon'
       ? 'windspire_roost'
-      : 'starlight_glade';
+      : starterSpecies === 'unicorn'
+      ? 'starlight_glade'
+      : 'phoenix_sanctum';
 
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -73,6 +75,16 @@ export function createDefaultProfile(
         hatchQuestsCompleted: 0,
         activeVariant: 'base',
       },
+      phoenix: {
+        speciesId: 'phoenix',
+        displayName: 'Solar Phoenix',
+        customName: starterSpecies === 'phoenix' ? starterPetName : 'Blaze',
+        bondLevel: 1,
+        totalQuestionsWithPet: 0,
+        adoptedAtTimestamp: starterSpecies === 'phoenix' ? nowMs : 0,
+        hatchQuestsCompleted: 0,
+        activeVariant: 'base',
+      },
     },
     pens: {
       ember_nest: {
@@ -91,6 +103,12 @@ export function createDefaultProfile(
         penId: 'starlight_glade',
         unlocked: starterPen === 'starlight_glade',
         equippedSlots: { sky_backdrop: getDefaultPenBackgroundId('starlight_glade') },
+        cozyLevel: 1,
+      },
+      phoenix_sanctum: {
+        penId: 'phoenix_sanctum',
+        unlocked: starterPen === 'phoenix_sanctum',
+        equippedSlots: { sky_backdrop: getDefaultPenBackgroundId('phoenix_sanctum') },
         cozyLevel: 1,
       },
     },
@@ -165,6 +183,12 @@ export function migrateProfile(
           candidate.pets?.unicorn?.hatchQuestsCompleted ??
           (candidate.onboardingCompleted ? 3 : 0),
       },
+      phoenix: {
+        ...base.pets.phoenix,
+        ...(candidate.pets?.phoenix ?? {}),
+        hatchQuestsCompleted:
+          candidate.pets?.phoenix?.hatchQuestsCompleted ?? 0,
+      },
     },
     pens: {
       ember_nest: {
@@ -189,6 +213,18 @@ export function migrateProfile(
         equippedSlots: {
           sky_backdrop: getDefaultPenBackgroundId('starlight_glade'),
           ...(candidate.pens?.starlight_glade?.equippedSlots ?? {}),
+        },
+      },
+      phoenix_sanctum: {
+        ...base.pens.phoenix_sanctum,
+        ...(candidate.pens?.phoenix_sanctum ?? {}),
+        equippedSlots: {
+          ...(candidate.pens?.phoenix_sanctum?.equippedSlots ?? {}),
+          sky_backdrop:
+            !candidate.pens?.phoenix_sanctum?.unlocked ||
+            !candidate.pens?.phoenix_sanctum?.equippedSlots?.sky_backdrop
+              ? getDefaultPenBackgroundId('phoenix_sanctum')
+              : candidate.pens.phoenix_sanctum.equippedSlots.sky_backdrop,
         },
       },
     },

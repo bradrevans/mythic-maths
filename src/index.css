@@ -104,6 +104,47 @@
   animation: playfulPounce 1.5s linear infinite;
 }
 
+@keyframes trotBounce {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-13px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-18px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-13px) rotate(1.5deg);
+  }
+}
+
+.animate-trotBounce {
+  animation: trotBounce 0.6s linear infinite;
+}
+
+@keyframes chestRock {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-5deg);
+  }
+  45% {
+    transform: rotate(5deg);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+  85% {
+    transform: rotate(2deg);
+  }
+}
+
+.animate-chestRock {
+  animation: chestRock 0.55s ease-in-out;
+}
+
 @keyframes eggRock {
   0%, 76%, 100% {
     transform: rotate(0deg);
@@ -132,30 +173,27 @@
 }
 
 @keyframes eggRockFrequent {
-  0%, 30%, 100% {
+  0%, 38%, 88%, 100% {
     transform: rotate(0deg);
   }
-  40% {
+  46% {
+    transform: rotate(-4.5deg);
+  }
+  56% {
+    transform: rotate(4.5deg);
+  }
+  66% {
     transform: rotate(-3deg);
   }
-  52% {
-    transform: rotate(3deg);
-  }
-  64% {
-    transform: rotate(-2.5deg);
-  }
   76% {
-    transform: rotate(2.5deg);
-  }
-  88% {
-    transform: rotate(-1.5deg);
+    transform: rotate(2deg);
   }
 }
 
 .animate-eggRockFrequent {
   transform-box: fill-box;
   transform-origin: 50% 92%;
-  animation: eggRockFrequent 1.5s ease-in-out infinite;
+  animation: eggRockFrequent 1s ease-in-out infinite;
 }
 
 @keyframes eggShake {
@@ -201,6 +239,23 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: trophySparkle 1.8s ease-in-out infinite;
+}
+
+@keyframes keyTwinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.45) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25) rotate(25deg);
+  }
+}
+
+.animate-keyTwinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: keyTwinkle 0.85s ease-in-out infinite;
 }
 
 @layer base {

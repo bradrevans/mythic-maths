@@ -38,6 +38,7 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
     factStats: state.factStats,
     attempts: state.attempts,
     earnedRelics: profile.earnedRelics,
+    pet: activePet,
   });
 
   const currentEquipped = activePet.activeVariant ?? 'base';
@@ -67,7 +68,7 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
               {activePet.customName}&apos;s Styles
             </h2>
             <p className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
-              Unlock styles by earning Trophy Points
+              Earn Trophy Points &amp; build Bond with {activePet.customName} (Bond Lv.{activePet.bondLevel})
             </p>
           </div>
           <button
@@ -100,8 +101,8 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
             </div>
             <div className="text-[11px] font-bold text-neutral-600 dark:text-neutral-300">
               {nextVariant
-                ? `Next: ${nextVariant.label} (${trophyPoints} / ${nextVariant.requiredPoints} pts)`
-                : 'All Elemental Styles unlocked!'}
+                ? `Next: ${nextVariant.label} (${nextVariant.requiredPoints} pts · Bond Lv.${nextVariant.requiredBondLevel})`
+                : `All Elemental Styles unlocked for ${activePet.customName}!`}
             </div>
             <p className="text-[10px] text-neutral-400 dark:text-neutral-500">
               Bronze 1pt · Silver 2pts · Gold 3pts · Platinum 4pts · Diamond 5pts
@@ -173,9 +174,14 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
                   Equip {selectedMeta.label} Style
                 </Button>
               ) : (
-                <div className="min-h-[48px] px-4 py-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-2 text-base font-extrabold text-neutral-600 dark:text-neutral-300">
+                <div className="min-h-[48px] px-4 py-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-2 text-sm font-extrabold text-neutral-600 dark:text-neutral-300 text-center">
                   <span aria-hidden="true">🔒</span>
-                  <span>{selectedMeta.unlockHint}</span>
+                  <span>
+                    {trophyPoints >= selectedMeta.requiredPoints &&
+                    activePet.bondLevel < selectedMeta.requiredBondLevel
+                      ? `Reach Bond Lv.${selectedMeta.requiredBondLevel} with ${activePet.customName} (Now Lv.${activePet.bondLevel})`
+                      : selectedMeta.unlockHint}
+                  </span>
                 </div>
               )}
             </div>
@@ -218,11 +224,13 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
                       Unlocked
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-200/80 dark:bg-neutral-800 px-2.5 py-0.5 text-xs font-extrabold text-neutral-700 dark:text-neutral-200">
-                      <span className="text-sm leading-none" aria-hidden="true">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-200/80 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
+                      <span className="text-xs leading-none" aria-hidden="true">
                         🔒
                       </span>
-                      <span>{v.requiredPoints} pts</span>
+                      <span>
+                        {v.requiredPoints} pts · Lv.{v.requiredBondLevel}
+                      </span>
                     </span>
                   )}
                 </button>

@@ -3,8 +3,13 @@ import { soundEngine } from '../audio/soundEngine';
 import { getLockedPenUnlockPrices, PENS } from '../data/pens';
 import { getDefaultPenBackgroundId, SHOP_ITEMS_BY_ID } from '../data/shopCatalog';
 import { systemClock } from '../engine/clock';
-import { calculateDailyReturnBonus } from '../engine/economy';
+import { calculateDailyStreakBonus } from '../engine/economy';
 import { computeAllFactStats } from '../engine/mastery';
+import {
+  getBondLevelForQuestions,
+  getUnlockedPetVariants,
+  PET_VARIANTS,
+} from '../engine/petVariants';
 import {
   AccentColor,
   AttemptRecord,
@@ -32,7 +37,7 @@ import {
 const SCREEN_PATHS: Record<AppScreen, string> = {
   sanctuary: '/sanctuary',
   practice: '/practice',
-  atlas: '/atlas',
+  atlas: '/trophies',
   parents: '/parents',
   custom_setup: '/quests',
   active_practice: '/play',
@@ -42,6 +47,7 @@ const SCREEN_PATHS: Record<AppScreen, string> = {
 function parseRouteFromPath(rawPathname: string): { screen: AppScreen; shopOpen: boolean } {
   const pathname = rawPathname.replace(/\/+$/, '') || '/';
   if (pathname === '/shop') return { screen: 'sanctuary', shopOpen: true };
+  if (pathname === '/atlas') return { screen: 'atlas', shopOpen: false };
   for (const [screen, path] of Object.entries(SCREEN_PATHS)) {
     if (pathname === path || pathname.startsWith(`${path}/`)) {
       return { screen: screen as AppScreen, shopOpen: false };
@@ -65,7 +71,9 @@ type Action =
   | { type: 'SET_SHOP_OPEN'; open: boolean; tab?: ShopTab }
   | { type: 'SET_SHOP_TAB'; tab: ShopTab }
   | { type: 'DISMISS_DAILY_BONUS' }
+  | { type: 'TRIGGER_DEBUG_DAILY_BONUS'; profile: LearnerProfile; dailyBonusCoins: number }
   | { type: 'CLEAR_JUST_HATCHED' }
+  | { type: 'CLEAR_JUST_UNLOCKED_VARIANTS' }
   | { type: 'SET_PARENT_UNLOCKED'; unlocked: boolean }
   | { type: 'SYNC_HISTORY'; screen: AppScreen; shopOpen: boolean }
   | { type: 'START_QUEST'; config: CustomPracticeConfig; label: string; presetId?: string }
@@ -78,6 +86,8 @@ type Action =
       factStats: Record<string, FactStatsSummary>;
       summary: SessionSummaryData;
       justHatchedPetId?: SpeciesId | null;
+      justUnlockedVariants?: PetVariant[];
+      dailyBonusCoins?: number;
     };
 
 function getInitialState(): SanctuaryState {
@@ -101,6 +111,7 @@ function getInitialState(): SanctuaryState {
     lastSessionSummary: null,
     parentUnlocked: false,
     justHatchedPetId: null,
+    justUnlockedVariants: [],
   };
 }
 
@@ -156,8 +167,18 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
       };
     case 'DISMISS_DAILY_BONUS':
       return { ...state, dailyBonusCoins: 0 };
+    case 'TRIGGER_DEBUG_DAILY_BONUS':
+      return {
+        ...state,
+        profile: action.profile,
+        dailyBonusCoins: action.dailyBonusCoins,
+        activeScreen: 'sanctuary',
+        shopOpen: false,
+      };
     case 'CLEAR_JUST_HATCHED':
       return { ...state, justHatchedPetId: null };
+    case 'CLEAR_JUST_UNLOCKED_VARIANTS':
+      return { ...state, justUnlockedVariants: [] };
     case 'START_QUEST':
       return {
         ...state,
@@ -176,6 +197,11 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
         everFluentMap: action.everFluentMap,
         factStats: action.factStats,
         justHatchedPetId: action.justHatchedPetId ?? state.justHatchedPetId,
+        justUnlockedVariants:
+          action.justUnlockedVariants && action.justUnlockedVariants.length > 0
+            ? action.justUnlockedVariants
+            : state.justUnlockedVariants,
+        dailyBonusCoins: action.dailyBonusCoins ?? state.dailyBonusCoins,
         lastSessionSummary: action.summary,
         activeScreen: 'session_summary',
       };
@@ -201,41 +227,15 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const today = systemClock.todayDateString();
     const now = systemClock.nowMs();
     let updatedProfile = profile;
-    let dailyBonusCoins = 0;
+    const dailyBonusCoins = profile.pendingDailyBonusCoins ?? 0;
 
-    const activePetHatched =
-      (profile.pets[profile.activePetId]?.hatchQuestsCompleted ?? 3) >= 3;
-
-    if (profile.onboardingCompleted && activePetHatched) {
-      const bonus = calculateDailyReturnBonus(
-        profile.lastLoginDate,
-        today,
-        profile.lastActiveTimestamp,
-        now
-      );
-      const existingPending = profile.pendingDailyBonusCoins ?? 0;
-      if (bonus > 0) {
-        // Keep existing unclaimed reward without stacking across consecutive days
-        const nextPending = existingPending > 0 ? existingPending : bonus;
-        dailyBonusCoins = nextPending;
-        updatedProfile = {
-          ...profile,
-          pendingDailyBonusCoins: nextPending,
-          lastLoginDate: today,
-          lastActiveTimestamp: now,
-        };
-        await adapter.saveProfile(updatedProfile);
-      } else {
-        dailyBonusCoins = existingPending;
-        if (profile.lastLoginDate !== today) {
-          updatedProfile = {
-            ...profile,
-            lastLoginDate: today,
-            lastActiveTimestamp: now,
-          };
-          await adapter.saveProfile(updatedProfile);
-        }
-      }
+    if (profile.lastLoginDate !== today) {
+      updatedProfile = {
+        ...profile,
+        lastLoginDate: today,
+        lastActiveTimestamp: now,
+      };
+      await adapter.saveProfile(updatedProfile);
     }
 
     soundEngine.setEnabled(updatedProfile.settings.soundEnabled);
@@ -450,45 +450,102 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }
 
+      const activePet = state.profile.pets[state.profile.activePetId];
+      const prevVariants = getUnlockedPetVariants({
+        factStats: state.factStats,
+        attempts: state.attempts,
+        earnedRelics: state.profile.earnedRelics,
+        pet: activePet,
+      }).unlocked;
+
       const allAttempts = [...state.attempts, ...params.sessionAttempts];
       const allSessions = [...state.sessions, params.session];
       const totalEarned = params.session.coinsEarned + params.session.completionBonus;
-      const activePet = state.profile.pets[state.profile.activePetId];
       const updatedQuestionsWithPet =
         activePet.totalQuestionsWithPet + params.session.totalQuestions;
-      const newBondLevel = Math.max(1, 1 + Math.floor(updatedQuestionsWithPet / 20));
+      const newBondLevel = getBondLevelForQuestions(updatedQuestionsWithPet);
       const prevHatchQuests = activePet.hatchQuestsCompleted ?? 3;
       const nextHatchQuests =
         params.session.totalQuestions > 0 && prevHatchQuests < 3
           ? Math.min(3, prevHatchQuests + 1)
           : prevHatchQuests;
+      const updatedPet = {
+        ...activePet,
+        totalQuestionsWithPet: updatedQuestionsWithPet,
+        bondLevel: newBondLevel,
+        hatchQuestsCompleted: nextHatchQuests,
+      };
+
+      const mergedRelics = Array.from(
+        new Set([...state.profile.earnedRelics, ...params.newlyEarnedRelics])
+      );
+
+      const factStats = computeAllFactStats(allAttempts, {
+        rollingWindowSize: state.profile.settings.rollingWindowSize,
+        fluencyThresholdMs: state.profile.settings.fluencyThresholdMs,
+        everFluentMap: nextEverFluent,
+      });
+
+      const nextVariants = getUnlockedPetVariants({
+        factStats,
+        attempts: allAttempts,
+        earnedRelics: mergedRelics,
+        pet: updatedPet,
+      }).unlocked;
+
+      const newlyUnlockedVariants: PetVariant[] = PET_VARIANTS.filter(
+        (v) => v.id !== 'base' && !prevVariants[v.id] && nextVariants[v.id]
+      ).map((v) => v.id);
+
+      const today = systemClock.todayDateString();
+      const petWasAlreadyHatched = prevHatchQuests >= 3;
+      const lastChestDate = state.profile.lastDailyChestDate;
+      let earnedDailyChestCoins = 0;
+      let nextDailyStreak = state.profile.dailyBonusStreak ?? 0;
+      let nextLastDailyChestDate = lastChestDate;
+
+      if (
+        state.profile.onboardingCompleted &&
+        petWasAlreadyHatched &&
+        params.session.totalQuestions > 0 &&
+        lastChestDate !== today
+      ) {
+        const streakResult = calculateDailyStreakBonus({
+          lastLoginDate: lastChestDate || '1970-01-01',
+          todayDate: today,
+          currentStreak: state.profile.dailyBonusStreak ?? 0,
+        });
+        if (streakResult.coins > 0) {
+          earnedDailyChestCoins = streakResult.coins;
+          nextDailyStreak = streakResult.nextStreak;
+          nextLastDailyChestDate = today;
+        }
+      }
+
+      const nextPendingDaily =
+        earnedDailyChestCoins > 0
+          ? earnedDailyChestCoins
+          : state.profile.pendingDailyBonusCoins;
 
       const nextProfile: LearnerProfile = {
         ...state.profile,
         coins: state.profile.coins + totalEarned,
         lifetimeCoinsEarned: state.profile.lifetimeCoinsEarned + totalEarned,
-        earnedRelics: Array.from(
-          new Set([...state.profile.earnedRelics, ...params.newlyEarnedRelics])
+        earnedRelics: mergedRelics,
+        unlockedElementalVariants: Array.from(
+          new Set([...(state.profile.unlockedElementalVariants ?? []), ...newlyUnlockedVariants])
         ),
         pets: {
           ...state.profile.pets,
-          [state.profile.activePetId]: {
-            ...activePet,
-            totalQuestionsWithPet: updatedQuestionsWithPet,
-            bondLevel: newBondLevel,
-            hatchQuestsCompleted: nextHatchQuests,
-          },
+          [state.profile.activePetId]: updatedPet,
         },
+        pendingDailyBonusCoins: nextPendingDaily,
+        dailyBonusStreak: nextDailyStreak,
+        lastDailyChestDate: nextLastDailyChestDate,
         lastActiveTimestamp: systemClock.nowMs(),
       };
 
       await adapter.saveProfile(nextProfile);
-
-      const factStats = computeAllFactStats(allAttempts, {
-        rollingWindowSize: nextProfile.settings.rollingWindowSize,
-        fluencyThresholdMs: nextProfile.settings.fluencyThresholdMs,
-        everFluentMap: nextEverFluent,
-      });
 
       if (typeof window !== 'undefined') {
         window.history.replaceState(
@@ -509,16 +566,20 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           prevHatchQuests < 3 && nextHatchQuests === 3
             ? state.profile.activePetId
             : null,
+        justUnlockedVariants: newlyUnlockedVariants,
+        dailyBonusCoins: nextPendingDaily ?? 0,
         summary: {
           session: params.session,
           questLabel: state.activeQuestLabel,
           newlyEarnedRelics: params.newlyEarnedRelics,
+          newlyUnlockedVariants,
+          earnedDailyKey: earnedDailyChestCoins > 0,
           upgradedFactKeys: params.upgradedFactKeys,
           coinsBreakdown: params.coinsBreakdown,
         },
       });
     },
-    [adapter, state.activeQuestLabel, state.attempts, state.everFluentMap, state.profile, state.sessions]
+    [adapter, state.activeQuestLabel, state.attempts, state.everFluentMap, state.factStats, state.profile, state.sessions]
   );
 
   const saveCustomPreset = useCallback(
@@ -586,6 +647,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!state.profile) return false;
       const item = SHOP_ITEMS_BY_ID[itemId];
       if (!item || item.slot === 'pen_unlock') return false;
+      if (item.slot === 'sky_backdrop' && item.tier === 1) return false;
       if (state.profile.unlockedItems.includes(itemId)) return true;
       if (state.profile.coins < item.price) return false;
 
@@ -669,8 +731,8 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ...existingPen,
             unlocked: true,
             equippedSlots: {
-              sky_backdrop: defaultBg,
               ...existingPen.equippedSlots,
+              sky_backdrop: defaultBg,
             },
           },
         },
@@ -736,6 +798,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dispatch({ type: 'CLEAR_JUST_HATCHED' });
   }, []);
 
+  const clearJustUnlockedVariants = useCallback(() => {
+    dispatch({ type: 'CLEAR_JUST_UNLOCKED_VARIANTS' });
+  }, []);
+
   const updateSettings = useCallback(
     async (partial: Partial<LearnerSettings>) => {
       if (!state.profile) return;
@@ -772,6 +838,44 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dispatch({ type: 'NAVIGATE', screen: 'sanctuary' });
   }, [adapter, loadAllFromStorage]);
 
+  const setDebugCoins = useCallback(
+    async (amount: number) => {
+      const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV;
+      if (!isDev || !state.profile) return;
+      const nextCoins = Number.isFinite(amount) ? Math.max(0, Math.trunc(amount)) : 0;
+      const diff = nextCoins - state.profile.coins;
+      const nextProfile: LearnerProfile = {
+        ...state.profile,
+        coins: nextCoins,
+        lifetimeCoinsEarned:
+          diff > 0
+            ? state.profile.lifetimeCoinsEarned + diff
+            : state.profile.lifetimeCoinsEarned,
+      };
+      await persistProfile(nextProfile);
+    },
+    [persistProfile, state.profile]
+  );
+
+  const triggerDebugDailyBonus = useCallback(async () => {
+    const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV;
+    if (!isDev || !state.profile) return;
+    const nextStreak = Math.min(7, (state.profile.dailyBonusStreak ?? 0) + 1);
+    const rewards = [15, 20, 25, 30, 40, 50, 60];
+    const bonus = rewards[nextStreak - 1] ?? 15;
+    const nextProfile: LearnerProfile = {
+      ...state.profile,
+      pendingDailyBonusCoins: bonus,
+      dailyBonusStreak: nextStreak,
+    };
+    await adapter.saveProfile(nextProfile);
+    dispatch({
+      type: 'TRIGGER_DEBUG_DAILY_BONUS',
+      profile: nextProfile,
+      dailyBonusCoins: bonus,
+    });
+  }, [adapter, state.profile]);
+
   const value = useMemo(
     () => ({
       state,
@@ -792,10 +896,13 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setPetVariant,
       unlockPetVariant,
       clearJustHatched,
+      clearJustUnlockedVariants,
       updateSettings,
       exportDataJson,
       importDataJson,
       resetAllData,
+      setDebugCoins,
+      triggerDebugDailyBonus,
     }),
     [
       state,
@@ -816,10 +923,13 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setPetVariant,
       unlockPetVariant,
       clearJustHatched,
+      clearJustUnlockedVariants,
       updateSettings,
       exportDataJson,
       importDataJson,
       resetAllData,
+      setDebugCoins,
+      triggerDebugDailyBonus,
     ]
   );
 

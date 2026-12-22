@@ -7,6 +7,7 @@ interface ItemCardProps {
   owned: boolean;
   equipped: boolean;
   canAfford: boolean;
+  unlockHint?: string;
   onBuy: (item: ShopItem) => void;
   onToggleEquip: (item: ShopItem) => void;
 }
@@ -16,6 +17,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   owned,
   equipped,
   canAfford,
+  unlockHint,
   onBuy,
   onToggleEquip,
 }) => {
@@ -63,6 +65,10 @@ export const ItemCard: React.FC<ItemCardProps> = ({
                 ? '✓ Equipped'
                 : '✓ Equipped (Tap to Remove)'
               : 'Equip in Habitat'}
+          </Button>
+        ) : unlockHint ? (
+          <Button size="sm" variant="secondary" disabled className="w-full">
+            🔒 {unlockHint}
           </Button>
         ) : (
           <Button

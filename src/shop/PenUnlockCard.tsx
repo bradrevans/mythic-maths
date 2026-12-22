@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '../components/common/Button';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
-import { CREATURES } from '../data/creatures';
 import { PenDefinition } from '../data/pens';
 
 interface PenUnlockCardProps {
@@ -19,18 +18,26 @@ export const PenUnlockCard: React.FC<PenUnlockCardProps> = ({
   canAfford,
   onUnlockClick,
 }) => {
-  const creature = CREATURES[pen.speciesId];
-
   return (
-    <div className="rounded-2xl border-2 border-amber-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-4 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+    <div
+      className={`rounded-2xl border-2 p-3.5 transition-all flex items-center justify-between gap-3 ${
+        unlocked
+          ? 'border-amber-200 dark:border-amber-700/60 bg-white dark:bg-neutral-900'
+          : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900'
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
         <PetActorSvg speciesId={pen.speciesId} size={64} />
-        <div>
-          <div className="font-black text-neutral-900 dark:text-neutral-100">{pen.displayName}</div>
-          <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-            Includes {creature.displayName}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="font-black text-sm text-neutral-900 dark:text-neutral-100">
+              {pen.displayName}
+            </div>
+            <span className="shrink-0 rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[10px] font-bold text-neutral-600 dark:text-neutral-300">
+              Tier {pen.tier}
+            </span>
           </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{pen.description}</p>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">{pen.description}</p>
         </div>
       </div>
 

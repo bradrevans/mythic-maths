@@ -1,5 +1,5 @@
-export type SpeciesId = 'dragon' | 'gryphon' | 'unicorn';
-export type PenId = 'ember_nest' | 'windspire_roost' | 'starlight_glade';
+export type SpeciesId = 'dragon' | 'gryphon' | 'unicorn' | 'phoenix';
+export type PenId = 'ember_nest' | 'windspire_roost' | 'starlight_glade' | 'phoenix_sanctum';
 export type PetVariant = 'base' | 'solar' | 'frost' | 'storm' | 'celestial' | 'prismatic';
 export type PetPose = 'idle' | 'happy' | 'play' | 'sleep';
 export type PracticeMode = 'custom_practice';
@@ -188,6 +188,7 @@ export interface LearnerSettings {
     subtraction?: boolean;
   };
   eggHatchGuideSeen?: boolean;
+  dailyChestGuideSeen?: boolean;
 }
 
 export interface LearnerProfile {
@@ -207,6 +208,8 @@ export interface LearnerProfile {
   lastLoginDate: string;
   lastActiveTimestamp?: number;
   pendingDailyBonusCoins?: number;
+  dailyBonusStreak?: number;
+  lastDailyChestDate?: string;
   onboardingCompleted?: boolean;
 }
 

@@ -757,7 +757,7 @@ export const ActivePracticeScreen: React.FC = () => {
                         }}
                         aria-label="How column working helpers work"
                         title="How it works"
-                        className="h-9 w-9 rounded-full bg-amber-100 dark:bg-amber-900/50 border-2 border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-200 font-black text-base flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-transform"
+                        className="h-8 w-8 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-600 dark:text-neutral-300 hover:border-amber-400 flex items-center justify-center transition-colors"
                       >
                         ?
                       </button>
@@ -854,13 +854,14 @@ export const ActivePracticeScreen: React.FC = () => {
           })()}
           </div>
 
-          {/* Pre-answer Helper Dots (keep space reserved on feedback so card doesn't reflow) */}
+          {/* Pre-answer Helper Dots / Ten-Frame / Part-Whole Bar */}
           {config.showVisualHintBeforeAnswer && (
             <div className={`mt-3 ${feedback ? 'invisible pointer-events-none' : ''}`}>
               <VisualArrayHint
                 factorA={currentQuestion.factorA}
                 factorB={currentQuestion.factorB}
                 operation={currentQuestion.operation ?? config.operation ?? 'multiplication'}
+                missingSlot={currentQuestion.missingSlot}
               />
             </div>
           )}
@@ -868,7 +869,7 @@ export const ActivePracticeScreen: React.FC = () => {
         </div>
 
         {/* Numpad / Post-Answer Feedback Slot (exact keypad height so card stays stationary) */}
-        <div className="w-full min-h-[268px] sm:min-h-[332px] flex items-center justify-center">
+        <div className="w-full min-h-[320px] sm:min-h-[360px] flex items-center justify-center">
           {feedback ? (
             <div
               className={`w-full rounded-3xl p-4 sm:p-5 text-center font-extrabold space-y-3 shadow-md border-2 ${
@@ -902,7 +903,7 @@ export const ActivePracticeScreen: React.FC = () => {
                   className="w-full sm:w-auto min-w-[220px]"
                   autoFocus
                 >
-                  {isLastQuestion ? 'See Results 🎉' : 'Next Question →'}
+                  {isLastQuestion ? 'See Results 🎉' : 'Next Question'}
                 </Button>
               </div>
             </div>

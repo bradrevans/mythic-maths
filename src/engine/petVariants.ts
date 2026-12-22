@@ -24,6 +24,7 @@ export interface PetVariantMeta {
   id: PetVariant;
   label: string;
   requiredPoints: number;
+  requiredBondLevel: number;
   unlockHint: string;
   dotColor: string;
 }
@@ -39,11 +40,30 @@ export const TROPHY_TIER_POINTS: Record<TrophyTier, number> = {
 
 export const MAX_TROPHY_POINTS = 170;
 
+export const BOND_LEVEL_THRESHOLDS = [0, 20, 60, 120, 200, 300] as const;
+export const MAX_BOND_QUESTIONS = BOND_LEVEL_THRESHOLDS[BOND_LEVEL_THRESHOLDS.length - 1];
+
+export function getBondLevelForQuestions(totalQuestions: number): number {
+  let level = 1;
+  for (let i = 1; i < BOND_LEVEL_THRESHOLDS.length; i++) {
+    if (totalQuestions >= BOND_LEVEL_THRESHOLDS[i]) {
+      level = i + 1;
+    }
+  }
+  return level;
+}
+
+export function getQuestionsForBondLevel(level: number): number {
+  const idx = Math.max(0, Math.min(BOND_LEVEL_THRESHOLDS.length - 1, level - 1));
+  return BOND_LEVEL_THRESHOLDS[idx];
+}
+
 export const PET_VARIANTS: PetVariantMeta[] = [
   {
     id: 'base',
     label: 'Classic',
     requiredPoints: 0,
+    requiredBondLevel: 1,
     unlockHint: 'Starter look',
     dotColor: '#F59E0B',
   },
@@ -51,35 +71,40 @@ export const PET_VARIANTS: PetVariantMeta[] = [
     id: 'frost',
     label: 'Frost',
     requiredPoints: 5,
-    unlockHint: '5 Trophy Points',
+    requiredBondLevel: 2,
+    unlockHint: '5 Trophy Points · Bond Lv.2',
     dotColor: '#0EA5E9',
   },
   {
     id: 'solar',
     label: 'Solar',
     requiredPoints: 20,
-    unlockHint: '20 Trophy Points',
+    requiredBondLevel: 3,
+    unlockHint: '20 Trophy Points · Bond Lv.3',
     dotColor: '#EA580C',
   },
   {
     id: 'storm',
     label: 'Storm',
     requiredPoints: 50,
-    unlockHint: '50 Trophy Points',
+    requiredBondLevel: 4,
+    unlockHint: '50 Trophy Points · Bond Lv.4',
     dotColor: '#7C3AED',
   },
   {
     id: 'celestial',
     label: 'Celestial',
     requiredPoints: 100,
-    unlockHint: '100 Trophy Points',
+    requiredBondLevel: 5,
+    unlockHint: '100 Trophy Points · Bond Lv.5',
     dotColor: '#4338CA',
   },
   {
     id: 'prismatic',
     label: 'Prismatic',
     requiredPoints: 150,
-    unlockHint: '150 Trophy Points',
+    requiredBondLevel: 6,
+    unlockHint: '150 Trophy Points · Bond Lv.6',
     dotColor: '#EC4899',
   },
 ];
@@ -89,12 +114,13 @@ export function getUnlockedPetVariants(params: {
   attempts: AttemptRecord[];
   earnedRelics?: string[];
   chosenVariants?: PetVariant[];
+  pet?: OwnedPet | null;
 }): {
   unlocked: Record<PetVariant, boolean>;
   trophyPoints: number;
   nextVariant: PetVariantMeta | null;
 } {
-  const { factStats, attempts, earnedRelics = [] } = params;
+  const { factStats, attempts, earnedRelics = [], pet } = params;
   const attemptedKeys = new Set(attempts.map((a) => getAttemptFactKey(a)));
   const relicSet = new Set(earnedRelics);
 
@@ -130,13 +156,14 @@ export function getUnlockedPetVariants(params: {
       TROPHY_TIER_POINTS[getDivisionTableTier(t, divStats, attemptedKeys)];
   }
 
+  const bondLevel = pet ? pet.bondLevel ?? 1 : Infinity;
   const unlocked: Record<PetVariant, boolean> = {
     base: true,
-    frost: trophyPoints >= 5,
-    solar: trophyPoints >= 20,
-    storm: trophyPoints >= 50,
-    celestial: trophyPoints >= 100,
-    prismatic: trophyPoints >= 150,
+    frost: trophyPoints >= 5 && bondLevel >= 2,
+    solar: trophyPoints >= 20 && bondLevel >= 3,
+    storm: trophyPoints >= 50 && bondLevel >= 4,
+    celestial: trophyPoints >= 100 && bondLevel >= 5,
+    prismatic: trophyPoints >= 150 && bondLevel >= 6,
   };
 
   const nextVariant =

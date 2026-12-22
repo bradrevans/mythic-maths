@@ -9,7 +9,7 @@ import {
   PRESET_PET_NAMES,
   sanitizePetNickname,
 } from '../data/constants';
-import { CREATURE_LIST } from '../data/creatures';
+import { STARTER_CREATURE_LIST } from '../data/creatures';
 import {
   CurriculumStage,
   getQuestTimerBadge,
@@ -293,7 +293,7 @@ export const OnboardingScreen: React.FC = () => {
             </div>
             <div className="pt-1 sm:pt-2">
               <Button size="lg" onClick={() => goToStep(2)}>
-                Start Adventure →
+                Start Adventure
               </Button>
             </div>
           </div>
@@ -310,7 +310,7 @@ export const OnboardingScreen: React.FC = () => {
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {CREATURE_LIST.map((c) => {
+              {STARTER_CREATURE_LIST.map((c) => {
                 const active = selectedSpecies === c.speciesId;
                 return (
                   <button
@@ -334,9 +334,9 @@ export const OnboardingScreen: React.FC = () => {
             </div>
             <div className="flex justify-between pt-2">
               <Button variant="secondary" onClick={() => goToStep(1)}>
-                ← Back
+                Back
               </Button>
-              <Button onClick={() => goToStep(3)}>Next: Name Companion →</Button>
+              <Button onClick={() => goToStep(3)}>Next: Name Companion</Button>
             </div>
           </div>
         )}
@@ -420,7 +420,7 @@ export const OnboardingScreen: React.FC = () => {
             </div>
             <div className="flex justify-between pt-2">
               <Button variant="secondary" onClick={() => goToStep(2)}>
-                ← Back
+                Back
               </Button>
               <Button
                 onClick={() => {
@@ -433,7 +433,7 @@ export const OnboardingScreen: React.FC = () => {
                   goToStep(4);
                 }}
               >
-                Next: Pick Maths Sessions →
+                Next: Pick Maths Sessions
               </Button>
             </div>
           </div>
@@ -598,13 +598,13 @@ export const OnboardingScreen: React.FC = () => {
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <Button variant="secondary" onClick={() => goToStep(3)}>
-                ← Back
+                Back
               </Button>
               <Button
                 disabled={sessionSetupMode === 'add' && selectedTemplateIds.length === 0}
                 onClick={() => goToStep(5)}
               >
-                Next: Set Parent PIN →
+                Next: Set Parent PIN
               </Button>
             </div>
           </div>
@@ -707,7 +707,7 @@ export const OnboardingScreen: React.FC = () => {
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <Button variant="secondary" onClick={() => goToStep(4)}>
-                ← Back
+                Back
               </Button>
               <Button
                 size="lg"

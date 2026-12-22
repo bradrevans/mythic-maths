@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateCoinsEarned,
   calculateDailyReturnBonus,
+  calculateDailyStreakBonus,
   calculateSessionCompletionBonus,
 } from '../../engine/economy';
 import { CustomPracticeConfig } from '../../engine/types';
@@ -181,5 +182,29 @@ describe('economy', () => {
 
     expect(calculateDailyReturnBonus('2026-12-18', '2026-12-19', 0, 13 * 3600 * 1000)).toBe(15);
     expect(calculateDailyReturnBonus('2026-12-19', '2026-12-19')).toBe(0);
+
+    expect(
+      calculateDailyStreakBonus({
+        lastLoginDate: '2026-12-18',
+        todayDate: '2026-12-19',
+        currentStreak: 1,
+      })
+    ).toEqual({ coins: 20, nextStreak: 2 });
+
+    expect(
+      calculateDailyStreakBonus({
+        lastLoginDate: '2026-12-18',
+        todayDate: '2026-12-19',
+        currentStreak: 7,
+      })
+    ).toEqual({ coins: 60, nextStreak: 7 });
+
+    expect(
+      calculateDailyStreakBonus({
+        lastLoginDate: '2026-12-16',
+        todayDate: '2026-12-19',
+        currentStreak: 5,
+      })
+    ).toEqual({ coins: 15, nextStreak: 1 });
   });
 });

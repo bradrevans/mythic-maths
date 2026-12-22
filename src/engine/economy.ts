@@ -112,19 +112,59 @@ export function calculateSessionCompletionBonus(
   return 0;
 }
 
+export const DAILY_STREAK_REWARDS = [15, 20, 25, 30, 40, 50, 60] as const;
+
+export function isConsecutiveCalendarDay(prevDate: string, nextDate: string): boolean {
+  const prevMs = Date.parse(`${prevDate}T00:00:00Z`);
+  const nextMs = Date.parse(`${nextDate}T00:00:00Z`);
+  if (!Number.isFinite(prevMs) || !Number.isFinite(nextMs)) return false;
+  return nextMs - prevMs === 24 * 60 * 60 * 1000;
+}
+
 /**
- * +15 daily return bonus awarded at most once per local calendar day when returning after >= 12h.
+ * Calculates daily return bonus coins and updated streak (Day 1 = 15 up to Day 7+ = 60).
+ * Awarded at most once per local calendar day when returning after >= 12h.
+ */
+export function calculateDailyStreakBonus(params: {
+  lastLoginDate: string;
+  todayDate: string;
+  lastActiveTimestamp?: number;
+  nowMs?: number;
+  currentStreak?: number;
+}): { coins: number; nextStreak: number } {
+  const { lastLoginDate, todayDate, lastActiveTimestamp, nowMs, currentStreak = 0 } = params;
+  if (!lastLoginDate || lastLoginDate === todayDate) {
+    return { coins: 0, nextStreak: currentStreak };
+  }
+  if (lastActiveTimestamp !== undefined && nowMs !== undefined) {
+    const hoursAway = (nowMs - lastActiveTimestamp) / (1000 * 60 * 60);
+    if (hoursAway < 12) {
+      return { coins: 0, nextStreak: currentStreak };
+    }
+  }
+  const nextStreak =
+    currentStreak > 0 && isConsecutiveCalendarDay(lastLoginDate, todayDate)
+      ? Math.min(DAILY_STREAK_REWARDS.length, currentStreak + 1)
+      : 1;
+  const coins = DAILY_STREAK_REWARDS[nextStreak - 1];
+  return { coins, nextStreak };
+}
+
+/**
+ * Daily return bonus awarded at most once per local calendar day when returning after >= 12h.
  */
 export function calculateDailyReturnBonus(
   lastLoginDate: string,
   todayDate: string,
   lastActiveTimestamp?: number,
-  nowMs?: number
+  nowMs?: number,
+  currentStreak = 0
 ): number {
-  if (!lastLoginDate || lastLoginDate === todayDate) return 0;
-  if (lastActiveTimestamp !== undefined && nowMs !== undefined) {
-    const hoursAway = (nowMs - lastActiveTimestamp) / (1000 * 60 * 60);
-    if (hoursAway < 12) return 0;
-  }
-  return 15;
+  return calculateDailyStreakBonus({
+    lastLoginDate,
+    todayDate,
+    lastActiveTimestamp,
+    nowMs,
+    currentStreak,
+  }).coins;
 }

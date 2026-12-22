@@ -311,7 +311,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
         <div className="flex gap-2">
           {builderStep === 'choose' && (
             <Button variant="secondary" onClick={() => setBuilderStep('manage')}>
-              ← Manage Quests
+              Manage Quests
             </Button>
           )}
           {builderStep === 'configure' && (
@@ -319,7 +319,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
               variant="secondary"
               onClick={() => setBuilderStep(editingPresetId ? 'manage' : 'choose')}
             >
-              ← Back
+              Back
             </Button>
           )}
           <Button variant="secondary" onClick={() => navigate('practice')}>
@@ -430,7 +430,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 </p>
               </div>
               <Button variant="primary" size="lg" onClick={startFreshCustom}>
-                Create Custom Quest →
+                Create Custom Quest
               </Button>
             </div>
           ) : (

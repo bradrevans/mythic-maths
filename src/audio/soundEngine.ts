@@ -172,6 +172,77 @@ class SoundEngine {
   }
 
   /**
+   * Short wooden/latch rattle when tapping a closed treasure chest.
+   */
+  playChestRattle(): void {
+    const ctx = this.ensureContextSync();
+    if (!ctx) return;
+
+    const play = () => {
+      this.scheduleTone(ctx, 180, 0.05, 'triangle', 0.16, 0);
+      this.scheduleTone(ctx, 240, 0.05, 'triangle', 0.14, 0.07);
+      this.scheduleTone(ctx, 195, 0.06, 'triangle', 0.13, 0.14);
+    };
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(play).catch(() => undefined);
+    } else {
+      play();
+    }
+  }
+
+  /**
+   * Wooden hinge creak when the daily treasure chest opens.
+   */
+  playChestCreak(): void {
+    const ctx = this.ensureContextSync();
+    if (!ctx) return;
+
+    const play = () => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.linearRampToValueAtTime(215, now + 0.24);
+      osc.frequency.linearRampToValueAtTime(165, now + 0.44);
+
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(22, now);
+      lfoGain.gain.setValueAtTime(18, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(680, now);
+      filter.Q.setValueAtTime(4.2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      lfo.start(now);
+      osc.start(now);
+      lfo.stop(now + 0.48);
+      osc.stop(now + 0.48);
+    };
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(play).catch(() => undefined);
+    } else {
+      play();
+    }
+  }
+
+  /**
    * Starts a soft, layered twinkling chime that slowly fades in over ~3 seconds.
    * Returns a cleanup function to stop the loop immediately.
    */

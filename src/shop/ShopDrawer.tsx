@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
+import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { PRESET_PET_NAMES, sanitizePetNickname } from '../data/constants';
 import { getLockedPenUnlockPrices, PEN_LIST, PenDefinition } from '../data/pens';
 import { getDefaultPenBackgroundId, SHOP_CATALOG } from '../data/shopCatalog';
@@ -18,7 +19,10 @@ export const ShopDrawer: React.FC = () => {
 
   const profile = state.profile;
   const penPrices = useMemo(
-    () => (profile ? getLockedPenUnlockPrices(profile.pens) : { ember_nest: 0, windspire_roost: 0, starlight_glade: 0 }),
+    () =>
+      profile
+        ? getLockedPenUnlockPrices(profile.pens)
+        : { ember_nest: 0, windspire_roost: 0, starlight_glade: 0, phoenix_sanctum: 0 },
     [profile]
   );
 
@@ -108,64 +112,78 @@ export const ShopDrawer: React.FC = () => {
             ))}
           </div>
 
-          {tab !== 'new_pens' && (
-            <div className="flex gap-1.5">
-              {([0, 1, 2, 3] as const).map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => setTierFilter(tier)}
-                  style={
-                    tierFilter === tier
-                      ? {
-                          backgroundColor: 'var(--accent-500)',
-                          borderColor: 'var(--accent-600)',
-                        }
-                      : undefined
-                  }
-                  className={`rounded-full px-3 py-1 text-xs font-bold border ${
-                    tierFilter === tier
-                      ? 'text-white'
-                      : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-                  }`}
-                >
-                  {tier === 0 ? 'All Tiers' : `Tier ${tier}`}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex gap-1.5">
+            {([0, 1, 2, 3] as const).map((tier) => (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => setTierFilter(tier)}
+                style={
+                  tierFilter === tier
+                    ? {
+                        backgroundColor: 'var(--accent-500)',
+                        borderColor: 'var(--accent-600)',
+                      }
+                    : undefined
+                }
+                className={`rounded-full px-3 py-1 text-xs font-bold border ${
+                  tierFilter === tier
+                    ? 'text-white'
+                    : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                }`}
+              >
+                {tier === 0 ? 'All Tiers' : `Tier ${tier}`}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Item Grid */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {tab === 'new_pens' ? (
-            PEN_LIST.map((pen) => {
-              const unlocked = profile.pens[pen.penId]?.unlocked;
-              const price = penPrices[pen.penId];
-              return (
-                <PenUnlockCard
-                  key={pen.penId}
-                  pen={pen}
-                  unlocked={unlocked}
-                  price={price}
-                  canAfford={profile.coins >= price}
-                  onUnlockClick={(p) => {
-                    setAdoptingPen(p);
-                    setPetName('');
-                  }}
-                />
+            (() => {
+              const visiblePens = PEN_LIST.filter(
+                (pen) => tierFilter === 0 || pen.tier === tierFilter
               );
-            })
+              if (visiblePens.length === 0) {
+                return (
+                  <div className="rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-800 p-6 text-center text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+                    No Tier {tierFilter} habitats available yet.
+                  </div>
+                );
+              }
+              return visiblePens.map((pen) => {
+                const unlocked = profile.pens[pen.penId]?.unlocked;
+                const price = penPrices[pen.penId];
+                return (
+                  <PenUnlockCard
+                    key={pen.penId}
+                    pen={pen}
+                    unlocked={unlocked}
+                    price={price}
+                    canAfford={profile.coins >= price}
+                    onUnlockClick={(p) => {
+                      setAdoptingPen(p);
+                      setPetName('');
+                    }}
+                  />
+                );
+              });
+            })()
           ) : (
             visibleItems.map((item) => {
               const isStarterBg = (
-                ['ember_nest', 'windspire_roost', 'starlight_glade'] as const
+                ['ember_nest', 'windspire_roost', 'starlight_glade', 'phoenix_sanctum'] as const
               ).some(
                 (p) => profile.pens[p]?.unlocked && getDefaultPenBackgroundId(p) === item.id
               );
               const owned = profile.unlockedItems.includes(item.id) || isStarterBg;
               const slotKey = item.slot as keyof EquippedSlots;
               const equipped = activePen.equippedSlots[slotKey] === item.id;
+              const unlockingPen =
+                item.slot === 'sky_backdrop' && item.tier === 1
+                  ? PEN_LIST.find((p) => getDefaultPenBackgroundId(p.penId) === item.id)
+                  : undefined;
               return (
                 <ItemCard
                   key={item.id}
@@ -173,6 +191,7 @@ export const ShopDrawer: React.FC = () => {
                   owned={owned}
                   equipped={equipped}
                   canAfford={profile.coins >= item.price}
+                  unlockHint={!owned && unlockingPen ? `Unlocks with ${unlockingPen.displayName}` : undefined}
                   onBuy={(it) => buyShopItem(it.id)}
                   onToggleEquip={handleToggleEquip}
                 />
@@ -187,13 +206,16 @@ export const ShopDrawer: React.FC = () => {
       <Modal
         open={Boolean(adoptingPen)}
         onClose={() => setAdoptingPen(null)}
-        title={`Welcome to ${adoptingPen?.displayName ?? 'New Habitat'}!`}
+        title={`Adopt ${adoptingPen?.displayName ?? 'New Companion'}`}
       >
         {adoptingPen && (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Name your new companion before entering their habitat:
+            <p className="text-sm text-center text-neutral-600 dark:text-neutral-300">
+              Type your own nickname or roll the dice for a random mythical name before entering their habitat.
             </p>
+            <div className="flex justify-center">
+              <PetActorSvg speciesId={adoptingPen.speciesId} size={130} isCelebrating />
+            </div>
             <div className="grid grid-cols-[1fr_48px] items-center gap-2">
               <input
                 type="text"
@@ -201,7 +223,7 @@ export const ShopDrawer: React.FC = () => {
                 value={petName}
                 onChange={(e) => setPetName(e.target.value)}
                 placeholder="Type a nickname..."
-                className="w-full min-h-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 text-center font-bold text-neutral-900 dark:text-neutral-100"
+                className="w-full min-h-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 text-center text-lg font-extrabold text-neutral-900 dark:text-neutral-100 focus:border-amber-400 focus:outline-none"
               />
               <button
                 type="button"
@@ -216,12 +238,17 @@ export const ShopDrawer: React.FC = () => {
                 🎲
               </button>
             </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setAdoptingPen(null)}>
+            <div className="flex gap-2.5 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setAdoptingPen(null)}
+              >
                 Cancel
               </Button>
               <Button
                 variant="primary"
+                className="flex-[2]"
                 onClick={async () => {
                   const clean = sanitizePetNickname(petName);
                   await unlockPen(
@@ -232,7 +259,7 @@ export const ShopDrawer: React.FC = () => {
                   setShopOpen(false);
                 }}
               >
-                Adopt &amp; Enter Habitat ✨
+                Adopt &amp; Enter Habitat
               </Button>
             </div>
           </div>

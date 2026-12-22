@@ -194,7 +194,7 @@ export const ColumnHelperTutorial: React.FC<ColumnHelperTutorialProps> = ({
               }}
               className="w-full"
             >
-              Start Practising →
+              Start Practising
             </Button>
           ) : (
             <div className="text-xs font-bold text-amber-600 dark:text-amber-400 animate-pulse py-2">

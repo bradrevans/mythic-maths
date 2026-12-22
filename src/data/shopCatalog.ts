@@ -149,6 +149,17 @@ export const SHOP_CATALOG: ShopItem[] = [
     description: 'Sun-dappled emerald woodland clearing.',
   },
   {
+    id: 'bg_morning_roost',
+    displayName: 'Morning Roost',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 1,
+    price: 250,
+    svgAssetId: 'bg_morning_roost',
+    imageUrl: '/assets/backgrounds/morning_roost.jpeg',
+    description: 'Sunlit obsidian roost bathed in golden morning light.',
+  },
+  {
     id: 'bg_erupting_volcano',
     displayName: 'Erupting Volcano',
     slot: 'sky_backdrop',
@@ -180,6 +191,17 @@ export const SHOP_CATALOG: ShopItem[] = [
     svgAssetId: 'bg_moonlit_forest',
     imageUrl: '/assets/backgrounds/moonlit_forest.jpeg',
     description: 'Peaceful silver-lit woodland under a glowing moon.',
+  },
+  {
+    id: 'bg_sunset_roost',
+    displayName: 'Sunset Roost',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 2,
+    price: 500,
+    svgAssetId: 'bg_sunset_roost',
+    imageUrl: '/assets/backgrounds/sunset_roost.jpeg',
+    description: 'Fiery twilight cliffs overlooking a glowing sunset.',
   },
   {
     id: 'bg_aurora_peaks',
@@ -214,6 +236,17 @@ export const SHOP_CATALOG: ShopItem[] = [
     imageUrl: '/assets/backgrounds/cherryblossom_peaks.jpeg',
     description: 'Springtime cliffside drifted with pink sakura petals.',
   },
+  {
+    id: 'bg_aurora_roost',
+    displayName: 'Aurora Roost',
+    slot: 'sky_backdrop',
+    scope: 'universal',
+    tier: 3,
+    price: 750,
+    svgAssetId: 'bg_aurora_roost',
+    imageUrl: '/assets/backgrounds/aurora_roost.jpeg',
+    description: 'Highland roost beneath shimmering ribbons of aurora.',
+  },
 
   // Universal Tier 3 (3)
   {
@@ -247,7 +280,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     description: 'Carved pavilion shelter featuring polished marble columns.',
   },
 
-  // Pen-Specific: Ember Nest (3)
+  // Pen-Specific: Ember Dragon (3)
   {
     id: 'ember_toy_spark_gem',
     displayName: 'Crackling Ember Gem',
@@ -282,7 +315,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     description: 'Natural vaulted stone furnace emitting cozy thermal rays.',
   },
 
-  // Pen-Specific: Windspire Roost (3)
+  // Pen-Specific: Breeze Gryphon (3)
   {
     id: 'wind_toy_sky_chime',
     displayName: 'Breeze Chime Ring',
@@ -317,7 +350,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     description: 'Multi-level stone perch overlooking distant peaks.',
   },
 
-  // Pen-Specific: Starlight Glade (3)
+  // Pen-Specific: Starlight Unicorn (3)
   {
     id: 'star_toy_moon_harp',
     displayName: 'Floating Moon Harp',
@@ -352,28 +385,39 @@ export const SHOP_CATALOG: ShopItem[] = [
     description: 'Luminous curved crystal bridge crossing a shallow creek.',
   },
 
-  // Pen Unlocks (2)
+  // Pen Unlocks (3)
   {
     id: 'unlock_pen_windspire',
-    displayName: 'Windspire Roost Permit',
+    displayName: 'Breeze Gryphon',
     slot: 'pen_unlock',
     scope: 'universal',
     penId: 'windspire_roost',
     tier: 4,
     price: 1500,
     svgAssetId: 'unlock_pen_windspire',
-    description: 'Unlocks the highland habitat and Breeze Gryphon.',
+    description: 'Unlocks the Breeze Gryphon and its highland habitat.',
   },
   {
     id: 'unlock_pen_starlight',
-    displayName: 'Starlight Glade Permit',
+    displayName: 'Starlight Unicorn',
     slot: 'pen_unlock',
     scope: 'universal',
     penId: 'starlight_glade',
     tier: 4,
     price: 1500,
     svgAssetId: 'unlock_pen_starlight',
-    description: 'Unlocks the celestial forest habitat and Starlight Unicorn.',
+    description: 'Unlocks the Starlight Unicorn and its celestial forest habitat.',
+  },
+  {
+    id: 'unlock_pen_phoenix',
+    displayName: 'Solar Phoenix',
+    slot: 'pen_unlock',
+    scope: 'universal',
+    penId: 'phoenix_sanctum',
+    tier: 4,
+    price: 3000,
+    svgAssetId: 'unlock_pen_phoenix',
+    description: 'Tier 2 companion: unlocks the Solar Phoenix and its sunlit spire habitat.',
   },
 ];
 
@@ -395,5 +439,7 @@ export function getDefaultPenBackgroundId(penId: PenId): string {
       return 'bg_daytime_peaks';
     case 'starlight_glade':
       return 'bg_daytime_forest';
+    case 'phoenix_sanctum':
+      return 'bg_morning_roost';
   }
 }

@@ -11,13 +11,20 @@ import {
   makeOperationFactKey,
   silverRelicId,
 } from '../engine/mastery';
-import { getUnlockedPetVariants } from '../engine/petVariants';
+import {
+  getQuestionsForBondLevel,
+  getUnlockedPetVariants,
+  MAX_BOND_QUESTIONS,
+  MAX_TROPHY_POINTS,
+  PET_VARIANTS,
+} from '../engine/petVariants';
 import {
   AttemptRecord,
   CORE_TABLES,
   FactStatsSummary,
   NUMBER_RANGE_BANDS,
   NumberRangeBand,
+  OwnedPet,
 } from '../engine/types';
 
 export type TrophyTier = 'none' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
@@ -145,83 +152,54 @@ const Sparkle: React.FC<{
   />
 );
 
+const TIER_SPARKLES: Record<
+  Exclude<TrophyTier, 'none'>,
+  Array<{ cx: number; cy: number; r: number; fill: string; delay: string }>
+> = {
+  bronze: [{ cx: 22, cy: 4, r: 2.2, fill: '#FDE68A', delay: '0.2s' }],
+  silver: [
+    { cx: 0, cy: 5, r: 2.4, fill: '#FFFFFF', delay: '0s' },
+    { cx: 23, cy: 10, r: 2.2, fill: '#E2E8F0', delay: '0.8s' },
+  ],
+  gold: [
+    { cx: -1, cy: 6, r: 2.6, fill: '#FEF08A', delay: '0s' },
+    { cx: 23, cy: 3, r: 2.8, fill: '#FFFFFF', delay: '0.5s' },
+    { cx: 21, cy: 24, r: 2.2, fill: '#FDE047', delay: '1.1s' },
+  ],
+  platinum: [
+    { cx: -2, cy: 4, r: 2.8, fill: '#FFFFFF', delay: '0s' },
+    { cx: 24, cy: 4, r: 2.8, fill: '#E0E7FF', delay: '0.4s' },
+    { cx: 1, cy: 24, r: 2.4, fill: '#C7D2FE', delay: '0.9s' },
+    { cx: 22, cy: 22, r: 2.6, fill: '#FFFFFF', delay: '1.3s' },
+  ],
+  diamond: [
+    { cx: -2, cy: 3, r: 3.2, fill: '#FFFFFF', delay: '0s' },
+    { cx: 24, cy: 2, r: 3.0, fill: '#BAE6FD', delay: '0.3s' },
+    { cx: 11, cy: -3, r: 2.8, fill: '#DDD6FE', delay: '0.6s' },
+    { cx: -1, cy: 22, r: 2.6, fill: '#7DD3FC', delay: '0.9s' },
+    { cx: 23, cy: 24, r: 2.8, fill: '#FFFFFF', delay: '1.2s' },
+    { cx: 19, cy: 13, r: 2.2, fill: '#FFFFFF', delay: '1.5s' },
+  ],
+};
+
 export const TrophyGraphic: React.FC<{ tier: TrophyTier }> = ({ tier }) => {
-  if (tier === 'diamond') {
-    return (
-      <g>
-        <circle cx="11" cy="16" r="16" fill="#38BDF8" opacity="0.22" />
-        <polygon
-          points="11,-2 23,11 17,32 5,32 -1,11"
-          fill="#38BDF8"
-          stroke="#0284C7"
-          strokeWidth="1.5"
-        />
-        <polygon points="11,1 18,11 11,27 4,11" fill="#E0F2FE" opacity="0.85" />
-        <polygon points="11,1 23,11 18,11" fill="#DDD6FE" opacity="0.75" />
-        <Sparkle cx={-1} cy={2} r={3.5} fill="#FFFFFF" delay="0s" />
-        <Sparkle cx={22} cy={4} r={3} fill="#BAE6FD" delay="0.6s" />
-        <Sparkle cx={19} cy={25} r={2.5} fill="#FFFFFF" delay="1.2s" />
-      </g>
-    );
-  }
-  if (tier === 'platinum') {
-    return (
-      <g>
-        <circle cx="11" cy="16" r="14" fill="#A5B4FC" opacity="0.2" />
-        <polygon
-          points="11,0 22,12 17,32 5,32 0,12"
-          fill="#E0E7FF"
-          stroke="#6366F1"
-          strokeWidth="1.5"
-        />
-        <polygon points="11,3 17,12 11,26 5,12" fill="#FFFFFF" opacity="0.88" />
-        <Sparkle cx={0} cy={3} r={3} fill="#FFFFFF" delay="0.2s" />
-        <Sparkle cx={21} cy={7} r={2.6} fill="#E0E7FF" delay="1.0s" />
-      </g>
-    );
-  }
-  if (tier === 'gold') {
-    return (
-      <g>
-        <circle cx="11" cy="16" r="13" fill="#FBBF24" opacity="0.18" />
-        <polygon
-          points="11,0 22,12 17,32 5,32 0,12"
-          fill="#FBBF24"
-          stroke="#B45309"
-          strokeWidth="1.5"
-        />
-        <polygon points="11,3 17,12 11,26 5,12" fill="#FEF08A" opacity="0.75" />
-        <Sparkle cx={20} cy={4} r={2.8} fill="#FEF9C3" />
-      </g>
-    );
-  }
-  if (tier === 'silver') {
-    return (
-      <g>
-        <polygon
-          points="11,2 21,13 16,32 6,32 1,13"
-          fill="#E2E8F0"
-          stroke="#64748B"
-          strokeWidth="1.5"
-        />
-        <polygon points="11,5 16,13 11,26 6,13" fill="#FFFFFF" opacity="0.75" />
-      </g>
-    );
-  }
-  if (tier === 'bronze') {
-    return (
-      <g>
-        <polygon
-          points="11,3 20,14 16,32 6,32 2,14"
-          fill="#D97706"
-          stroke="#7C2D12"
-          strokeWidth="1.5"
-        />
-        <polygon points="11,6 15,14 11,26 7,14" fill="#FDBA74" opacity="0.7" />
-      </g>
-    );
-  }
-  return null;
+  if (tier === 'none') return null;
+  const sparkles = TIER_SPARKLES[tier];
+  return (
+    <g>
+      <image
+        href={`/assets/trophies/trophy_${tier}.png`}
+        x="-8"
+        y="-6"
+        width="38"
+        height="42"
+        preserveAspectRatio="xMidYMid meet"
+      />
+      {sparkles.map((s, idx) => (
+        <Sparkle key={idx} cx={s.cx} cy={s.cy} r={s.r} fill={s.fill} delay={s.delay} />
+      ))}
+    </g>
+  );
 };
 
 export const CrownGraphic: React.FC = () => (
@@ -403,44 +381,159 @@ export const MasteryRelicShelf: React.FC<MasteryRelicShelfProps> = ({
   );
 };
 
-const TIER_BADGE_STYLES: Record<
-  TrophyTier,
-  { label: string; badgeClass: string }
-> = {
-  none: {
-    label: 'Unclaimed',
-    badgeClass:
-      'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
-  },
-  bronze: {
-    label: 'Bronze',
-    badgeClass:
-      'bg-amber-100/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700',
-  },
-  silver: {
-    label: 'Silver',
-    badgeClass:
-      'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600',
-  },
-  gold: {
-    label: 'Gold',
-    badgeClass:
-      'bg-yellow-100 dark:bg-yellow-950/50 text-yellow-800 dark:text-yellow-300 border-yellow-400 dark:border-yellow-600',
-  },
-  platinum: {
-    label: 'Platinum',
-    badgeClass:
-      'bg-cyan-100 dark:bg-cyan-950/50 text-cyan-800 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700',
-  },
-  diamond: {
-    label: 'Diamond',
-    badgeClass:
-      'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-200 border-sky-400 dark:border-sky-500',
-  },
+export const TrophyPointsProgressBar: React.FC<{
+  trophyPoints: number;
+  nextVariant: { label: string; requiredPoints: number } | null;
+  showMilestones?: boolean;
+}> = ({ trophyPoints, nextVariant, showMilestones = true }) => {
+  const ladderMax = MAX_TROPHY_POINTS;
+  const ladderPct = Math.min(100, Math.round((trophyPoints / ladderMax) * 100));
+  const milestones = PET_VARIANTS.filter((v) => v.requiredPoints > 0);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 px-3 py-1 text-xs font-black text-amber-900 dark:text-amber-200">
+          {trophyPoints} / {ladderMax} Trophy Points
+        </span>
+        <span className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
+          {nextVariant
+            ? `Next Points Target: ${nextVariant.label} (${nextVariant.requiredPoints} pts)`
+            : 'All Trophy Point Targets Reached!'}
+        </span>
+      </div>
+
+      {/* Progress Bar with Color-Matched Milestone Ticks */}
+      <div className="relative h-4 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 overflow-hidden shadow-inner">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 transition-all duration-300"
+          style={{ width: `${ladderPct}%` }}
+        />
+        {milestones.map((m) => {
+          const pct = (m.requiredPoints / ladderMax) * 100;
+          const reached = trophyPoints >= m.requiredPoints;
+          return (
+            <div
+              key={m.id}
+              title={`${m.label}: ${m.requiredPoints} pts`}
+              style={{
+                left: `${pct}%`,
+                backgroundColor: reached ? 'rgba(255,255,255,0.9)' : m.dotColor,
+              }}
+              className={`absolute top-0 bottom-0 w-0.5 -translate-x-1/2 ${
+                reached ? 'opacity-90' : 'opacity-60'
+              }`}
+            />
+          );
+        })}
+      </div>
+
+      {showMilestones && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {milestones.map((m) => {
+              const reached = trophyPoints >= m.requiredPoints;
+              const isNext = nextVariant?.label === m.label;
+              return (
+                <div
+                  key={m.id}
+                  className={`rounded-2xl border px-2.5 py-2 flex items-center justify-between gap-2 transition-colors ${
+                    reached
+                      ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/80'
+                      : isNext
+                      ? 'bg-white dark:bg-neutral-800/80 border-neutral-300 dark:border-neutral-600'
+                      : 'bg-neutral-50 dark:bg-neutral-900/60 border-neutral-200 dark:border-neutral-800 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: m.dotColor }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-black text-neutral-900 dark:text-neutral-100 truncate">
+                        {m.label}
+                      </div>
+                      <div className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400">
+                        {m.requiredPoints} pts · Lv.{m.requiredBondLevel}
+                      </div>
+                    </div>
+                  </div>
+                  {reached && (
+                    <span className="text-[10px] font-black text-amber-700 dark:text-amber-300 shrink-0">
+                      Pts ✓
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            Trophy Points are one half of unlocking Elemental Styles. Each companion also needs its Bond Level from practicing together.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const BondProgressBar: React.FC<{
+  pet: OwnedPet;
+}> = ({ pet }) => {
+  const bondLevel = pet.bondLevel ?? 1;
+  const questions = pet.totalQuestionsWithPet ?? 0;
+  const maxQuestions = MAX_BOND_QUESTIONS;
+  const pct = Math.min(100, Math.round((questions / maxQuestions) * 100));
+  const milestones = PET_VARIANTS.filter((v) => v.requiredPoints > 0);
+  const nextBondVariant =
+    milestones.find((v) => bondLevel < v.requiredBondLevel) ?? null;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 px-3 py-1 text-xs font-black text-emerald-900 dark:text-emerald-200">
+          🤝 {pet.customName}&apos;s Bond: Lv.{bondLevel} ({questions} / {maxQuestions} Qs)
+        </span>
+        <span className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
+          {nextBondVariant
+            ? `Next: ${nextBondVariant.label} (Lv.${nextBondVariant.requiredBondLevel})`
+            : 'All Bond Levels Reached!'}
+        </span>
+      </div>
+
+      {/* Progress Bar with Bond Milestone Ticks */}
+      <div className="relative h-4 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 overflow-hidden shadow-inner">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 transition-all duration-300"
+          style={{ width: `${pct}%` }}
+        />
+        {milestones.map((m) => {
+          const reqQs = getQuestionsForBondLevel(m.requiredBondLevel);
+          const mPct = (reqQs / maxQuestions) * 100;
+          const reached = bondLevel >= m.requiredBondLevel;
+          if (reqQs >= maxQuestions) return null;
+          return (
+            <div
+              key={m.id}
+              title={`${m.label}: Bond Lv.${m.requiredBondLevel} (${reqQs} questions)`}
+              style={{
+                left: `${mPct}%`,
+                backgroundColor: reached ? 'rgba(255,255,255,0.9)' : m.dotColor,
+              }}
+              className={`absolute top-0 bottom-0 w-0.5 -translate-x-1/2 ${
+                reached ? 'opacity-90' : 'opacity-60'
+              }`}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export const TrophyStandCard: React.FC<
   MasteryRelicShelfProps & {
+    activePet?: OwnedPet | null;
     onOpenTrophies?: () => void;
     onOpenStyles?: () => void;
   }
@@ -448,90 +541,68 @@ export const TrophyStandCard: React.FC<
   earnedRelics,
   factStats = {},
   attempts = [],
+  activePet,
   onOpenTrophies,
   onOpenStyles,
 }) => {
   const relicSet = useMemo(() => new Set(earnedRelics), [earnedRelics]);
-  const attemptedKeys = useMemo(
-    () => new Set(attempts.map((a) => getAttemptFactKey(a))),
-    [attempts]
-  );
-  const additionBandStats = useMemo(
-    () => computeOperationBandStats(attempts, 'addition'),
-    [attempts]
-  );
-  const subtractionBandStats = useMemo(
-    () => computeOperationBandStats(attempts, 'subtraction'),
-    [attempts]
-  );
-  const divisionStats = useMemo(() => computeAllDivisionStats(attempts), [attempts]);
-
-  const attemptCountsByFact = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const a of attempts) {
-      const k = getAttemptFactKey(a);
-      counts[k] = (counts[k] ?? 0) + 1;
-    }
-    return counts;
-  }, [attempts]);
-
-  const trophies = useMemo(() => {
-    const addTier = aggregateTrophyTiers(
-      NUMBER_RANGE_BANDS.map((bandMax) => {
-        const key = `add:${bandMax}`;
-        return getBandTrophyTier(additionBandStats[key], attemptCountsByFact[key] ?? 0, bandMax);
-      })
-    );
-    const subTier = aggregateTrophyTiers(
-      NUMBER_RANGE_BANDS.map((bandMax) => {
-        const key = `sub:${bandMax}`;
-        return getBandTrophyTier(subtractionBandStats[key], attemptCountsByFact[key] ?? 0, bandMax);
-      })
-    );
-    const multTier = aggregateTrophyTiers(
-      CORE_TABLES.map((t) => getTableTrophyTier(t, relicSet, factStats, attemptedKeys))
-    );
-    const divTier = aggregateTrophyTiers(
-      CORE_TABLES.map((t) => getDivisionTableTier(t, divisionStats, attemptedKeys))
-    );
-    return [
-      { id: 'addition', name: 'Addition', symbol: '+', tier: addTier },
-      { id: 'subtraction', name: 'Subtraction', symbol: '−', tier: subTier },
-      { id: 'multiplication', name: 'Multiplication', symbol: '×', tier: multTier },
-      { id: 'division', name: 'Division', symbol: '÷', tier: divTier },
-    ] as const;
-  }, [
-    additionBandStats,
-    attemptCountsByFact,
-    attemptedKeys,
-    divisionStats,
-    factStats,
-    relicSet,
-    subtractionBandStats,
-  ]);
-
   const hasCrown = relicSet.has(CROWN_144_RELIC_ID);
-  const { trophyPoints, nextVariant } = useMemo(
+  const { unlocked, trophyPoints, nextVariant } = useMemo(
     () =>
       getUnlockedPetVariants({
         factStats,
         attempts,
         earnedRelics,
+        pet: activePet,
       }),
-    [attempts, earnedRelics, factStats]
+    [activePet, attempts, earnedRelics, factStats]
   );
-  const ladderMax = 150;
-  const ladderPct = Math.min(100, Math.round((trophyPoints / ladderMax) * 100));
+
+  const milestones = PET_VARIANTS.filter((v) => v.requiredPoints > 0);
+  const unlockedCount = milestones.filter((m) => unlocked[m.id]).length;
+  const bondLevel = activePet?.bondLevel ?? 1;
+  const questions = activePet?.totalQuestionsWithPet ?? 0;
+
+  const targetPts = nextVariant ? nextVariant.requiredPoints : MAX_TROPHY_POINTS;
+  const ptsMet = trophyPoints >= targetPts;
+  const ptsPct = Math.min(100, Math.round((trophyPoints / targetPts) * 100));
+
+  const targetBondLevel = nextVariant ? nextVariant.requiredBondLevel : 6;
+  const targetQs = nextVariant
+    ? getQuestionsForBondLevel(nextVariant.requiredBondLevel)
+    : MAX_BOND_QUESTIONS;
+  const bondMet = bondLevel >= targetBondLevel;
+  const bondPct = Math.min(100, Math.round((questions / Math.max(1, targetQs)) * 100));
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm space-y-4">
+    <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
-            Trophy Stand
-          </h2>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
+              Elemental Styles
+            </h2>
+            {nextVariant ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2.5 py-0.5 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
+                <span>Next:</span>
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: nextVariant.dotColor }}
+                />
+                <span>{nextVariant.label}</span>
+                <span className="text-neutral-400 dark:text-neutral-500">
+                  ({unlockedCount}/{milestones.length})
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                All {milestones.length} Unlocked
+              </span>
+            )}
+          </div>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Earn Trophy Points across bands &amp; tables to unlock Elemental Styles
+            Reach both targets below to unlock {nextVariant ? nextVariant.label : 'every style'}
+            {activePet ? ` for ${activePet.customName}` : ''}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -553,54 +624,71 @@ export const TrophyStandCard: React.FC<
         </div>
       </div>
 
-      {/* Compact Style Progress Bar */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
-            ⭐ {trophyPoints} / {ladderMax} Trophy Points
-          </span>
-          <span className="font-bold text-neutral-500 dark:text-neutral-400">
-            {nextVariant
-              ? `Next Style: ${nextVariant.label} (${nextVariant.requiredPoints} pts)`
-              : 'All Elemental Styles Unlocked!'}
-          </span>
-        </div>
-        <div className="h-2.5 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-amber-500 transition-all duration-300"
-            style={{ width: `${ladderPct}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        {trophies.map((item) => {
-          const style = TIER_BADGE_STYLES[item.tier];
-          return (
-            <div
-              key={item.id}
-              className="rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 p-3 flex flex-col items-center text-center gap-1.5"
+      {/* Focused Dual Progress Bars */}
+      <div className={`grid grid-cols-1 ${activePet ? 'sm:grid-cols-2' : ''} gap-3.5`}>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+              Trophy Points
+            </span>
+            <span
+              className={`font-black ${
+                ptsMet
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-300'
+              }`}
             >
-              <svg
-                width="44"
-                height="44"
-                viewBox="-6 -4 36 46"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <TrophyGraphic tier={item.tier} />
-              </svg>
-              <div className="text-xs font-black text-neutral-900 dark:text-neutral-100">
-                {item.name} ({item.symbol})
-              </div>
+              {trophyPoints} / {targetPts} {ptsMet ? '✓' : 'pts'}
+            </span>
+          </div>
+          <div className="h-3 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 overflow-hidden shadow-inner">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                ptsMet
+                  ? 'bg-emerald-500'
+                  : 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500'
+              }`}
+              style={{ width: `${ptsPct}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            Earned from trophies across maths bands &amp; tables.
+          </p>
+        </div>
+
+        {activePet && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
+                {activePet.customName}&apos;s Bond
+              </span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${style.badgeClass}`}
+                className={`font-black ${
+                  bondMet
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-emerald-700 dark:text-emerald-300'
+                }`}
               >
-                {style.label}
+                Lv.{bondLevel}
+                {nextVariant ? ` / Lv.${targetBondLevel}` : ''} ({questions} / {targetQs} Qs)
+                {bondMet ? ' ✓' : ''}
               </span>
             </div>
-          );
-        })}
+            <div className="h-3 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 overflow-hidden shadow-inner">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  bondMet
+                    ? 'bg-emerald-500'
+                    : 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500'
+                }`}
+                style={{ width: `${bondPct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              Grows as you answer practice questions with {activePet.customName} selected.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

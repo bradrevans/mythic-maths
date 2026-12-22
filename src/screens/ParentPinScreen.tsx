@@ -155,7 +155,7 @@ export const ParentPinScreen: React.FC<ParentPinScreenProps> = ({
 
         <div className="pt-1">
           <Button variant="secondary" size="sm" onClick={onCancel}>
-            ← Back to Sanctuary
+            Back to Sanctuary
           </Button>
         </div>
       </div>

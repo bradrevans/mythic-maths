@@ -3,7 +3,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { CROWN_144_RELIC_ID } from '../engine/mastery';
-import { getPetEggShakeLevel, getPetEggStage } from '../engine/petVariants';
+import { getPetEggShakeLevel, getPetEggStage, PET_VARIANTS } from '../engine/petVariants';
 import { useSanctuary } from '../state/SanctuaryContext';
 
 function formatTrophyLabel(relicId: string): string {
@@ -71,7 +71,15 @@ export const SessionSummaryScreen: React.FC = () => {
     );
   }
 
-  const { session, questLabel, newlyEarnedRelics, upgradedFactKeys, coinsBreakdown } = summary;
+  const {
+    session,
+    questLabel,
+    newlyEarnedRelics,
+    newlyUnlockedVariants = [],
+    earnedDailyKey = false,
+    upgradedFactKeys,
+    coinsBreakdown,
+  } = summary;
   const totalCoins = session.coinsEarned + session.completionBonus;
   const accuracyPct =
     session.totalQuestions > 0
@@ -173,6 +181,56 @@ export const SessionSummaryScreen: React.FC = () => {
           </div>
         </div>
 
+        {/* Daily Chest Key Reward */}
+        {earnedDailyKey && (
+          <div className="rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-amber-950/60 dark:via-yellow-950/40 dark:to-amber-950/60 border-2 border-amber-300 dark:border-amber-600 p-4 flex items-center justify-center gap-3 text-left">
+            <img
+              src="/assets/props/chest_key.png"
+              alt="Daily Treasure Key"
+              className="w-14 h-14 object-contain shrink-0"
+            />
+            <div>
+              <div className="text-sm font-black text-amber-900 dark:text-amber-100">
+                Daily Treasure Key Found!
+              </div>
+              <p className="text-xs font-semibold text-amber-800 dark:text-amber-200">
+                Return to the Sanctuary to unlock today&apos;s Treasure Chest!
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Elemental Style Unlocks */}
+        {newlyUnlockedVariants.length > 0 && (
+          <div className="rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-amber-50 dark:from-indigo-950/60 dark:via-purple-950/50 dark:to-amber-950/40 border-2 border-indigo-300 dark:border-indigo-600 p-4 space-y-2">
+            <div className="text-sm font-black text-indigo-900 dark:text-indigo-100">
+              🎨 New Elemental {newlyUnlockedVariants.length === 1 ? 'Style' : 'Styles'} Unlocked!
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {newlyUnlockedVariants.map((variantId) => {
+                const meta = PET_VARIANTS.find((v) => v.id === variantId);
+                return (
+                  <span
+                    key={variantId}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-neutral-900 border border-indigo-200 dark:border-indigo-700 px-3 py-1 text-xs font-black text-neutral-900 dark:text-neutral-100 shadow-xs"
+                  >
+                    {meta && (
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: meta.dotColor }}
+                      />
+                    )}
+                    <span>{meta?.label ?? variantId}</span>
+                  </span>
+                );
+              })}
+            </div>
+            <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+              Visit the Sanctuary to try {newlyUnlockedVariants.length === 1 ? 'it' : 'them'} on your companion!
+            </p>
+          </div>
+        )}
+
         {/* Trophy Celebrations */}
         {newlyEarnedRelics.length > 0 && (
           <div className="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 dark:from-amber-950/60 dark:to-yellow-950/40 border-2 border-amber-300 dark:border-amber-600 p-4 space-y-2">
@@ -219,21 +277,23 @@ export const SessionSummaryScreen: React.FC = () => {
 
         <div className="space-y-3 pt-2">
           <div className="flex flex-wrap justify-center gap-3">
-            <Button
-              variant="secondary"
-              className={
-                isReadyToHatch
-                  ? `relative z-50 transition-all duration-[3000ms] ease-in-out ${
-                      spotlightOn
-                        ? 'ring-4 ring-amber-300/85 animate-sanctuaryGlow'
-                        : 'ring-0 ring-amber-300/0'
-                    }`
-                  : ''
-              }
-              onClick={() => navigate('sanctuary')}
-            >
-              Sanctuary
-            </Button>
+            <div className={isReadyToHatch ? 'relative z-50 inline-flex' : 'inline-flex'}>
+              {isReadyToHatch && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 rounded-2xl animate-sanctuaryGlow transition-opacity duration-[2500ms] ease-in-out ${
+                    spotlightOn ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              )}
+              <Button
+                variant="secondary"
+                className={isReadyToHatch ? 'relative z-10' : ''}
+                onClick={() => navigate('sanctuary')}
+              >
+                Sanctuary
+              </Button>
+            </div>
             <Button
               variant="secondary"
               disabled={isReadyToHatch}

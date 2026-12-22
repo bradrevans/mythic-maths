@@ -5,6 +5,7 @@ interface ToyInteractiveSlotProps {
   penId: PenId;
   itemId?: string;
   isActive: boolean;
+  disabled?: boolean;
   onTapToy: () => void;
 }
 
@@ -12,6 +13,7 @@ export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
   penId,
   itemId,
   isActive,
+  disabled = false,
   onTapToy,
 }) => {
   const effectiveId =
@@ -25,17 +27,22 @@ export const ToyInteractiveSlot: React.FC<ToyInteractiveSlotProps> = ({
   return (
     <g
       transform="translate(270, 505)"
-      onClick={onTapToy}
-      style={{ cursor: 'pointer' }}
-      role="button"
-      tabIndex={0}
-      aria-label="Play with companion toy"
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onTapToy();
-        }
-      }}
+      onClick={disabled ? undefined : onTapToy}
+      style={{ cursor: disabled ? 'default' : 'pointer' }}
+      className="outline-none focus:outline-none"
+      role={disabled ? undefined : 'button'}
+      tabIndex={disabled ? undefined : 0}
+      aria-label={disabled ? undefined : 'Play with companion toy'}
+      onKeyDown={
+        disabled
+          ? undefined
+          : (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onTapToy();
+              }
+            }
+      }
     >
       {/* Invisible generous tap target */}
       <circle cx="50" cy="50" r="64" fill="transparent" />

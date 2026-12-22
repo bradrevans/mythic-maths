@@ -50,10 +50,29 @@ export const CREATURES: Record<SpeciesId, CreatureDefinition> = {
     },
     toyReactionStyle: 'Trots toward radiant crystal clusters and rolls celestial orbs.',
   },
+  phoenix: {
+    speciesId: 'phoenix',
+    displayName: 'Solar Phoenix',
+    starterPenId: 'phoenix_sanctum',
+    tagline: 'Radiant firebird whose golden feathers shimmer like sunrise.',
+    palette: {
+      primary: '#F97316',
+      secondary: '#FACC15',
+      accent: '#FEF3C7',
+    },
+    toyReactionStyle: 'Flutters over glowing embers and chases floating sunbeams.',
+  },
 };
+
+export const STARTER_CREATURE_LIST: CreatureDefinition[] = [
+  CREATURES.dragon,
+  CREATURES.gryphon,
+  CREATURES.unicorn,
+];
 
 export const CREATURE_LIST: CreatureDefinition[] = [
   CREATURES.dragon,
   CREATURES.gryphon,
   CREATURES.unicorn,
+  CREATURES.phoenix,
 ];

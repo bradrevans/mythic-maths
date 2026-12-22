@@ -25,10 +25,13 @@ const SCREEN_TITLES: Record<AppScreen, string> = {
 };
 
 const AppShell: React.FC = () => {
-  const { state, navigate, setParentUnlocked, updateSettings } = useSanctuary();
+  const { state, navigate, setParentUnlocked, updateSettings, setDebugCoins, triggerDebugDailyBonus } = useSanctuary();
   const [parentGateOpen, setParentGateOpen] = useState(false);
   const [pendingProtectedScreen, setPendingProtectedScreen] = useState<AppScreen>('parents');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [coinEditorOpen, setCoinEditorOpen] = useState(false);
+  const [coinDraft, setCoinDraft] = useState('');
+  const isDev = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
 
   const isDark = state.profile?.settings.theme === 'dark';
   const isReducedMotion = Boolean(state.profile?.settings.reducedMotion);
@@ -161,12 +164,97 @@ const AppShell: React.FC = () => {
 
           {/* Desktop Actions + Mobile Coins & Hamburger */}
           <div className="flex items-center gap-2">
-            <span
-              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/40 px-3.5 sm:px-4 text-sm font-black text-amber-900 dark:text-amber-200"
-              aria-label={`${profile.coins} coins`}
-            >
-              🪙 {profile.coins}
-            </span>
+            <div className="relative">
+              {isDev ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoinDraft(String(profile.coins));
+                    setCoinEditorOpen((prev) => !prev);
+                  }}
+                  title="Dev Mode: Click to set coins"
+                  aria-label={`${profile.coins} coins (click to edit in dev mode)`}
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-300 dark:border-amber-500/50 hover:bg-amber-200/80 dark:hover:bg-amber-500/30 px-3.5 sm:px-4 text-sm font-black text-amber-900 dark:text-amber-200 cursor-pointer transition-colors"
+                >
+                  🪙 {profile.coins}
+                </button>
+              ) : (
+                <span
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/40 px-3.5 sm:px-4 text-sm font-black text-amber-900 dark:text-amber-200"
+                  aria-label={`${profile.coins} coins`}
+                >
+                  🪙 {profile.coins}
+                </span>
+              )}
+
+              {isDev && coinEditorOpen && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const parsed = Number(coinDraft);
+                    if (Number.isFinite(parsed)) {
+                      void setDebugCoins(parsed);
+                    }
+                    setCoinEditorOpen(false);
+                  }}
+                  className="absolute right-0 top-full mt-2 w-56 rounded-2xl border-2 border-amber-300 dark:border-amber-600 bg-white dark:bg-neutral-900 p-3 shadow-xl z-50 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                      Dev Coins
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCoinEditorOpen(false)}
+                      className="text-xs font-bold text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      value={coinDraft}
+                      onChange={(e) => setCoinDraft(e.target.value)}
+                      autoFocus
+                      className="w-full rounded-xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2.5 py-1.5 text-sm font-bold text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 text-xs font-black shrink-0"
+                    >
+                      Set
+                    </button>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {[1000, 3000, 10000].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          void setDebugCoins(preset);
+                          setCoinEditorOpen(false);
+                        }}
+                        className="flex-1 rounded-lg bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/60 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-200"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void triggerDebugDailyBonus();
+                      setCoinEditorOpen(false);
+                    }}
+                    className="w-full rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 py-1.5 text-xs font-extrabold text-neutral-800 dark:text-neutral-100 border border-neutral-200 dark:border-neutral-700"
+                  >
+                    Test Daily Chest
+                  </button>
+                </form>
+              )}
+            </div>
 
             <div className="hidden md:flex items-center gap-2">
               <button

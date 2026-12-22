@@ -13,11 +13,13 @@ import {
   FactStatsSummary,
   NUMBER_RANGE_BANDS,
 } from '../../engine/types';
+import { getUnlockedPetVariants } from '../../engine/petVariants';
 import {
   getBandTrophyTier,
   getDivisionTableTier,
   getTableTrophyTier,
   TrophyGraphic,
+  TrophyPointsProgressBar,
   TrophyTier,
 } from '../../pen/MasteryRelicShelf';
 
@@ -143,7 +145,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     TrophyTier,
     { label: string; style?: React.CSSProperties; className: string }
   > = {
-    none: { label: '—', className: 'bg-amber-950/60 text-amber-200/70' },
+    none: { label: '—', className: 'bg-neutral-900/90 text-neutral-400 border border-neutral-700' },
     bronze: {
       label: 'Bronze',
       style: { backgroundColor: '#FDE6C4', color: '#7C2D12' },
@@ -239,7 +241,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
           isAddition ? 'Addition' : 'Subtraction',
           'Range Trophies · Up to 10,000'
         )}
-        <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
+        <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
           <div className="mb-1">
             <span className="text-sm font-black">
               {isAddition
@@ -247,7 +249,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
                 : '− Subtraction Range Trophies (Up to 10,000)'}
             </span>
           </div>
-          <p className="text-xs text-amber-100/90 mb-4">
+          <p className="text-xs text-neutral-300 mb-4">
             Practice any band for Bronze, build steady accuracy for Gold, get fast for Platinum, and master the band at speed for Diamond.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -262,15 +264,14 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
               const pill = TROPHY_PILL_STYLES[tier];
               return (
                 <div key={bandMax} className="flex flex-col items-center">
-                  <div className="w-full flex flex-col items-center">
-                    <div className="h-16 flex items-end justify-center">
-                      {tier !== 'none' && (
-                        <svg viewBox="-8 -6 38 42" className="w-14 h-16">
-                          <TrophyGraphic tier={tier} />
-                        </svg>
-                      )}
-                    </div>
-                    <div className="w-full h-2.5 rounded-full bg-amber-600 border-b-2 border-amber-950/60 shadow-sm mb-2" />
+                  <div className="w-full h-36 rounded-2xl bg-neutral-950/60 border border-neutral-700/60 flex items-center justify-center p-1 mb-2">
+                    {tier !== 'none' ? (
+                      <svg viewBox="-8 -6 38 42" className="w-32 h-32 drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)]">
+                        <TrophyGraphic tier={tier} />
+                      </svg>
+                    ) : (
+                      <div className="w-14 h-20 rounded-t-full border-2 border-dashed border-neutral-700/70" />
+                    )}
                   </div>
                   <span
                     style={pill.style}
@@ -366,13 +367,13 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
           isDivision ? 'Division' : 'Multiplication',
           isDivision ? 'Division Facts · ÷2–÷12' : 'Times Tables · 2×–12×'
         )}
-        <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
+        <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
           <div className="mb-1">
             <span className="text-sm font-black">
               {isDivision ? '÷ Division Trophies (÷2–÷12)' : '× Table Trophies (2×–12×)'}
             </span>
           </div>
-          <p className="text-xs text-amber-100/90 mb-4">
+          <p className="text-xs text-neutral-300 mb-4">
             Practice any fact in a table for Bronze, try all facts for Silver, reach steady answers for Gold, build speed for Platinum, and master every fact at speed for Diamond.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -382,16 +383,15 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
                 : getTableTrophyTier(t, relicSet, factStats, attemptedKeys);
               const pill = TROPHY_PILL_STYLES[tier];
               return (
-                <div key={t} className="w-[88px] sm:w-[132px] flex flex-col items-center">
-                  <div className="w-full flex flex-col items-center">
-                    <div className="h-16 flex items-end justify-center">
-                      {tier !== 'none' && (
-                        <svg viewBox="-8 -6 38 42" className="w-14 h-16">
-                          <TrophyGraphic tier={tier} />
-                        </svg>
-                      )}
-                    </div>
-                    <div className="w-full h-2.5 rounded-full bg-amber-600 border-b-2 border-amber-950/60 shadow-sm mb-2" />
+                <div key={t} className="w-[128px] sm:w-[152px] flex flex-col items-center">
+                  <div className="w-full h-36 rounded-2xl bg-neutral-950/60 border border-neutral-700/60 flex items-center justify-center p-1 mb-2">
+                    {tier !== 'none' ? (
+                      <svg viewBox="-8 -6 38 42" className="w-32 h-32 drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)]">
+                        <TrophyGraphic tier={tier} />
+                      </svg>
+                    ) : (
+                      <div className="w-14 h-20 rounded-t-full border-2 border-dashed border-neutral-700/70" />
+                    )}
                   </div>
                   <span
                     style={pill.style}
@@ -505,6 +505,16 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
     );
   };
 
+  const { trophyPoints, nextVariant } = useMemo(
+    () =>
+      getUnlockedPetVariants({
+        factStats,
+        attempts,
+        earnedRelics,
+      }),
+    [attempts, earnedRelics, factStats]
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div>
@@ -516,24 +526,29 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
         </p>
       </div>
 
+      {/* Trophy Points Progress */}
+      <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm">
+        <TrophyPointsProgressBar trophyPoints={trophyPoints} nextVariant={nextVariant} />
+      </div>
+
       {/* Shared Trophy Guide */}
-      <div className="rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-900 p-4 sm:p-5 text-white shadow-md border border-amber-700">
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200/90 mb-2">
+      <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-300 mb-2">
           Trophy Guide
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {TROPHY_GUIDE_ITEMS.map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl bg-amber-950/55 border border-amber-700/60 p-2 flex flex-col items-center text-center"
+              className="rounded-2xl bg-neutral-950/60 border border-neutral-700/70 p-2.5 flex flex-col items-center text-center"
             >
-              <svg viewBox="-8 -6 38 44" className="w-8 h-8">
+              <svg viewBox="-8 -6 38 44" className="w-24 h-24 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
                 <TrophyGraphic tier={item.tier} />
               </svg>
-              <div className="text-[11px] font-black text-white leading-tight">
+              <div className="text-xs font-black text-white leading-tight mt-1">
                 {item.label}
               </div>
-              <div className="text-[10px] text-amber-200/80">{item.hint}</div>
+              <div className="text-[10px] text-neutral-300">{item.hint}</div>
             </div>
           ))}
         </div>

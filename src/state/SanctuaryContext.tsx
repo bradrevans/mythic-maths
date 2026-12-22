@@ -26,6 +26,8 @@ export interface SessionSummaryData {
   session: PracticeSession;
   questLabel: string;
   newlyEarnedRelics: string[];
+  newlyUnlockedVariants?: PetVariant[];
+  earnedDailyKey?: boolean;
   upgradedFactKeys: string[];
   coinsBreakdown: {
     modeCoins: number;
@@ -55,6 +57,7 @@ export interface SanctuaryState {
   lastSessionSummary: SessionSummaryData | null;
   parentUnlocked: boolean;
   justHatchedPetId: SpeciesId | null;
+  justUnlockedVariants: PetVariant[];
 }
 
 export interface SanctuaryContextValue {
@@ -91,10 +94,13 @@ export interface SanctuaryContextValue {
   setPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
   unlockPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
   clearJustHatched: () => void;
+  clearJustUnlockedVariants: () => void;
   updateSettings: (partial: Partial<LearnerSettings>) => Promise<void>;
   exportDataJson: () => Promise<string>;
   importDataJson: (json: string) => Promise<void>;
   resetAllData: () => Promise<void>;
+  setDebugCoins: (amount: number) => Promise<void>;
+  triggerDebugDailyBonus: () => Promise<void>;
 }
 
 export const SanctuaryContext = createContext<SanctuaryContextValue | null>(null);
