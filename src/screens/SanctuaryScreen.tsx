@@ -159,6 +159,8 @@ export const SanctuaryScreen: React.FC = () => {
   } = useSanctuary();
 
   const [isPetCelebrating, setIsPetCelebrating] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const dioramaContainerRef = useRef<HTMLDivElement | null>(null);
   const [petTapToasts, setPetTapToasts] = useState<
     Array<{ id: number; text: string; leaving?: boolean }>
   >([]);
@@ -178,6 +180,74 @@ export const SanctuaryScreen: React.FC = () => {
   const chestSequenceRunningRef = useRef(false);
   const chestTimersRef = useRef<number[]>([]);
   const celebrateTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (!active) {
+        try {
+          (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+        } catch {
+          // ignore orientation unlock errors
+        }
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      try {
+        (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    soundEngine.playTap();
+    if (!isFullscreen) {
+      const el = dioramaContainerRef.current as
+        | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+        | null;
+      try {
+        if (el?.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el?.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+      } catch {
+        // Fallback to CSS fixed fullscreen
+      }
+      setIsFullscreen(true);
+      const isMobile =
+        window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+      if (isMobile) {
+        try {
+          const orientation = screen.orientation as
+            | { lock?: (mode: string) => Promise<void> }
+            | undefined;
+          await orientation?.lock?.('landscape');
+        } catch {
+          // Orientation lock not supported on all browsers
+        }
+      }
+    } else {
+      try {
+        (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+      } catch {
+        // ignore
+      }
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // ignore
+      }
+      setIsFullscreen(false);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -650,12 +720,43 @@ export const SanctuaryScreen: React.FC = () => {
 
       {/* 9-Layer Habitat Diorama */}
       <div
+        ref={dioramaContainerRef}
         className={
-          hatchAnim !== null || dailyChestStage !== null
+          isFullscreen
+            ? '!mt-0 fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-2 sm:p-4'
+            : hatchAnim !== null || dailyChestStage !== null
             ? 'relative z-50 overflow-hidden rounded-3xl'
             : 'relative'
         }
       >
+        {dailyChestStage === null && hatchAnim === null && (
+          <button
+            type="button"
+            onClick={() => {
+              void toggleFullscreen();
+            }}
+            aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+            title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+            className="absolute top-4 right-4 sm:top-5 sm:right-5 z-30 h-10 w-10 rounded-xl bg-neutral-900/75 hover:bg-neutral-900/90 text-white border border-white/25 backdrop-blur-xs shadow-md flex items-center justify-center transition-all active:scale-95"
+          >
+            {isFullscreen ? (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="M21 3l-7 7" />
+                <path d="M3 21l7-7" />
+              </svg>
+            )}
+          </button>
+        )}
+        <div className={isFullscreen ? 'relative w-full max-w-[166.67vh]' : 'relative w-full'}>
         {petTapToasts.length > 0 && !dailyChestStage && hatchAnim === null && (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 w-full max-w-[92%] flex flex-col items-center">
             {petTapToasts.map((toast, idx) => {
@@ -760,6 +861,7 @@ export const SanctuaryScreen: React.FC = () => {
             }`}
           />
         )}
+        </div>
       </div>
 
       {/* Standalone Elemental Styles Progress */}

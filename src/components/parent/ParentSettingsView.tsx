@@ -399,10 +399,10 @@ export const ParentSettingsView: React.FC = () => {
         <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">Backup, Import & Reset</h2>
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={handleExport}>
-            ⬇ Export JSON Backup
+            Export JSON Backup
           </Button>
           <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-            ⬆ Import JSON Backup
+            Import JSON Backup
           </Button>
           <input
             ref={fileInputRef}
@@ -412,7 +412,7 @@ export const ParentSettingsView: React.FC = () => {
             onChange={handleImportFile}
           />
           <Button variant="danger" onClick={() => setResetModalOpen(true)}>
-            🗑 Reset All Data
+            Reset All Data
           </Button>
         </div>
         {statusMsg && <p className="text-xs font-bold text-emerald-700">{statusMsg}</p>}

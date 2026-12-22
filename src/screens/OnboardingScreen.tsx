@@ -24,6 +24,11 @@ import { AccentColor, MathOperation, SpeciesId } from '../engine/types';
 import { KeypadNumpad } from '../practice/KeypadNumpad';
 import { useSanctuary } from '../state/SanctuaryContext';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 function pickRandomName(exclude?: string): string {
   const pool = PRESET_PET_NAMES.filter((n) => n !== exclude);
   const idx = Math.floor(Math.random() * pool.length);
@@ -55,8 +60,44 @@ export const OnboardingScreen: React.FC = () => {
   const [confirmPinInput, setConfirmPinInput] = useState('');
   const [pinStage, setPinStage] = useState<'enter' | 'confirm' | 'confirmed'>('enter');
   const [pinError, setPinError] = useState('');
+  const [deferredInstallPrompt, setDeferredInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isMobileBrowser, setIsMobileBrowser] = useState(false);
+  const [isIosBrowser, setIsIosBrowser] = useState(false);
+  const [isStandaloneApp, setIsStandaloneApp] = useState(false);
 
   const isDark = state.profile?.settings.theme === 'dark';
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true;
+    const mobile =
+      window.matchMedia('(pointer: coarse)').matches ||
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const ios =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    setIsStandaloneApp(standalone);
+    setIsMobileBrowser(mobile);
+    setIsIosBrowser(ios);
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setIsStandaloneApp(true);
+      setDeferredInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -291,6 +332,71 @@ export const OnboardingScreen: React.FC = () => {
                 sessions and sets a 4-digit PIN.
               </p>
             </div>
+            {isMobileBrowser && !isStandaloneApp && (
+              <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border-2 border-sky-300 dark:border-sky-700/70 px-4 py-3 sm:px-5 sm:py-3.5 max-w-lg mx-auto text-left shadow-sm space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/icon-192.png"
+                    alt="Mythic Maths"
+                    className="h-9 w-9 rounded-xl border border-sky-200 dark:border-sky-800 shrink-0"
+                  />
+                  <div>
+                    <div className="text-xs sm:text-sm font-black text-sky-950 dark:text-sky-100">
+                      Install as a Mobile App
+                    </div>
+                    <p className="text-[11px] sm:text-xs font-medium text-sky-900/80 dark:text-sky-200/80">
+                      Install before starting so your progress stays saved right on your Home Screen!
+                    </p>
+                  </div>
+                </div>
+                {deferredInstallPrompt ? (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    className="w-full"
+                    onClick={async () => {
+                      try {
+                        await deferredInstallPrompt.prompt();
+                        await deferredInstallPrompt.userChoice;
+                      } catch {
+                        // ignore
+                      } finally {
+                        setDeferredInstallPrompt(null);
+                      }
+                    }}
+                  >
+                    Install App
+                  </Button>
+                ) : isIosBrowser ? (
+                  <ol className="rounded-xl bg-white/80 dark:bg-neutral-900/70 border border-sky-200 dark:border-sky-800 px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200 space-y-1 list-decimal list-inside">
+                    <li>
+                      Tap <strong>Share</strong> in Safari.
+                    </li>
+                    <li>
+                      Choose <strong>Add to Home Screen</strong>.
+                    </li>
+                    <li>
+                      Open <strong>Mythic Maths</strong> from the app icon on your Home Screen.
+                    </li>
+                  </ol>
+                ) : (
+                  <ol className="rounded-xl bg-white/80 dark:bg-neutral-900/70 border border-sky-200 dark:border-sky-800 px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200 space-y-1 list-decimal list-inside">
+                    <li>
+                      Tap your browser menu (<strong>⋮</strong>).
+                    </li>
+                    <li>
+                      Choose <strong>Install and create shortcut</strong>.
+                    </li>
+                    <li>
+                      Select <strong>Install</strong>.
+                    </li>
+                    <li>
+                      Open <strong>Mythic Maths</strong> from the app icon on your Home Screen.
+                    </li>
+                  </ol>
+                )}
+              </div>
+            )}
             <div className="pt-1 sm:pt-2">
               <Button size="lg" onClick={() => goToStep(2)}>
                 Start Adventure
