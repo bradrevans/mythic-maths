@@ -349,6 +349,95 @@ export const SanctuaryScreen: React.FC = () => {
   const chestSequenceRunningRef = useRef(false);
   const chestTimersRef = useRef<number[]>([]);
   const celebrateTimerRef = useRef<number | null>(null);
+  const pendingDrawerDragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      pendingDrawerDragCleanupRef.current?.();
+      pendingDrawerDragCleanupRef.current = null;
+    };
+  }, []);
+
+  const beginDrawerItemDrag = (
+    kind: 'treat' | 'toy' | 'decor',
+    itemId: string,
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
+    const activateDrag = (clientX: number, clientY: number) => {
+      soundEngine.playTap();
+      if (kind === 'treat') {
+        treatDragInBoundsRef.current = false;
+        treatDragEatingRef.current = false;
+        treatPointerHistRef.current = [{ x: clientX, y: clientY, t: performance.now() }];
+        setExternalTreatDrag({ itemId, clientX, clientY });
+        setPantryOpen(false);
+        setPantryHelpOpen(false);
+      } else if (kind === 'toy') {
+        toyDragInBoundsRef.current = false;
+        isOverToyBoxRef.current = false;
+        toyStartClientRef.current = { x: clientX, y: clientY };
+        toyPointerHistRef.current = [{ x: clientX, y: clientY, t: performance.now() }];
+        setExternalToyDrag({ itemId, clientX, clientY });
+        setToyBoxOpen(false);
+      } else {
+        decorDragInBoundsRef.current = false;
+        setExternalDecorDrag({ itemId, clientX, clientY });
+        setDecorOpen(false);
+      }
+    };
+
+    if (e.pointerType === 'mouse') {
+      e.preventDefault();
+      e.stopPropagation();
+      activateDrag(e.clientX, e.clientY);
+      return;
+    }
+
+    pendingDrawerDragCleanupRef.current?.();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let lastX = startX;
+    let lastY = startY;
+    let finished = false;
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timerId);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      if (pendingDrawerDragCleanupRef.current === cleanup) {
+        pendingDrawerDragCleanupRef.current = null;
+      }
+    };
+
+    const onMove = (me: PointerEvent) => {
+      lastX = me.clientX;
+      lastY = me.clientY;
+      const dx = me.clientX - startX;
+      const dy = me.clientY - startY;
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+        // User is scrolling vertically inside the drawer
+        cleanup();
+        return;
+      }
+      if (dx > 12) {
+        cleanup();
+        activateDrag(me.clientX, me.clientY);
+      }
+    };
+
+    const timerId = window.setTimeout(() => {
+      cleanup();
+      activateDrag(lastX, lastY);
+    }, 220);
+
+    pendingDrawerDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  };
 
   useEffect(() => {
     if ((!pantryOpen && !toyBoxOpen && !decorOpen) || pantryHelpOpen || toyBoxHelpOpen || decorHelpOpen) return;
@@ -1324,24 +1413,9 @@ export const SanctuaryScreen: React.FC = () => {
                               onPointerDown={
                                 isEgg
                                   ? undefined
-                                  : (e) => {
-                                      e.preventDefault();
-                                      soundEngine.playTap();
-                                      treatDragInBoundsRef.current = false;
-                                      treatDragEatingRef.current = false;
-                                      treatPointerHistRef.current = [
-                                        { x: e.clientX, y: e.clientY, t: performance.now() },
-                                      ];
-                                      setExternalTreatDrag({
-                                        itemId: treatId,
-                                        clientX: e.clientX,
-                                        clientY: e.clientY,
-                                      });
-                                      setPantryOpen(false);
-                                      setPantryHelpOpen(false);
-                                    }
+                                  : (e) => beginDrawerItemDrag('treat', treatId, e)
                               }
-                              style={{ touchAction: isEgg ? undefined : 'none' }}
+                              style={{ touchAction: isEgg ? undefined : 'pan-y' }}
                               title={
                                 isEgg
                                   ? 'Hatch your egg first to feed treats!'
@@ -1596,25 +1670,9 @@ export const SanctuaryScreen: React.FC = () => {
                             onPointerDown={
                               isEgg
                                 ? undefined
-                                : (e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    soundEngine.playTap();
-                                    toyDragInBoundsRef.current = false;
-                                    isOverToyBoxRef.current = false;
-                                    toyStartClientRef.current = { x: e.clientX, y: e.clientY };
-                                    toyPointerHistRef.current = [
-                                      { x: e.clientX, y: e.clientY, t: performance.now() },
-                                    ];
-                                    setExternalToyDrag({
-                                      itemId: item.id,
-                                      clientX: e.clientX,
-                                      clientY: e.clientY,
-                                    });
-                                    setToyBoxOpen(false);
-                                  }
+                                : (e) => beginDrawerItemDrag('toy', item.id, e)
                             }
-                            style={{ touchAction: isEgg ? undefined : 'none' }}
+                            style={{ touchAction: isEgg ? undefined : 'pan-y' }}
                             title={
                               isEgg
                                 ? 'Hatch your egg first to play with toys!'
@@ -1893,20 +1951,9 @@ export const SanctuaryScreen: React.FC = () => {
                               onPointerDown={
                                 isBackdrop
                                   ? undefined
-                                  : (e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      soundEngine.playTap();
-                                      decorDragInBoundsRef.current = false;
-                                      setExternalDecorDrag({
-                                        itemId: item.id,
-                                        clientX: e.clientX,
-                                        clientY: e.clientY,
-                                      });
-                                      setDecorOpen(false);
-                                    }
+                                  : (e) => beginDrawerItemDrag('decor', item.id, e)
                               }
-                              style={isBackdrop ? undefined : { touchAction: 'none' }}
+                              style={isBackdrop ? undefined : { touchAction: 'pan-y' }}
                               title={
                                 isBackdrop
                                   ? `Tap to apply ${item.displayName}`
