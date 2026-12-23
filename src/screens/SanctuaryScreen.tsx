@@ -2442,14 +2442,6 @@ export const SanctuaryScreen: React.FC = () => {
           1,
           Math.min(DAILY_STREAK_REWARDS.length, profile.dailyBonusStreak ?? 1)
         );
-        const today = systemClock.todayDateString();
-        const isChestOpeningOrOpened =
-          dailyChestStage === 'opening' ||
-          dailyChestStage === 'celebrating' ||
-          dailyChestStage === 'fading' ||
-          (dailyChestStage === null && state.dailyBonusCoins === 0);
-        const claimedToday = profile.lastDailyChestDate === today && isChestOpeningOrOpened;
-        const isEgg = getPetEggStage(activePet) !== null;
         return (
           <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-3.5 shadow-sm space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2462,21 +2454,6 @@ export const SanctuaryScreen: React.FC = () => {
                 <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
                   Daily Chest Streak
                 </h2>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold border ${
-                    claimedToday
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                      : isEgg
-                      ? 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-                      : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
-                  }`}
-                >
-                  {claimedToday
-                    ? 'Claimed today ✓'
-                    : isEgg
-                    ? 'Hatch egg to unlock'
-                    : 'Complete 1 quest today'}
-                </span>
               </div>
               <button
                 type="button"
