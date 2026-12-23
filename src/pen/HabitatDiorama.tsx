@@ -369,6 +369,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   } | null>(null);
   const draggingFreeDecorRef = useRef(draggingFreeDecor);
   draggingFreeDecorRef.current = draggingFreeDecor;
+  const [optimisticRemovedDecor, setOptimisticRemovedDecor] = useState<string[]>([]);
+  useEffect(() => {
+    setOptimisticRemovedDecor([]);
+  }, [equippedSlots.placedDecor, equippedSlots.placedHotspots]);
   const decorLongPressRef = useRef<{
     timerId: number;
     pointerId: number;
@@ -1839,6 +1843,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onDecorDragStateChange?.(false, false);
       if (overBox) {
         soundEngine.playTap();
+        setOptimisticRemovedDecor((prev) => [...prev, activeFreeDrag.itemId]);
         onRemoveFreeDecor?.(activeFreeDrag.itemId);
         return;
       }
@@ -1864,6 +1869,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onDecorDragStateChange?.(false, false);
       if (overBox) {
         soundEngine.playTap();
+        setOptimisticRemovedDecor((prev) => [...prev, activeDecorDrag.itemId]);
         onRemoveDecorHotspot?.(activeDecorDrag.fromHotspotId);
       } else if (activeDecorDrag.nearestHotspot !== activeDecorDrag.fromHotspotId) {
         soundEngine.playTap();
@@ -2304,7 +2310,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     }
   }
 
-  const resolvedFreeDecor: PlacedDecorItem[] = [...explicitFreeDecor, ...legacyFreeDecor];
+  const resolvedFreeDecor: PlacedDecorItem[] = [
+    ...explicitFreeDecor,
+    ...legacyFreeDecor,
+  ].filter((d) => !optimisticRemovedDecor.includes(d.itemId));
   const freeRugs = resolvedFreeDecor.filter((d) => isRugDecor(d.itemId));
   const freeStanding = resolvedFreeDecor.filter((d) => !isRugDecor(d.itemId));
   const behindFreeDecor = freeStanding.filter((d) => {
@@ -2610,6 +2619,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         {/* Top Hanging Garland / Banner Layer (edge-to-edge 1200px wide, behind dragged food/toys) */}
         {(() => {
           const hangId = placed?.hanging_top;
+          if (hangId && optimisticRemovedDecor.includes(hangId)) return null;
           const hangItem = hangId ? SHOP_ITEMS_BY_ID[hangId] : null;
           if (!hangItem?.imageUrl) return null;
           const isFlipped = Boolean(equippedSlots.placedHotspotsFlipped?.hanging_top);

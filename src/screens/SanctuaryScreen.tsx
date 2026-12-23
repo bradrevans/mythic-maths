@@ -1736,6 +1736,22 @@ export const SanctuaryScreen: React.FC = () => {
                     </button>
                   )}
 
+                  {decorArrangeMode && !decorOpen && !pantryOpen && !toyBoxOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setDecorArrangeMode(false);
+                        setIsDraggingArenaDecor(false);
+                        setIsOverDecorBox(false);
+                      }}
+                      style={{ backgroundColor: 'var(--accent-500)' }}
+                      className="absolute top-4 left-1/2 -translate-x-1/2 sm:top-5 z-30 h-10 px-4 rounded-full text-white font-black text-xs sm:text-sm shadow-lg border-2 border-white/40 hover:brightness-110 active:scale-95 transition-all"
+                    >
+                      Exit Edit Mode
+                    </button>
+                  )}
+
                   <div
                     ref={decorDrawerRef}
                     className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
