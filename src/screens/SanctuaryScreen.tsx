@@ -284,6 +284,7 @@ export const SanctuaryScreen: React.FC = () => {
   const [treatDragEating, setTreatDragEating] = useState(false);
   const [pantryOpen, setPantryOpen] = useState(false);
   const [pantryHelpOpen, setPantryHelpOpen] = useState(false);
+  const [postHatchTourActive, setPostHatchTourActive] = useState(false);
   const [pantryTierFilter, setPantryTierFilter] = useState<0 | 1 | 2 | 3>(0);
   const [toyBoxOpen, setToyBoxOpen] = useState(false);
   const [toyBoxHelpOpen, setToyBoxHelpOpen] = useState(false);
@@ -773,6 +774,15 @@ export const SanctuaryScreen: React.FC = () => {
     const t6 = setTimeout(() => {
       setHatchAnim(null);
       clearJustHatched();
+      try {
+        if (localStorage.getItem('mythic_maths_post_hatch_guides_seen') !== '1') {
+          localStorage.setItem('mythic_maths_post_hatch_guides_seen', '1');
+          setPostHatchTourActive(true);
+          setPantryHelpOpen(true);
+        }
+      } catch {
+        // ignore storage errors
+      }
     }, 4850);
 
     return () => {
@@ -1161,14 +1171,6 @@ export const SanctuaryScreen: React.FC = () => {
                       onClick={() => {
                         soundEngine.playTap();
                         setPantryOpen(true);
-                        try {
-                          if (localStorage.getItem('mythic_maths_pantry_intro_seen') !== '1') {
-                            localStorage.setItem('mythic_maths_pantry_intro_seen', '1');
-                            setPantryHelpOpen(true);
-                          }
-                        } catch {
-                          // ignore storage errors
-                        }
                       }}
                       aria-label="Open Treat Pantry"
                       title={
@@ -1388,14 +1390,6 @@ export const SanctuaryScreen: React.FC = () => {
                           return;
                         }
                         setToyBoxOpen(true);
-                        try {
-                          if (localStorage.getItem('mythic_maths_toybox_intro_seen') !== '1') {
-                            localStorage.setItem('mythic_maths_toybox_intro_seen', '1');
-                            setToyBoxHelpOpen(true);
-                          }
-                        } catch {
-                          // ignore storage errors
-                        }
                       }}
                       aria-label="Open Toy Box"
                       title={
@@ -1656,14 +1650,6 @@ export const SanctuaryScreen: React.FC = () => {
                       onClick={() => {
                         soundEngine.playTap();
                         setDecorOpen(true);
-                        try {
-                          if (localStorage.getItem('mythic_maths_decor_intro_seen') !== '1') {
-                            localStorage.setItem('mythic_maths_decor_intro_seen', '1');
-                            setDecorHelpOpen(true);
-                          }
-                        } catch {
-                          // ignore storage errors
-                        }
                       }}
                       aria-label="Open Decorations"
                       title="Decorations"
@@ -2412,7 +2398,12 @@ export const SanctuaryScreen: React.FC = () => {
 
       <Modal
         open={pantryHelpOpen}
-        onClose={() => setPantryHelpOpen(false)}
+        onClose={() => {
+          setPantryHelpOpen(false);
+          if (postHatchTourActive) {
+            setToyBoxHelpOpen(true);
+          }
+        }}
         title="Treat Pantry"
       >
         <div className="space-y-4 text-center">
@@ -2434,16 +2425,26 @@ export const SanctuaryScreen: React.FC = () => {
           <Button
             variant="primary"
             className="w-full"
-            onClick={() => setPantryHelpOpen(false)}
+            onClick={() => {
+              setPantryHelpOpen(false);
+              if (postHatchTourActive) {
+                setToyBoxHelpOpen(true);
+              }
+            }}
           >
-            Got It!
+            {postHatchTourActive ? 'Next: Toy Box' : 'Got It!'}
           </Button>
         </div>
       </Modal>
 
       <Modal
         open={toyBoxHelpOpen}
-        onClose={() => setToyBoxHelpOpen(false)}
+        onClose={() => {
+          setToyBoxHelpOpen(false);
+          if (postHatchTourActive) {
+            setDecorHelpOpen(true);
+          }
+        }}
         title="Toy Box"
       >
         <div className="space-y-4 text-center">
@@ -2462,16 +2463,24 @@ export const SanctuaryScreen: React.FC = () => {
           <Button
             variant="primary"
             className="w-full"
-            onClick={() => setToyBoxHelpOpen(false)}
+            onClick={() => {
+              setToyBoxHelpOpen(false);
+              if (postHatchTourActive) {
+                setDecorHelpOpen(true);
+              }
+            }}
           >
-            Got It!
+            {postHatchTourActive ? 'Next: Decorations' : 'Got It!'}
           </Button>
         </div>
       </Modal>
 
       <Modal
         open={decorHelpOpen}
-        onClose={() => setDecorHelpOpen(false)}
+        onClose={() => {
+          setDecorHelpOpen(false);
+          setPostHatchTourActive(false);
+        }}
         title="Decorations"
       >
         <div className="space-y-4 text-center">
@@ -2490,7 +2499,10 @@ export const SanctuaryScreen: React.FC = () => {
           <Button
             variant="primary"
             className="w-full"
-            onClick={() => setDecorHelpOpen(false)}
+            onClick={() => {
+              setDecorHelpOpen(false);
+              setPostHatchTourActive(false);
+            }}
           >
             Got It!
           </Button>
