@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
 import { GameIcon } from '../components/common/GameIcon';
 import { Modal } from '../components/common/Modal';
+import { PetActorSvg } from '../components/pen/PetActorSvg';
 import {
   computeAllDivisionStats,
   computeOperationBandStats,
@@ -26,7 +27,44 @@ import {
   NUMBER_RANGE_BANDS,
   NumberRangeBand,
   OwnedPet,
+  SpeciesId,
 } from '../engine/types';
+
+export const ElementalStylesHelpModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  speciesId?: SpeciesId;
+}> = ({ open, onClose, speciesId = 'dragon' }) => (
+  <Modal open={open} onClose={onClose} title="Elemental Styles">
+    <div className="space-y-4 text-center">
+      <div className="grid grid-cols-5 gap-1.5 items-end justify-items-center py-1">
+        {PET_VARIANTS.filter((v) => v.id !== 'base').map((v) => (
+          <div key={v.id} className="flex flex-col items-center gap-1">
+            <PetActorSvg speciesId={speciesId} variant={v.id} size={56} />
+            <span className="text-[10px] font-extrabold text-neutral-600 dark:text-neutral-300">
+              {v.label}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        Unlock all 5 elemental looks (<strong className="font-black text-neutral-900 dark:text-neutral-100">Frost, Solar, Storm, Celestial,</strong> and <strong className="font-black text-neutral-900 dark:text-neutral-100">Prismatic</strong>) for your hatched companions!
+      </p>
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophy Points:</strong> Earn and upgrade trophies on the <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophies</strong> page (Bronze = 1 pt up to Diamond = 5 pts).
+      </p>
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        <strong className="font-black text-neutral-900 dark:text-neutral-100">Bond Level:</strong> Answer questions in maths quests with your companion selected to grow their Bond Level.
+      </p>
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        Once both targets for a style are met, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Styles</strong> to switch your companion&apos;s look anytime!
+      </p>
+      <Button variant="primary" className="w-full" onClick={onClose}>
+        Got It!
+      </Button>
+    </div>
+  </Modal>
+);
 
 export type TrophyTier = 'none' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
 
@@ -576,61 +614,68 @@ export const TrophyStandCard: React.FC<
 
   return (
     <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 shadow-sm space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
-              Elemental Styles
-            </h2>
-            {nextVariant ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2.5 py-0.5 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
-                <span>Next:</span>
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: nextVariant.dotColor }}
-                />
-                <span>{nextVariant.label}</span>
-                <span className="text-neutral-400 dark:text-neutral-500">
-                  ({unlockedCount}/{milestones.length})
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
+                Elemental Styles
+              </h2>
+              {nextVariant ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2.5 py-0.5 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
+                  <span>Next:</span>
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: nextVariant.dotColor }}
+                  />
+                  <span>{nextVariant.label}</span>
+                  <span className="text-neutral-400 dark:text-neutral-500">
+                    ({unlockedCount}/{milestones.length})
+                  </span>
                 </span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
-                All {milestones.length} Unlocked
+              ) : (
+                <span className="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                  All {milestones.length} Unlocked
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Reach both targets below to unlock {nextVariant ? nextVariant.label : 'every style'}
+              {activePet ? ` for ${activePet.customName}` : ''}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {hasCrown && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-200">
+                👑 Crown of 144
               </span>
             )}
+            {onOpenStyles && (
+              <button
+                type="button"
+                onClick={onOpenStyles}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-black text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 border-b-4 border-purple-700 active:border-b-2 active:translate-y-[1px] hover:brightness-110 shadow-md transition-all"
+              >
+                <GameIcon name="sparkle" className="w-4 h-4" />
+                <span>Styles</span>
+              </button>
+            )}
+            {onOpenTrophies && (
+              <Button variant="primary" onClick={onOpenTrophies}>
+                Trophies
+              </Button>
+            )}
           </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Reach both targets below to unlock {nextVariant ? nextVariant.label : 'every style'}
-            {activePet ? ` for ${activePet.customName}` : ''}.
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasCrown && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600 px-3 py-1 text-xs font-black text-amber-800 dark:text-amber-200">
-              👑 Crown of 144
-            </span>
-          )}
-          {onOpenStyles && (
-            <Button variant="secondary" onClick={onOpenStyles}>
-              Styles
-            </Button>
-          )}
-          {onOpenTrophies && (
-            <Button variant="primary" onClick={onOpenTrophies}>
-              Trophies
-            </Button>
-          )}
-          <button
-            type="button"
-            onClick={() => setStylesHelpOpen(true)}
-            aria-label="How Elemental Styles work"
-            title="How Elemental Styles work"
-            className="h-8 w-8 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-600 dark:text-neutral-300 hover:border-amber-400 flex items-center justify-center transition-colors"
-          >
-            ?
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setStylesHelpOpen(true)}
+          aria-label="How Elemental Styles work"
+          title="How Elemental Styles work"
+          className="h-8 w-8 shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-600 dark:text-neutral-300 hover:border-amber-400 flex items-center justify-center transition-colors"
+        >
+          ?
+        </button>
       </div>
 
       {/* Focused Dual Progress Bars */}
@@ -700,36 +745,11 @@ export const TrophyStandCard: React.FC<
         )}
       </div>
 
-      <Modal
+      <ElementalStylesHelpModal
         open={stylesHelpOpen}
         onClose={() => setStylesHelpOpen(false)}
-        title="Elemental Styles"
-      >
-        <div className="space-y-4 text-center">
-          <div className="flex items-center justify-center">
-            <GameIcon name="sparkle" className="w-16 h-16" />
-          </div>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Unlock special elemental looks (<strong className="font-black text-neutral-900 dark:text-neutral-100">Frost, Solar, Storm, Celestial,</strong> and <strong className="font-black text-neutral-900 dark:text-neutral-100">Prismatic</strong>) for your hatched companions!
-          </p>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophy Points:</strong> Earn and upgrade trophies on the <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophies</strong> page (Bronze = 1 pt up to Diamond = 5 pts).
-          </p>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            <strong className="font-black text-neutral-900 dark:text-neutral-100">Bond Level:</strong> Answer questions in maths quests with your companion selected to grow their Bond Level.
-          </p>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Once both targets for a style are met, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Styles</strong> to switch your companion&apos;s look anytime!
-          </p>
-          <Button
-            variant="primary"
-            className="w-full"
-            onClick={() => setStylesHelpOpen(false)}
-          >
-            Got It!
-          </Button>
-        </div>
-      </Modal>
+        speciesId={activePet?.speciesId ?? 'dragon'}
+      />
     </div>
   );
 };

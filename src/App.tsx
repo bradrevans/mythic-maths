@@ -108,7 +108,7 @@ const AppShell: React.FC = () => {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b-2 border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b-2 border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-sm">
         <div className="mx-auto max-w-5xl flex items-center justify-between gap-2 px-4 py-2.5">
           <button
             type="button"

@@ -15,6 +15,7 @@ import {
 } from '../../engine/types';
 import { getUnlockedPetVariants } from '../../engine/petVariants';
 import {
+  ElementalStylesHelpModal,
   getBandTrophyTier,
   getDivisionTableTier,
   getTableTrophyTier,
@@ -22,6 +23,7 @@ import {
   TrophyPointsProgressBar,
   TrophyTier,
 } from '../../pen/MasteryRelicShelf';
+import { useSanctuary } from '../../state/SanctuaryContext';
 
 interface StickerAtlasProps {
   factStats: Record<string, FactStatsSummary>;
@@ -112,6 +114,8 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
   earnedRelics,
   attempts = [],
 }) => {
+  const { state } = useSanctuary();
+  const [stylesHelpOpen, setStylesHelpOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const relicSet = new Set(earnedRelics);
 
@@ -529,14 +533,31 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
 
       {/* Unified Trophy Guide & Trophy Points */}
       <div className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-amber-200/80 dark:border-neutral-800 p-4 sm:p-5 shadow-sm space-y-4">
-        <div>
-          <div className="text-xs font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
-            Trophy Guide &amp; Trophy Points
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
+              Trophy Guide &amp; Trophy Points
+            </div>
+            <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+              Each trophy is worth <strong className="text-amber-600 dark:text-amber-300">1 to 5 Trophy Points</strong> depending on its tier. Upgrade trophies from Bronze to Diamond to earn more points, and combine them with Bond Levels to unlock Elemental Styles!
+            </p>
           </div>
-          <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-            Each trophy is worth <strong className="text-amber-600 dark:text-amber-300">1 to 5 Trophy Points</strong> depending on its tier. Upgrade trophies from Bronze to Diamond to earn more points, and combine them with Bond Levels to unlock Elemental Styles!
-          </p>
+          <button
+            type="button"
+            onClick={() => setStylesHelpOpen(true)}
+            aria-label="How Elemental Styles work"
+            title="How Elemental Styles work"
+            className="h-8 w-8 shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-600 dark:text-neutral-300 hover:border-amber-400 flex items-center justify-center transition-colors"
+          >
+            ?
+          </button>
         </div>
+
+        <ElementalStylesHelpModal
+          open={stylesHelpOpen}
+          onClose={() => setStylesHelpOpen(false)}
+          speciesId={state.profile?.activePetId ?? 'dragon'}
+        />
 
         <div className="rounded-2xl bg-neutral-900 p-3 sm:p-4 text-white border border-neutral-700/90">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
