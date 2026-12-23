@@ -1232,7 +1232,7 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-900/95 text-white border-r-2 border-neutral-600/90 backdrop-blur-md shadow-[8px_0_32px_rgba(0,0,0,0.65)] transition-all duration-200 ease-out ${
                       pantryOpen
                         ? 'translate-x-0 opacity-100 pointer-events-auto'
                         : '-translate-x-full opacity-0 pointer-events-none'
@@ -1479,7 +1479,7 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-900/95 text-white border-r-2 border-neutral-600/90 backdrop-blur-md shadow-[8px_0_32px_rgba(0,0,0,0.65)] transition-all duration-200 ease-out ${
                       toyBoxOpen
                         ? 'translate-x-0 opacity-100 pointer-events-auto'
                         : '-translate-x-full opacity-0 pointer-events-none'
@@ -1759,7 +1759,7 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-900/95 text-white border-r-2 border-neutral-600/90 backdrop-blur-md shadow-[8px_0_32px_rgba(0,0,0,0.65)] transition-all duration-200 ease-out ${
                       decorOpen
                         ? 'translate-x-0 opacity-100 pointer-events-auto'
                         : '-translate-x-full opacity-0 pointer-events-none'
