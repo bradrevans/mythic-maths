@@ -468,7 +468,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           dir === 1
             ? Math.max(40, Math.min(920, Math.round(ball.x - 155)))
             : Math.max(40, Math.min(920, Math.round(ball.x + 35)));
-        const approachY = Math.max(345, Math.min(435, Math.round(ball.y - 200)));
+        const approachY = Math.max(305, Math.min(435, Math.round(ball.y - 218)));
         const distToBall = Math.hypot(
           approachX - petPosRef.current.x,
           approachY - petPosRef.current.y
@@ -1061,12 +1061,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
             lastDropTs = ts;
             wvy += 1850 * dt;
             wy += wvy * dt;
-            if (wy >= 590) {
-              wy = 590;
+            if (wy >= 615) {
+              wy = 615;
               toyBoxDropRef.current = null;
               setDraggedToy(null);
               soundEngine.playTap();
-              onSetToyPosition?.(dropItemId, dropStartX, 590, carryWorldRot);
+              onSetToyPosition?.(dropItemId, dropStartX, 615, carryWorldRot);
               soundEngine.playCelebration();
               setActiveInteraction({ hotspotId: null, itemId: dropItemId, phase: 'happy' });
               onInteractItem?.(dropItemId, 'happy');
@@ -1849,7 +1849,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       const target = chasingBallRef.current;
       if (!target) return;
       const targetX = Math.max(40, Math.min(920, target.x - 120));
-      const targetY = Math.max(345, Math.min(435, target.y - 200));
+      const targetY = Math.max(305, Math.min(435, target.y - 218));
       const dx = targetX - petPosRef.current.x;
       const dy = targetY - petPosRef.current.y;
       const dist = Math.hypot(dx, dy);
@@ -1898,7 +1898,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onSetToyPosition?.(
         carriedWand.itemId,
         Math.round(petPosRef.current.x + (petFacingRight ? 155 : 85)),
-        560,
+        Math.min(680, Math.round(petPosRef.current.y + 215)),
         carriedWand.rotation
       );
       setCarriedWand(null);
