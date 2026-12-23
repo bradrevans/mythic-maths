@@ -3574,6 +3574,44 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           )}
 
       </svg>
+
+      {/* Native HTML touch-action:none hit targets over active toys so vertical throws never trigger browser pan-y scroll */}
+      {eggStage === null &&
+        dailyChestStage === null &&
+        !isDecorMode &&
+        activeToys
+          .map((t) => {
+            const ov = optimisticToyPos[t.itemId];
+            return ov ? { ...t, x: ov.x, y: ov.y, rotation: ov.rotation } : t;
+          })
+          .filter(
+            (t) =>
+              carriedWand?.itemId !== t.itemId &&
+              !(draggedToy?.fromActiveToy && draggedToy.itemId === t.itemId)
+          )
+          .map((toy) => {
+            const shopItem = SHOP_ITEMS_BY_ID[toy.itemId];
+            if (!shopItem?.imageUrl) return null;
+            return (
+              <div
+                key={`hit_${toy.itemId}`}
+                onContextMenu={(e) => e.preventDefault()}
+                onPointerDown={(e) => {
+                  if (externalToyDrag?.itemId === toy.itemId) return;
+                  e.stopPropagation();
+                  e.preventDefault();
+                  onPickUpToy?.(toy.itemId, e.clientX, e.clientY);
+                }}
+                style={{
+                  left: `${(toy.x / 1200) * 100}%`,
+                  top: `${(toy.y / 720) * 100}%`,
+                  touchAction: 'none',
+                }}
+                aria-hidden="true"
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-24 sm:h-24 cursor-grab active:cursor-grabbing select-none z-10"
+              />
+            );
+          })}
     </div>
   );
 };
