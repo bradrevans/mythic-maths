@@ -37,16 +37,35 @@ export const ElementalStylesHelpModal: React.FC<{
 }> = ({ open, onClose, speciesId = 'dragon' }) => (
   <Modal open={open} onClose={onClose} title="Elemental Styles">
     <div className="space-y-4 text-center">
-      <div className="grid grid-cols-5 gap-1.5 items-end justify-items-center py-1">
-        {PET_VARIANTS.filter((v) => v.id !== 'base').map((v) => (
-          <div key={v.id} className="flex flex-col items-center gap-1">
-            <PetActorSvg speciesId={speciesId} variant={v.id} size={56} />
-            <span className="text-[10px] font-extrabold text-neutral-600 dark:text-neutral-300">
-              {v.label}
-            </span>
+      {(() => {
+        const elementalVariants = PET_VARIANTS.filter((v) => v.id !== 'base');
+        const topRow = elementalVariants.slice(0, 3);
+        const bottomRow = elementalVariants.slice(3);
+        return (
+          <div className="space-y-2 py-1">
+            <div className="flex items-end justify-center gap-4">
+              {topRow.map((v) => (
+                <div key={v.id} className="flex flex-col items-center gap-1">
+                  <PetActorSvg speciesId={speciesId} variant={v.id} size={80} />
+                  <span className="text-xs font-extrabold text-neutral-700 dark:text-neutral-200">
+                    {v.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-end justify-center gap-4">
+              {bottomRow.map((v) => (
+                <div key={v.id} className="flex flex-col items-center gap-1">
+                  <PetActorSvg speciesId={speciesId} variant={v.id} size={80} />
+                  <span className="text-xs font-extrabold text-neutral-700 dark:text-neutral-200">
+                    {v.label}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
+        );
+      })()}
       <p className="text-sm text-neutral-600 dark:text-neutral-300">
         Unlock all 5 elemental looks (<strong className="font-black text-neutral-900 dark:text-neutral-100">Frost, Solar, Storm, Celestial,</strong> and <strong className="font-black text-neutral-900 dark:text-neutral-100">Prismatic</strong>) for your hatched companions!
       </p>
