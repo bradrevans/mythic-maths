@@ -370,9 +370,19 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   const draggingFreeDecorRef = useRef(draggingFreeDecor);
   draggingFreeDecorRef.current = draggingFreeDecor;
   const [optimisticRemovedDecor, setOptimisticRemovedDecor] = useState<string[]>([]);
+  const [optimisticMovedDecor, setOptimisticMovedDecor] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
   useEffect(() => {
     setOptimisticRemovedDecor([]);
+    setOptimisticMovedDecor({});
   }, [equippedSlots.placedDecor, equippedSlots.placedHotspots]);
+  const [optimisticToyPos, setOptimisticToyPos] = useState<
+    Record<string, { x: number; y: number; rotation?: number }>
+  >({});
+  useEffect(() => {
+    setOptimisticToyPos({});
+  }, [activeToys]);
   const decorLongPressRef = useRef<{
     timerId: number;
     pointerId: number;
@@ -1048,7 +1058,13 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       setIsChasingBall(false);
       setDraggedToy(null);
       const finalRot = Math.round(brot);
-      onSetToyPosition?.(dropItemId, Math.round(bx), Math.round(by), finalRot);
+      const finalX = Math.round(bx);
+      const finalY = Math.round(by);
+      setOptimisticToyPos((prev) => ({
+        ...prev,
+        [dropItemId]: { x: finalX, y: finalY, rotation: finalRot },
+      }));
+      onSetToyPosition?.(dropItemId, finalX, finalY, finalRot);
 
       const totalTravel =
         startSvgX !== undefined && startSvgY !== undefined
@@ -1134,6 +1150,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
               toyBoxDropRef.current = null;
               setDraggedToy(null);
               soundEngine.playTap();
+              setOptimisticToyPos((prev) => ({
+                ...prev,
+                [dropItemId]: { x: dropStartX, y: 615, rotation: carryWorldRot },
+              }));
               onSetToyPosition?.(dropItemId, dropStartX, 615, carryWorldRot);
               soundEngine.playCelebration();
               setActiveInteraction({ hotspotId: null, itemId: dropItemId, phase: 'happy' });
@@ -1856,6 +1876,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           activeFreeDrag.itemId
         );
         soundEngine.playTap();
+        setOptimisticMovedDecor((prev) => ({
+          ...prev,
+          [activeFreeDrag.itemId]: { x: clamped.x, y: clamped.y },
+        }));
         onMoveFreeDecor?.(activeFreeDrag.itemId, clamped.x, clamped.y);
       }
       return;
@@ -2313,7 +2337,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   const resolvedFreeDecor: PlacedDecorItem[] = [
     ...explicitFreeDecor,
     ...legacyFreeDecor,
-  ].filter((d) => !optimisticRemovedDecor.includes(d.itemId));
+  ]
+    .filter((d) => !optimisticRemovedDecor.includes(d.itemId))
+    .map((d) => {
+      const ov = optimisticMovedDecor[d.itemId];
+      return ov ? { ...d, x: ov.x, y: ov.y } : d;
+    });
   const freeRugs = resolvedFreeDecor.filter((d) => isRugDecor(d.itemId));
   const freeStanding = resolvedFreeDecor.filter((d) => !isRugDecor(d.itemId));
   const behindFreeDecor = freeStanding.filter((d) => {
@@ -2729,6 +2758,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         {renderHotspotGroup(behindPetHotspots)}
         {renderFreeDecorGroup(behindFreeDecor)}
         {activeToys
+          .map((t) => {
+            const ov = optimisticToyPos[t.itemId];
+            return ov ? { ...t, x: ov.x, y: ov.y, rotation: ov.rotation } : t;
+          })
           .filter(
             (t) =>
               t.y + 42 <= petBottomY &&
@@ -2967,6 +3000,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         {renderHotspotGroup(frontOfPetHotspots)}
         {renderFreeDecorGroup(frontFreeDecor)}
         {activeToys
+          .map((t) => {
+            const ov = optimisticToyPos[t.itemId];
+            return ov ? { ...t, x: ov.x, y: ov.y, rotation: ov.rotation } : t;
+          })
           .filter(
             (t) =>
               t.y + 42 > petBottomY &&
