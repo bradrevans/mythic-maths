@@ -2802,7 +2802,9 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           .map((toy) => {
             const shopItem = SHOP_ITEMS_BY_ID[toy.itemId];
             if (!shopItem?.imageUrl) return null;
-            const isPickedUpExternally = externalToyDrag?.itemId === toy.itemId;
+            const isPickedUpExternally =
+              externalToyDrag?.itemId === toy.itemId ||
+              externalToyDrop?.itemId === toy.itemId;
             const isPlayingThis =
               activeInteraction?.hotspotId === null &&
               activeInteraction.itemId === toy.itemId &&
@@ -3044,7 +3046,9 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           .map((toy) => {
             const shopItem = SHOP_ITEMS_BY_ID[toy.itemId];
             if (!shopItem?.imageUrl) return null;
-            const isPickedUpExternally = externalToyDrag?.itemId === toy.itemId;
+            const isPickedUpExternally =
+              externalToyDrag?.itemId === toy.itemId ||
+              externalToyDrop?.itemId === toy.itemId;
             const isPlayingThis =
               activeInteraction?.hotspotId === null &&
               activeInteraction.itemId === toy.itemId &&
