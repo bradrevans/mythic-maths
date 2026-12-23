@@ -294,9 +294,9 @@ export const CustomPracticeSetupScreen: React.FC = () => {
 
   const pageSubtitle =
     builderStep === 'manage'
-      ? 'Edit or delete saved maths sessions, or create a new one for your child.'
+      ? 'Edit or delete saved maths quests, or create a new one for your child.'
       : builderStep === 'choose'
-      ? 'Choose a ready-made template or create a custom maths session for your child.'
+      ? 'Choose a ready-made template or create a custom maths quest for your child.'
       : 'Configure tables, timers, and visual scaffolding for your child.';
 
   return (
@@ -323,7 +323,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
             </Button>
           )}
           <Button variant="secondary" onClick={() => navigate('practice')}>
-            Back to Hub
+            Back to Quests
           </Button>
         </div>
       </div>
@@ -336,7 +336,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                 Saved Quests ({profile.savedCustomPresets.length})
               </h2>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                These appear on the Practice Hub for your child to play.
+                These appear under Quests for your child to play.
               </p>
             </div>
             <Button
@@ -545,7 +545,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                   <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
-                        Selected Sessions: {selectedTemplateIds.length}
+                        Selected Quests: {selectedTemplateIds.length}
                       </span>
                       {selectedTemplateIds.length > 0 && (
                         <button
@@ -590,7 +590,7 @@ export const CustomPracticeSetupScreen: React.FC = () => {
                         }}
                       >
                         {selectedTemplateIds.length > 1
-                          ? `Save ${selectedTemplateIds.length} Sessions`
+                          ? `Save ${selectedTemplateIds.length} Quests`
                           : 'Save'}
                       </Button>
                     </div>
@@ -1147,10 +1147,10 @@ export const CustomPracticeSetupScreen: React.FC = () => {
             <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
               <div>
                 <h2 className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                  2. Session Length &amp; Timer
+                  2. Quest Length &amp; Timer
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Choose how the session ends (number of questions, timed sprint, or endless) and whether each question has a countdown.
+                  Choose how the quest ends (number of questions, timed sprint, or endless) and whether each question has a countdown.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

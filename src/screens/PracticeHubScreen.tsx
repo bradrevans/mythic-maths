@@ -116,9 +116,9 @@ export const PracticeHubScreen: React.FC = () => {
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-neutral-100">Practice Hub</h1>
+          <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-neutral-100">Quests</h1>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Pick a maths game below to earn coins and stars for your companion!
+            Pick a maths quest below to earn coins and stars for your companion!
           </p>
         </div>
         <Button variant="secondary" onClick={handleEditQuests}>
@@ -171,11 +171,11 @@ export const PracticeHubScreen: React.FC = () => {
         {profile.savedCustomPresets.length === 0 ? (
           <div className="rounded-3xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-6 text-center space-y-3">
             <p className="text-sm font-semibold text-neutral-600 dark:text-neutral-300 max-w-md mx-auto">
-              No maths sessions have been set up yet. A parent will need to tap below to choose or
-              create the first practice session.
+              No maths quests have been set up yet. A parent will need to tap below to choose or
+              create the first quest.
             </p>
             <Button onClick={handleEditQuests}>
-              Parent: Set Up First Session
+              Parent: Set Up First Quest
             </Button>
           </div>
         ) : filteredPresets.length === 0 ? (

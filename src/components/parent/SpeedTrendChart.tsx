@@ -21,7 +21,7 @@ export const SpeedTrendChart: React.FC<SpeedTrendChartProps> = ({ trends }) => {
 
       {activeTrends.length === 0 ? (
         <p className="text-sm text-slate-500">
-          Complete timed sessions to see weekly speed sparklines per table.
+          Complete timed quests to see weekly speed sparklines per table.
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

@@ -154,7 +154,7 @@ export const SessionSummaryScreen: React.FC = () => {
           </div>
           <div className="border-t border-amber-200/80 dark:border-amber-700/50 pt-2 space-y-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
             <div className="flex justify-between">
-              <span>Practice &amp; Bounties</span>
+              <span>Quests &amp; Bounties</span>
               <span>+{coinsBreakdown.modeCoins}</span>
             </div>
             {coinsBreakdown.streakBonus > 0 && (
@@ -313,7 +313,7 @@ export const SessionSummaryScreen: React.FC = () => {
               disabled={isReadyToHatch}
               onClick={() => navigate('practice')}
             >
-              Practice Hub
+              Quests
             </Button>
             <Button
               variant="secondary"

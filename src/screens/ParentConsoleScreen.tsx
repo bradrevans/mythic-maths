@@ -281,13 +281,13 @@ export const ParentConsoleScreen: React.FC = () => {
           {/* Mode Comparison Cards (Clickable Filter) */}
           <div className="space-y-3">
             <div className="rounded-2xl bg-amber-50 dark:bg-neutral-800/90 border border-amber-200 dark:border-neutral-700 px-4 py-2.5 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
-              Filter by Practice Type: Click any card below to filter the Coverage Summary,
+              Filter by Quest Type: Click any card below to filter the Coverage Summary,
               Heatmap, and Charts.
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {(
               [
-                { id: 'all', title: 'All Practice', data: modeSummary.all },
+                { id: 'all', title: 'All Quests', data: modeSummary.all },
                 { id: 'timed', title: 'Timed', data: modeSummary.timed },
                 { id: 'untimed', title: 'Untimed', data: modeSummary.untimed },
                 { id: 'guided', title: 'Guided (Helper Dots)', data: modeSummary.guided },

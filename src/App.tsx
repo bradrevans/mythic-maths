@@ -17,12 +17,12 @@ import { SanctuaryProvider } from './state/SanctuaryProvider';
 
 const SCREEN_TITLES: Record<AppScreen, string> = {
   sanctuary: 'Mythic Maths - Sanctuary',
-  practice: 'Mythic Maths - Practice Hub',
+  practice: 'Mythic Maths - Quests',
   atlas: 'Mythic Maths - Trophies',
   parents: 'Mythic Maths - Parent Console',
   custom_setup: 'Mythic Maths - Quest Manager',
-  active_practice: 'Mythic Maths - Practice',
-  session_summary: 'Mythic Maths - Summary',
+  active_practice: 'Mythic Maths - Quest',
+  session_summary: 'Mythic Maths - Quest Summary',
 };
 
 const AppShell: React.FC = () => {
@@ -133,7 +133,7 @@ const AppShell: React.FC = () => {
             {(
               [
                 { id: 'sanctuary', label: 'Sanctuary' },
-                { id: 'practice', label: 'Practice Hub' },
+                { id: 'practice', label: 'Quests' },
                 { id: 'atlas', label: 'Trophies' },
               ] as const
             ).map((item) => {
@@ -320,7 +320,7 @@ const AppShell: React.FC = () => {
               {(
                 [
                   { id: 'sanctuary', label: 'Sanctuary' },
-                  { id: 'practice', label: 'Practice Hub' },
+                  { id: 'practice', label: 'Quests' },
                   { id: 'atlas', label: 'Trophies' },
                 ] as const
               ).map((item) => {

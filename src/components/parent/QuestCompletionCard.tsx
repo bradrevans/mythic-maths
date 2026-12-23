@@ -197,7 +197,7 @@ export const QuestCompletionCard: React.FC<QuestCompletionCardProps> = ({
           </p>
         </div>
         <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-xs font-extrabold text-neutral-700 dark:text-neutral-200">
-          {sessions.length} total {sessions.length === 1 ? 'session' : 'sessions'}
+          {sessions.length} total {sessions.length === 1 ? 'quest' : 'quests'}
         </span>
       </div>
 

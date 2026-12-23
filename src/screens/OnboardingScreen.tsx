@@ -331,7 +331,7 @@ export const OnboardingScreen: React.FC = () => {
               <p className="text-xs sm:text-sm font-semibold text-amber-900/90 dark:text-amber-100">
                 Please complete this quick setup together: your child picks and names their
                 companion and chooses their favourite colour, while the parent picks initial maths
-                sessions and sets a 4-digit PIN.
+                quests and sets a 4-digit PIN.
               </p>
             </div>
             {(isMobileBrowser || Boolean(deferredInstallPrompt) || installCompleted) &&
@@ -566,7 +566,7 @@ export const OnboardingScreen: React.FC = () => {
                   goToStep(4);
                 }}
               >
-                Next: Pick Maths Sessions
+                Next: Pick Maths Quests
               </Button>
             </div>
           </div>
@@ -576,10 +576,10 @@ export const OnboardingScreen: React.FC = () => {
           <div className="space-y-4">
             <div className="text-center">
               <h2 className="text-2xl font-black text-neutral-900 dark:text-neutral-100">
-                Initial Maths Sessions
+                Initial Maths Quests
               </h2>
               <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                Would you like to add starter sessions now, or set them up later in the Practice Hub?
+                Would you like to add starter quests now, or set them up later in Quests?
               </p>
             </div>
 
@@ -600,7 +600,7 @@ export const OnboardingScreen: React.FC = () => {
                 }`}
               >
                 <div className="text-sm font-black text-neutral-900 dark:text-neutral-100">
-                  Add Starter Sessions Now
+                  Add Starter Quests Now
                 </div>
                 <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                   Browse by school year or search and pick as many as you like.
@@ -625,7 +625,7 @@ export const OnboardingScreen: React.FC = () => {
                   Set Up Later
                 </div>
                 <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  Start with an empty Practice Hub and create custom quests anytime.
+                  Start with an empty Quests list and create custom quests anytime.
                 </div>
               </button>
             </div>
@@ -633,11 +633,11 @@ export const OnboardingScreen: React.FC = () => {
             {sessionSetupMode === 'later' ? (
               <div className="h-[510px] rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 p-6 flex flex-col items-center justify-center text-center gap-2">
                 <div className="text-base font-black text-neutral-900 dark:text-neutral-100">
-                  No Starter Sessions Selected
+                  No Starter Quests Selected
                 </div>
                 <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 max-w-md">
-                  Your Practice Hub will start empty. Whenever you&rsquo;re ready, head to the{' '}
-                  <strong>Practice Hub</strong> and use your Parent PIN to build custom quests or
+                  Your Quests list will start empty. Whenever you&rsquo;re ready, head to{' '}
+                  <strong>Quests</strong> and use your Parent PIN to build custom quests or
                   pick starter templates.
                 </p>
               </div>
@@ -714,7 +714,7 @@ export const OnboardingScreen: React.FC = () => {
                 {/* Selected counter + Clear all */}
                 <div className="shrink-0 flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 text-xs">
                   <span className="font-extrabold text-neutral-700 dark:text-neutral-200">
-                    Selected Sessions: {selectedTemplateIds.length}
+                    Selected Quests: {selectedTemplateIds.length}
                   </span>
                   {selectedTemplateIds.length > 0 && (
                     <button

@@ -17,7 +17,7 @@ export const FatigueCurveChart: React.FC<FatigueCurveChartProps> = ({ curve }) =
 
       {curve.eligibleSessionCount === 0 ? (
         <p className="text-sm text-slate-500">
-          Analyses accuracy across question blocks (1–5, 6–10, 11–15, 16+) once a session of 15+ questions is completed.
+          Analyses accuracy across question blocks (1–5, 6–10, 11–15, 16+) once a quest of 15+ questions is completed.
         </p>
       ) : (
         <>
@@ -42,7 +42,7 @@ export const FatigueCurveChart: React.FC<FatigueCurveChartProps> = ({ curve }) =
           {curve.hasFatigueDrop && (
             <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs font-semibold text-amber-900">
               💡 Accuracy dipped by {curve.dropPercentagePoints} percentage points later in longer
-              sessions. Shorter 8–10 question quests may feel fresher!
+              quests. Shorter 8–10 question quests may feel fresher!
             </div>
           )}
         </>

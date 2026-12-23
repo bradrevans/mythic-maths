@@ -70,7 +70,7 @@ export const ParentSettingsView: React.FC = () => {
     <div className="space-y-5">
       <section className="rounded-3xl bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 p-5 space-y-4">
         <h2 className="text-lg font-black text-neutral-900 dark:text-neutral-100">
-          Practice & Access Controls
+          Quests & Access Controls
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

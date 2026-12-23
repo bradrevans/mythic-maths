@@ -1197,7 +1197,7 @@ export const SanctuaryScreen: React.FC = () => {
                 className="inline-flex items-center gap-1.5 leading-5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-700 px-3 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-200"
               >
                 <GameIcon name="bond" className="w-3.5 h-3.5" />
-                <span>Bond Lv.{activePet.bondLevel} · Practice</span>
+                <span>Bond Lv.{activePet.bondLevel} · Quests</span>
               </span>
               {activePet.wellFedBoost && activePet.wellFedBoost.questsRemaining > 0 && (
                 <span
@@ -1237,7 +1237,7 @@ export const SanctuaryScreen: React.FC = () => {
             Shop
           </Button>
           <Button variant="primary" size="lg" onClick={() => navigate('practice')}>
-            Practice
+            Quests
           </Button>
         </div>
       </div>

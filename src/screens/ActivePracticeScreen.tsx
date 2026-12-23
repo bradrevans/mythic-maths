@@ -648,7 +648,7 @@ export const ActivePracticeScreen: React.FC = () => {
         ) : (
           <button
             type="button"
-            aria-label="Exit session"
+            aria-label="Exit quest"
             title="Exit"
             onClick={() => {
               if (sessionAttemptsRef.current.length > 0) {
