@@ -1213,7 +1213,7 @@ export const SanctuaryScreen: React.FC = () => {
                           : 'Treat Pantry'
                       }
                       className={`absolute top-4 left-4 sm:top-5 sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
-                        !drawerButtonsReady
+                        !drawerButtonsReady || isDraggingArenaDecor
                           ? 'opacity-0 pointer-events-none'
                           : externalTreatDrag && !treatDragEating
                           ? isOverPantry
@@ -1450,7 +1450,7 @@ export const SanctuaryScreen: React.FC = () => {
                           : 'Toy Box'
                       }
                       className={`absolute top-[74px] left-4 sm:top-[80px] sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
-                        !drawerButtonsReady
+                        !drawerButtonsReady || isDraggingArenaDecor
                           ? 'opacity-0 pointer-events-none'
                           : externalToyDrag || isDraggingArenaToy
                           ? isOverToyBox

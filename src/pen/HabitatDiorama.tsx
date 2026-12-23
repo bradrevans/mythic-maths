@@ -1770,31 +1770,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     }
 
     const activeFreeDrag = draggingFreeDecorRef.current;
-    if (activeFreeDrag) {
-      const pt = toSvgCoords(e.clientX, e.clientY, false);
-      const { height } = getDecorRenderBox(activeFreeDrag.itemId);
-      const nextFreeDrag = {
-        ...activeFreeDrag,
-        x: Math.round(pt.x),
-        y: Math.round(pt.y + height / 2),
-      };
-      draggingFreeDecorRef.current = nextFreeDrag;
-      setDraggingFreeDecor(nextFreeDrag);
-      onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
-      return;
-    }
-
-    const activeDecorDrag = draggingDecorRef.current;
-    if (activeDecorDrag) {
-      const pt = toSvgCoords(e.clientX, e.clientY, false);
-      const nextDrag = {
-        ...activeDecorDrag,
-        x: pt.x,
-        y: pt.y,
-      };
-      draggingDecorRef.current = nextDrag;
-      setDraggingDecor(nextDrag);
-      onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
+    if (activeFreeDrag || draggingDecorRef.current) {
       return;
     }
 
@@ -1855,50 +1831,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       decorLongPressRef.current = null;
     }
 
-    const activeFreeDrag = draggingFreeDecorRef.current;
-    if (activeFreeDrag) {
-      draggingFreeDecorRef.current = null;
-      setDraggingFreeDecor(null);
-      const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
-      onDecorDragStateChange?.(false, false);
-      if (overBox) {
-        soundEngine.playTap();
-        setOptimisticRemovedDecor((prev) => [...prev, activeFreeDrag.itemId]);
-        onRemoveFreeDecor?.(activeFreeDrag.itemId);
-        return;
-      }
-      const { height } = getDecorRenderBox(activeFreeDrag.itemId);
-      const cursorY = activeFreeDrag.y - height / 2;
-      if (cursorY >= 504) {
-        const clamped = clampFreeDecorCoords(
-          activeFreeDrag.x,
-          activeFreeDrag.y,
-          activeFreeDrag.itemId
-        );
-        soundEngine.playTap();
-        setOptimisticMovedDecor((prev) => ({
-          ...prev,
-          [activeFreeDrag.itemId]: { x: clamped.x, y: clamped.y },
-        }));
-        onMoveFreeDecor?.(activeFreeDrag.itemId, clamped.x, clamped.y);
-      }
-      return;
-    }
-
-    const activeDecorDrag = draggingDecorRef.current;
-    if (activeDecorDrag) {
-      draggingDecorRef.current = null;
-      setDraggingDecor(null);
-      const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
-      onDecorDragStateChange?.(false, false);
-      if (overBox) {
-        soundEngine.playTap();
-        setOptimisticRemovedDecor((prev) => [...prev, activeDecorDrag.itemId]);
-        onRemoveDecorHotspot?.(activeDecorDrag.fromHotspotId);
-      } else if (activeDecorDrag.nearestHotspot !== activeDecorDrag.fromHotspotId) {
-        soundEngine.playTap();
-        onSwapDecorHotspot?.(activeDecorDrag.fromHotspotId, activeDecorDrag.nearestHotspot);
-      }
+    if (draggingFreeDecorRef.current || draggingDecorRef.current) {
       return;
     }
 
@@ -2143,6 +2076,107 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     rafId = window.requestAnimationFrame(chaseStep);
     return () => window.cancelAnimationFrame(rafId);
   }, [isChasingBall]);
+
+  const isDraggingAnyArenaDecor = Boolean(draggingFreeDecor) || Boolean(draggingDecor);
+  useEffect(() => {
+    if (!isDraggingAnyArenaDecor) return;
+
+    const handleWindowMove = (e: PointerEvent) => {
+      const activeFreeDrag = draggingFreeDecorRef.current;
+      if (activeFreeDrag) {
+        const pt = toSvgCoords(e.clientX, e.clientY, false);
+        const { height } = getDecorRenderBox(activeFreeDrag.itemId);
+        const nextFreeDrag = {
+          ...activeFreeDrag,
+          x: Math.round(pt.x),
+          y: Math.round(pt.y + height / 2),
+        };
+        draggingFreeDecorRef.current = nextFreeDrag;
+        setDraggingFreeDecor(nextFreeDrag);
+        onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
+        return;
+      }
+
+      const activeDecorDrag = draggingDecorRef.current;
+      if (activeDecorDrag) {
+        const pt = toSvgCoords(e.clientX, e.clientY, false);
+        const nextDrag = {
+          ...activeDecorDrag,
+          x: pt.x,
+          y: pt.y,
+        };
+        draggingDecorRef.current = nextDrag;
+        setDraggingDecor(nextDrag);
+        onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
+      }
+    };
+
+    const handleWindowUp = (e: PointerEvent) => {
+      const activeFreeDrag = draggingFreeDecorRef.current;
+      if (activeFreeDrag) {
+        draggingFreeDecorRef.current = null;
+        setDraggingFreeDecor(null);
+        const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
+        onDecorDragStateChange?.(false, false);
+        if (overBox) {
+          soundEngine.playTap();
+          setOptimisticRemovedDecor((prev) => [...prev, activeFreeDrag.itemId]);
+          onRemoveFreeDecor?.(activeFreeDrag.itemId);
+          return;
+        }
+        const { height } = getDecorRenderBox(activeFreeDrag.itemId);
+        const cursorY = activeFreeDrag.y - height / 2;
+        if (cursorY >= 504) {
+          const clamped = clampFreeDecorCoords(
+            activeFreeDrag.x,
+            activeFreeDrag.y,
+            activeFreeDrag.itemId
+          );
+          soundEngine.playTap();
+          setOptimisticMovedDecor((prev) => ({
+            ...prev,
+            [activeFreeDrag.itemId]: { x: clamped.x, y: clamped.y },
+          }));
+          onMoveFreeDecor?.(activeFreeDrag.itemId, clamped.x, clamped.y);
+        }
+        return;
+      }
+
+      const activeDecorDrag = draggingDecorRef.current;
+      if (activeDecorDrag) {
+        draggingDecorRef.current = null;
+        setDraggingDecor(null);
+        const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
+        onDecorDragStateChange?.(false, false);
+        if (overBox) {
+          soundEngine.playTap();
+          setOptimisticRemovedDecor((prev) => [...prev, activeDecorDrag.itemId]);
+          onRemoveDecorHotspot?.(activeDecorDrag.fromHotspotId);
+        } else if (activeDecorDrag.nearestHotspot !== activeDecorDrag.fromHotspotId) {
+          soundEngine.playTap();
+          onSwapDecorHotspot?.(activeDecorDrag.fromHotspotId, activeDecorDrag.nearestHotspot);
+        }
+      }
+    };
+
+    const handleWindowCancel = () => {
+      draggingFreeDecorRef.current = null;
+      draggingDecorRef.current = null;
+      setDraggingFreeDecor(null);
+      setDraggingDecor(null);
+      onDecorDragStateChange?.(false, false);
+    };
+
+    window.addEventListener('pointermove', handleWindowMove);
+    window.addEventListener('pointerup', handleWindowUp);
+    window.addEventListener('pointercancel', handleWindowCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerup', handleWindowUp);
+      window.removeEventListener('pointercancel', handleWindowCancel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDraggingAnyArenaDecor]);
 
   const handleTapGround = (e: React.MouseEvent<SVGRectElement>) => {
     if (suppressNextGroundTapRef.current) {
