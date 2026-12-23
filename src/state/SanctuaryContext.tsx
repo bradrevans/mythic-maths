@@ -10,6 +10,7 @@ import {
   LearnerSettings,
   PenId,
   PetVariant,
+  PlacedDecorItem,
   PracticeSession,
   SpeciesId,
 } from '../engine/types';
@@ -36,10 +37,11 @@ export interface SessionSummaryData {
     firstFluentBonus: number;
     relicBonus: number;
     completionBonus: number;
+    wellFedBonus?: number;
   };
 }
 
-export type ShopTab = 'universal' | 'backgrounds' | 'new_pens';
+export type ShopTab = 'universal' | 'treats' | 'decorations' | 'backgrounds' | 'new_pens';
 
 export interface SanctuaryState {
   isLoading: boolean;
@@ -97,6 +99,13 @@ export interface SanctuaryContextValue {
     placedHotspots: Partial<Record<HotspotId, string>>,
     placedHotspotsFlipped?: Partial<Record<HotspotId, boolean>>
   ) => Promise<void>;
+  setPlacedDecor: (penId: PenId, placedDecor: PlacedDecorItem[]) => Promise<void>;
+  consumeTreat: (
+    penId: PenId,
+    treatId: string
+  ) => Promise<{ isFavourite: boolean; bonusPerQuest: number; questsRemaining: number } | null>;
+  setToyPosition: (penId: PenId, itemId: string, x: number, y: number, rotation?: number) => Promise<void>;
+  putToyAway: (penId: PenId, itemId: string) => Promise<void>;
   unlockPen: (penId: PenId, customName: string) => Promise<boolean>;
   setPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;
   unlockPetVariant: (speciesId: SpeciesId, variant: PetVariant) => Promise<void>;

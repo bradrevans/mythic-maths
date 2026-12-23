@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import {
   computeAllDivisionStats,
   computeOperationBandStats,
@@ -488,7 +489,8 @@ export const BondProgressBar: React.FC<{
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 px-3 py-1 text-xs font-black text-emerald-900 dark:text-emerald-200">
-          🤝 {pet.customName}&apos;s Bond: Lv.{bondLevel} ({questions} / {maxQuestions} Qs)
+          <GameIcon name="bond" className="w-4 h-4" />
+          <span>{pet.customName}&apos;s Bond: Lv.{bondLevel} ({questions} / {maxQuestions} Qs)</span>
         </span>
         <span className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
           {nextBondVariant

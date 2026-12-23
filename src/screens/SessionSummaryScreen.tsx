@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { CROWN_144_RELIC_ID } from '../engine/mastery';
 import { getPetEggShakeLevel, getPetEggStage, PET_VARIANTS } from '../engine/petVariants';
@@ -133,8 +134,9 @@ export const SessionSummaryScreen: React.FC = () => {
             const done = Math.min(3, activePet?.hatchQuestsCompleted ?? 0);
             return (
               <div className="mt-3 flex justify-center">
-                <span className="rounded-full border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-700 px-3.5 py-1 text-xs font-extrabold text-amber-700 dark:text-amber-300">
-                  🥚 Hatching Progress: {done}/3 Quests Complete
+                <span className="inline-flex items-center gap-1.5 rounded-full border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-700 px-3.5 py-1 text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                  <GameIcon name="egg" className="w-4 h-4" />
+                  <span>Hatching Progress: {done}/3 Quests Complete</span>
                 </span>
               </div>
             );
@@ -145,8 +147,9 @@ export const SessionSummaryScreen: React.FC = () => {
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/35 border-2 border-amber-200 dark:border-amber-700/60 p-4 space-y-2 text-sm">
           <div className="flex justify-between items-center font-black text-amber-900 dark:text-amber-100 text-base">
             <span>Rewards Earned</span>
-            <span className="rounded-full bg-amber-200/80 dark:bg-amber-500/30 px-3 py-0.5 text-sm font-black text-amber-950 dark:text-amber-100">
-              🪙 +{totalCoins}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/80 dark:bg-amber-500/30 px-3 py-0.5 text-sm font-black text-amber-950 dark:text-amber-100">
+              <GameIcon name="coin" className="w-4 h-4" />
+              <span>+{totalCoins}</span>
             </span>
           </div>
           <div className="border-t border-amber-200/80 dark:border-amber-700/50 pt-2 space-y-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
@@ -176,6 +179,12 @@ export const SessionSummaryScreen: React.FC = () => {
               <div className="flex justify-between font-bold text-emerald-700 dark:text-emerald-300">
                 <span>Quest Completion Bonus</span>
                 <span>+{coinsBreakdown.completionBonus}</span>
+              </div>
+            )}
+            {(coinsBreakdown.wellFedBonus ?? 0) > 0 && (
+              <div className="flex justify-between font-bold text-amber-700 dark:text-amber-300">
+                <span>Well-Fed Treat Bonus</span>
+                <span>+{coinsBreakdown.wellFedBonus}</span>
               </div>
             )}
           </div>
@@ -234,8 +243,9 @@ export const SessionSummaryScreen: React.FC = () => {
         {/* Trophy Celebrations */}
         {newlyEarnedRelics.length > 0 && (
           <div className="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 dark:from-amber-950/60 dark:to-yellow-950/40 border-2 border-amber-300 dark:border-amber-600 p-4 space-y-2">
-            <div className="text-sm font-black text-amber-900 dark:text-amber-100">
-              ✨ New Trophies Unlocked!
+            <div className="inline-flex items-center justify-center gap-1.5 text-sm font-black text-amber-900 dark:text-amber-100">
+              <GameIcon name="sparkle" className="w-4 h-4" />
+              <span>New Trophies Unlocked!</span>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {newlyEarnedRelics.map((r) => (
@@ -253,17 +263,21 @@ export const SessionSummaryScreen: React.FC = () => {
         {/* Prominent Star Tile Upgrades */}
         {upgradedFactKeys.length > 0 && (
           <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-300 dark:border-emerald-700 p-4 space-y-2">
-            <div className="text-sm font-black text-emerald-900 dark:text-emerald-100">
-              ⭐ {upgradedFactKeys.length}{' '}
-              {upgradedFactKeys.length === 1 ? 'Star Levelled Up!' : 'Stars Levelled Up!'}
+            <div className="inline-flex items-center justify-center gap-1.5 text-sm font-black text-emerald-900 dark:text-emerald-100">
+              <GameIcon name="star" className="w-4 h-4" />
+              <span>
+                {upgradedFactKeys.length}{' '}
+                {upgradedFactKeys.length === 1 ? 'Star Levelled Up!' : 'Stars Levelled Up!'}
+              </span>
             </div>
             <div className="flex flex-wrap justify-center gap-1.5">
               {upgradedFactKeys.slice(0, 8).map((k) => (
                 <span
                   key={k}
-                  className="rounded-full bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-700 px-2.5 py-0.5 text-xs font-black text-emerald-800 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-700 px-2.5 py-0.5 text-xs font-black text-emerald-800 dark:text-emerald-200"
                 >
-                  ⭐ {formatFactKeyLabel(k)}
+                  <GameIcon name="star" className="w-3.5 h-3.5" />
+                  <span>{formatFactKeyLabel(k)}</span>
                 </span>
               ))}
               {upgradedFactKeys.length > 8 && (

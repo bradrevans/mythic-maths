@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AdultGateModal } from './components/common/AdultGateModal';
+import { GameIcon } from './components/common/GameIcon';
 import { MYTHIC_GOLD, MythicLogo } from './components/common/MythicLogo';
 import { StickerAtlas } from './components/heatmap/StickerAtlas';
 import { ACCENT_COLOR_OPTIONS } from './data/constants';
@@ -176,14 +177,16 @@ const AppShell: React.FC = () => {
                   aria-label={`${profile.coins} coins (click to edit in dev mode)`}
                   className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-300 dark:border-amber-500/50 hover:bg-amber-200/80 dark:hover:bg-amber-500/30 px-3.5 sm:px-4 text-sm font-black text-amber-900 dark:text-amber-200 cursor-pointer transition-colors"
                 >
-                  🪙 {profile.coins}
+                  <GameIcon name="coin" className="w-5 h-5" />
+                  <span>{profile.coins}</span>
                 </button>
               ) : (
                 <span
                   className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/40 px-3.5 sm:px-4 text-sm font-black text-amber-900 dark:text-amber-200"
                   aria-label={`${profile.coins} coins`}
                 >
-                  🪙 {profile.coins}
+                  <GameIcon name="coin" className="w-5 h-5" />
+                  <span>{profile.coins}</span>
                 </span>
               )}
 
@@ -266,7 +269,7 @@ const AppShell: React.FC = () => {
                 title={isDark ? 'Light Mode' : 'Dark Mode'}
                 className="min-h-[48px] min-w-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-amber-50 dark:hover:bg-neutral-700 text-base flex items-center justify-center"
               >
-                {isDark ? '☀️' : '🌙'}
+                <GameIcon name={isDark ? 'sun' : 'moon'} className="w-6 h-6" />
               </button>
 
               <button
@@ -276,7 +279,10 @@ const AppShell: React.FC = () => {
                 title={profile.settings.soundEnabled ? 'Sound On' : 'Sound Muted'}
                 className="min-h-[48px] min-w-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-amber-50 dark:hover:bg-neutral-700 text-base flex items-center justify-center"
               >
-                {profile.settings.soundEnabled ? '🔊' : '🔇'}
+                <GameIcon
+                  name={profile.settings.soundEnabled ? 'sound_on' : 'sound_off'}
+                  className="w-6 h-6"
+                />
               </button>
 
               <button
@@ -291,7 +297,7 @@ const AppShell: React.FC = () => {
                 title="Parent Console"
                 className="min-h-[48px] min-w-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-base flex items-center justify-center"
               >
-                🛡️
+                <GameIcon name="parent" className="w-6 h-6" />
               </button>
             </div>
 
@@ -353,7 +359,7 @@ const AppShell: React.FC = () => {
                 onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
                 className="min-h-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-800 dark:text-neutral-100 flex items-center justify-center gap-1.5"
               >
-                <span>{isDark ? '☀️' : '🌙'}</span>
+                <GameIcon name={isDark ? 'sun' : 'moon'} className="w-5 h-5" />
                 <span>{isDark ? 'Light' : 'Dark'}</span>
               </button>
 
@@ -362,7 +368,10 @@ const AppShell: React.FC = () => {
                 onClick={() => updateSettings({ soundEnabled: !profile.settings.soundEnabled })}
                 className="min-h-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-800 dark:text-neutral-100 flex items-center justify-center gap-1.5"
               >
-                <span>{profile.settings.soundEnabled ? '🔊' : '🔇'}</span>
+                <GameIcon
+                  name={profile.settings.soundEnabled ? 'sound_on' : 'sound_off'}
+                  className="w-5 h-5"
+                />
                 <span>{profile.settings.soundEnabled ? 'Sound' : 'Muted'}</span>
               </button>
 
@@ -377,7 +386,7 @@ const AppShell: React.FC = () => {
                 }}
                 className="min-h-[48px] rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-800 dark:text-neutral-100 flex items-center justify-center gap-1.5"
               >
-                <span>🛡️</span>
+                <GameIcon name="parent" className="w-5 h-5" />
                 <span>Parent</span>
               </button>
             </div>

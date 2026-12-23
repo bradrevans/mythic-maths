@@ -90,6 +90,50 @@ class SoundEngine {
     this.playTone(520, 0.06, 'triangle', 0.14);
   }
 
+  playMunch() {
+    const ctx = this.ensureContextSync();
+    if (!ctx) return;
+    const trigger = () => {
+      const now = ctx.currentTime;
+      // Short low-mid chomp thud
+      this.scheduleTone(ctx, 210, 0.08, 'triangle', 0.22, 0);
+      this.scheduleTone(ctx, 145, 0.07, 'sine', 0.18, 0.045);
+
+      // Filtered noise crunch
+      const sampleRate = ctx.sampleRate;
+      const length = Math.floor(sampleRate * 0.11);
+      const buffer = ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        const env = Math.pow(1 - i / length, 1.8);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1100, now);
+      filter.Q.setValueAtTime(1.6, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.12);
+    };
+
+    if (ctx.state === 'running') {
+      trigger();
+    } else if (ctx.state === 'suspended') {
+      void ctx.resume().then(trigger, () => undefined);
+    }
+  }
+
   playTick(progress = 0) {
     const clamped = Math.max(0, Math.min(1, progress));
     const freq = 440 + clamped * 440;

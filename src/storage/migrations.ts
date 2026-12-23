@@ -137,6 +137,32 @@ export function createDefaultProfile(
   };
 }
 
+function cleanLegacyEquippedSlots(
+  slots: LearnerProfile['pens']['ember_nest']['equippedSlots']
+): LearnerProfile['pens']['ember_nest']['equippedSlots'] {
+  const next = { ...slots };
+  delete next.interactive_toy;
+  if (next.placedHotspots) {
+    const cleanedHotspots = { ...next.placedHotspots };
+    const cleanedFlipped = next.placedHotspotsFlipped
+      ? { ...next.placedHotspotsFlipped }
+      : undefined;
+    for (const [hid, itemId] of Object.entries(cleanedHotspots)) {
+      if (itemId && (itemId.startsWith('toy_') || itemId.startsWith('treat_'))) {
+        delete cleanedHotspots[hid as keyof typeof cleanedHotspots];
+        if (cleanedFlipped) {
+          delete cleanedFlipped[hid as keyof typeof cleanedFlipped];
+        }
+      }
+    }
+    next.placedHotspots = cleanedHotspots;
+    if (cleanedFlipped) {
+      next.placedHotspotsFlipped = cleanedFlipped;
+    }
+  }
+  return next;
+}
+
 /**
  * Safely migrates a parsed profile object from older or partial schemas to schemaVersion 1.
  */
@@ -194,38 +220,50 @@ export function migrateProfile(
       ember_nest: {
         ...base.pens.ember_nest,
         ...(candidate.pens?.ember_nest ?? {}),
-        equippedSlots: {
+        ownedItems:
+          candidate.pens?.ember_nest?.ownedItems ??
+          (candidate.pens?.ember_nest?.unlocked ? candidate.unlockedItems ?? [] : []),
+        equippedSlots: cleanLegacyEquippedSlots({
           sky_backdrop: getDefaultPenBackgroundId('ember_nest'),
           ...(candidate.pens?.ember_nest?.equippedSlots ?? {}),
-        },
+        }),
       },
       windspire_roost: {
         ...base.pens.windspire_roost,
         ...(candidate.pens?.windspire_roost ?? {}),
-        equippedSlots: {
+        ownedItems:
+          candidate.pens?.windspire_roost?.ownedItems ??
+          (candidate.pens?.windspire_roost?.unlocked ? candidate.unlockedItems ?? [] : []),
+        equippedSlots: cleanLegacyEquippedSlots({
           sky_backdrop: getDefaultPenBackgroundId('windspire_roost'),
           ...(candidate.pens?.windspire_roost?.equippedSlots ?? {}),
-        },
+        }),
       },
       starlight_glade: {
         ...base.pens.starlight_glade,
         ...(candidate.pens?.starlight_glade ?? {}),
-        equippedSlots: {
+        ownedItems:
+          candidate.pens?.starlight_glade?.ownedItems ??
+          (candidate.pens?.starlight_glade?.unlocked ? candidate.unlockedItems ?? [] : []),
+        equippedSlots: cleanLegacyEquippedSlots({
           sky_backdrop: getDefaultPenBackgroundId('starlight_glade'),
           ...(candidate.pens?.starlight_glade?.equippedSlots ?? {}),
-        },
+        }),
       },
       phoenix_sanctum: {
         ...base.pens.phoenix_sanctum,
         ...(candidate.pens?.phoenix_sanctum ?? {}),
-        equippedSlots: {
+        ownedItems:
+          candidate.pens?.phoenix_sanctum?.ownedItems ??
+          (candidate.pens?.phoenix_sanctum?.unlocked ? candidate.unlockedItems ?? [] : []),
+        equippedSlots: cleanLegacyEquippedSlots({
           ...(candidate.pens?.phoenix_sanctum?.equippedSlots ?? {}),
           sky_backdrop:
             !candidate.pens?.phoenix_sanctum?.unlocked ||
             !candidate.pens?.phoenix_sanctum?.equippedSlots?.sky_backdrop
               ? getDefaultPenBackgroundId('phoenix_sanctum')
               : candidate.pens.phoenix_sanctum.equippedSlots.sky_backdrop,
-        },
+        }),
       },
     },
     unlockedItems: Array.isArray(candidate.unlockedItems)

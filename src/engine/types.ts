@@ -28,6 +28,9 @@ export type ShopSlot =
   | 'feature_structure'
   | 'foreground_prop'
   | 'interactive_toy'
+  | 'floor_rug'
+  | 'standing_decor'
+  | 'hanging_decor'
   | 'ambient_fx'
   | 'pen_unlock';
 
@@ -44,7 +47,22 @@ export interface ShopItem {
   description: string;
 }
 
-export type HotspotId = 'left_front' | 'left_mid' | 'right_mid' | 'right_front';
+export type HotspotId =
+  | 'left_front'
+  | 'left_mid'
+  | 'left_back'
+  | 'right_back'
+  | 'right_mid'
+  | 'right_front'
+  | 'floor_rug'
+  | 'hanging_top';
+
+export interface PlacedDecorItem {
+  itemId: string;
+  x: number;
+  y: number;
+  flipped?: boolean;
+}
 
 export interface EquippedSlots {
   sky_backdrop?: string;
@@ -56,6 +74,14 @@ export interface EquippedSlots {
   ambient_fx?: string;
   placedHotspots?: Partial<Record<HotspotId, string>>;
   placedHotspotsFlipped?: Partial<Record<HotspotId, boolean>>;
+  placedDecor?: PlacedDecorItem[];
+}
+
+export interface WellFedBoost {
+  treatId: string;
+  bonusPerQuest: number;
+  questsRemaining: number;
+  isFavourite: boolean;
 }
 
 export interface OwnedPet {
@@ -67,6 +93,15 @@ export interface OwnedPet {
   adoptedAtTimestamp: number;
   hatchQuestsCompleted?: number;
   activeVariant?: PetVariant;
+  wellFedBoost?: WellFedBoost;
+  discoveredFavouriteTreats?: string[];
+}
+
+export interface ActiveToyPlacement {
+  itemId: string;
+  x: number;
+  y: number;
+  rotation?: number;
 }
 
 export interface OwnedPen {
@@ -74,6 +109,9 @@ export interface OwnedPen {
   unlocked: boolean;
   equippedSlots: EquippedSlots;
   cozyLevel: number;
+  ownedItems?: string[];
+  treatInventory?: Record<string, number>;
+  activeToys?: ActiveToyPlacement[];
 }
 
 export type CustomMultiplierScope = 'both_directions' | 'selected_as_first';

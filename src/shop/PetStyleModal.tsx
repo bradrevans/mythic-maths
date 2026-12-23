@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import {
   getPetEggStage,
@@ -89,8 +90,9 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
               <span className="text-xs font-black uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
                 Trophy Points Ladder
               </span>
-              <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 text-[11px] font-black text-amber-800 dark:text-amber-200">
-                ⭐ {trophyPoints} / {ladderMax} pts
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 text-[11px] font-black text-amber-800 dark:text-amber-200">
+                <GameIcon name="star" className="w-3.5 h-3.5" />
+                <span>{trophyPoints} / {ladderMax} pts</span>
               </span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
@@ -110,8 +112,9 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
           </div>
 
           {eggStage !== null && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-200">
-              🥚 Hatch {activePet.customName} (complete 3 quests) to equip elemental styles!
+            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <GameIcon name="egg" className="w-4 h-4" />
+              <span>Hatch {activePet.customName} (complete 3 quests) to equip elemental styles!</span>
             </div>
           )}
 
@@ -158,8 +161,9 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
 
             <div className="w-full pt-1">
               {eggStage !== null ? (
-                <div className="min-h-[48px] px-4 py-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-sm font-extrabold text-neutral-500 dark:text-neutral-400">
-                  🥚 Hatch {activePet.customName} First
+                <div className="min-h-[48px] px-4 py-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-2 text-sm font-extrabold text-neutral-500 dark:text-neutral-400">
+                  <GameIcon name="egg" className="w-4 h-4" />
+                  <span>Hatch {activePet.customName} First</span>
                 </div>
               ) : isPreviewEquipped ? (
                 <Button variant="secondary" className="w-full" disabled>
@@ -175,7 +179,7 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
                 </Button>
               ) : (
                 <div className="min-h-[48px] px-4 py-2 rounded-2xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-2 text-sm font-extrabold text-neutral-600 dark:text-neutral-300 text-center">
-                  <span aria-hidden="true">🔒</span>
+                  <GameIcon name="lock" className="w-4 h-4" />
                   <span>
                     {trophyPoints >= selectedMeta.requiredPoints &&
                     activePet.bondLevel < selectedMeta.requiredBondLevel
@@ -225,9 +229,7 @@ export const PetStyleModal: React.FC<PetStyleModalProps> = ({ isOpen, onClose })
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-200/80 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-extrabold text-neutral-700 dark:text-neutral-200">
-                      <span className="text-xs leading-none" aria-hidden="true">
-                        🔒
-                      </span>
+                      <GameIcon name="lock" className="w-3.5 h-3.5" />
                       <span>
                         {v.requiredPoints} pts · Lv.{v.requiredBondLevel}
                       </span>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { PenDefinition } from '../data/pens';
 
@@ -53,7 +54,10 @@ export const PenUnlockCard: React.FC<PenUnlockCardProps> = ({
           disabled={!canAfford}
           onClick={() => onUnlockClick(pen)}
         >
-          🪙 {price}
+          <span className="inline-flex items-center gap-1.5">
+            <GameIcon name="coin" className="w-4 h-4" />
+            <span>{price}</span>
+          </span>
         </Button>
       )}
     </div>

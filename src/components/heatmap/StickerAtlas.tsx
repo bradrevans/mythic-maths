@@ -242,7 +242,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
           isAddition ? 'Addition' : 'Subtraction',
           'Range Trophies · Up to 10,000'
         )}
-        <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
+        <div className="rounded-3xl bg-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
           <div className="mb-1">
             <span className="text-sm font-black">
               {isAddition
@@ -368,7 +368,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
           isDivision ? 'Division' : 'Multiplication',
           isDivision ? 'Division Facts · ÷2–÷12' : 'Times Tables · 2×–12×'
         )}
-        <div className="rounded-3xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
+        <div className="rounded-3xl bg-neutral-900 p-4 sm:p-5 text-white shadow-lg border border-neutral-700/90">
           <div className="mb-1">
             <span className="text-sm font-black">
               {isDivision ? '÷ Division Trophies (÷2–÷12)' : '× Table Trophies (2×–12×)'}
@@ -538,7 +538,7 @@ export const StickerAtlas: React.FC<StickerAtlasProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-gradient-to-b from-neutral-900 via-neutral-800 to-neutral-900 p-3 sm:p-4 text-white border border-neutral-700/90">
+        <div className="rounded-2xl bg-neutral-900 p-3 sm:p-4 text-white border border-neutral-700/90">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {TROPHY_GUIDE_ITEMS.map((item) => (
               <div

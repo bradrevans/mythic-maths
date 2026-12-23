@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { MYTHIC_GOLD, MythicLogo } from '../components/common/MythicLogo';
 import { TemplateFilterBar } from '../components/common/TemplateFilterBar';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
@@ -300,7 +301,7 @@ export const OnboardingScreen: React.FC = () => {
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               className="h-9 w-9 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm flex items-center justify-center"
             >
-              {isDark ? '☀️' : '🌙'}
+              <GameIcon name={isDark ? 'sun' : 'moon'} className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -509,7 +510,7 @@ export const OnboardingScreen: React.FC = () => {
                   aria-label="Roll a random mythical name"
                   className="h-[48px] w-[48px] rounded-2xl text-xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 hover:border-amber-400 active:scale-95 transition-transform flex items-center justify-center"
                 >
-                  🎲
+                  <GameIcon name="dice" className="w-6 h-6" />
                 </button>
               </div>
               {nameError && (

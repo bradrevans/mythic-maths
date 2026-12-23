@@ -18,7 +18,7 @@ export const PENS: Record<PenId, PenDefinition> = {
     description: 'Warm volcanic shelf glowing with amber hearthlight.',
     themeGradient: 'from-orange-100 via-amber-50 to-rose-100',
     tier: 1,
-    unlockPrice: 1500,
+    unlockPrice: 1000,
   },
   windspire_roost: {
     penId: 'windspire_roost',
@@ -27,7 +27,7 @@ export const PENS: Record<PenId, PenDefinition> = {
     description: 'Breezy mountain ledge overlooking sunlit clouds.',
     themeGradient: 'from-sky-100 via-teal-50 to-amber-50',
     tier: 1,
-    unlockPrice: 1500,
+    unlockPrice: 1000,
   },
   starlight_glade: {
     penId: 'starlight_glade',
@@ -36,7 +36,7 @@ export const PENS: Record<PenId, PenDefinition> = {
     description: 'Mossy twilight clearing dusted with starlight.',
     themeGradient: 'from-violet-100 via-indigo-50 to-emerald-50',
     tier: 1,
-    unlockPrice: 1500,
+    unlockPrice: 1000,
   },
   phoenix_sanctum: {
     penId: 'phoenix_sanctum',
@@ -45,7 +45,7 @@ export const PENS: Record<PenId, PenDefinition> = {
     description: 'Sunlit obsidian spire warmed by golden embers.',
     themeGradient: 'from-orange-100 via-yellow-50 to-red-100',
     tier: 2,
-    unlockPrice: 3000,
+    unlockPrice: 1800,
   },
 };
 
@@ -57,9 +57,9 @@ export const PEN_LIST: PenDefinition[] = [
 ];
 
 /**
- * Tier 1 habitats cost 1,500 coins; Tier 2 habitats cost 3,000 coins (starter pen is free at onboarding).
+ * Tier 1 habitats cost 1,000 coins; Tier 2 habitats cost 1,800 coins (starter pen is free at onboarding).
  */
-export const PEN_UNLOCK_PRICE = 1500;
+export const PEN_UNLOCK_PRICE = 1000;
 
 export function getLockedPenUnlockPrices(pens: Record<PenId, OwnedPen>): Record<PenId, number> {
   return {

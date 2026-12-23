@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { systemClock } from '../engine/clock';
 import {
@@ -680,11 +681,13 @@ export const ActivePracticeScreen: React.FC = () => {
             className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-200 dark:border-amber-500/40 px-3 text-sm font-black text-amber-900 dark:text-amber-200"
             aria-label={`${coinsThisRun} coins this session`}
           >
-            🪙 {coinsThisRun}
+            <GameIcon name="coin" className="w-4 h-4" />
+            <span>{coinsThisRun}</span>
           </span>
           {streak >= 2 && (
-            <span className="min-h-[40px] inline-flex items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 border-2 border-emerald-200 dark:border-emerald-500/40 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200">
-              🔥 {streak}
+            <span className="min-h-[40px] inline-flex items-center justify-center gap-1 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 border-2 border-emerald-200 dark:border-emerald-500/40 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200">
+              <GameIcon name="streak" className="w-4 h-4" />
+              <span>{streak}</span>
             </span>
           )}
         </div>
@@ -903,7 +906,7 @@ export const ActivePracticeScreen: React.FC = () => {
                   className="w-full sm:w-auto min-w-[220px]"
                   autoFocus
                 >
-                  {isLastQuestion ? 'See Results 🎉' : 'Next Question'}
+                  {isLastQuestion ? 'See Results' : 'Next Question'}
                 </Button>
               </div>
             </div>

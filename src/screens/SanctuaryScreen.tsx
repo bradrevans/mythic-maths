@@ -1,9 +1,19 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { Modal } from '../components/common/Modal';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { PEN_LIST } from '../data/pens';
+import {
+  getDecorCategoryLabel,
+  getDefaultPenBackgroundId,
+  getToyCategoryLabel,
+  isDecorationItem,
+  SHOP_CATALOG,
+  SHOP_ITEMS_BY_ID,
+  TREAT_CONFIG_BY_ID,
+} from '../data/shopCatalog';
 import { systemClock } from '../engine/clock';
 import { DAILY_STREAK_REWARDS } from '../engine/economy';
 import {
@@ -11,7 +21,7 @@ import {
   getPetEggStage,
   PET_VARIANTS,
 } from '../engine/petVariants';
-import { PenId, SpeciesId } from '../engine/types';
+import { HotspotId, PenId, SpeciesId } from '../engine/types';
 import { EggHatchTutorial } from '../pen/EggHatchTutorial';
 import { HabitatDiorama } from '../pen/HabitatDiorama';
 import { TrophyStandCard } from '../pen/MasteryRelicShelf';
@@ -90,52 +100,126 @@ const EGG_TAP_MESSAGES: Record<0 | 1 | 2, string[]> = {
 
 const ITEM_INTERACT_MESSAGES: Record<string, Array<(name: string) => string>> = {
   toy_acorn_ball: [
-    (n) => `${n} bats the Acorn Ball and chases its bounce!`,
-    (n) => `Boing! ${n} pounces on the Acorn Ball!`,
-    (n) => `${n} nudges the Acorn Ball across the habitat!`,
+    (n) => `${n} bats the Acorn Ball and chases its woody bounce!`,
+    (n) => `Boing! ${n} pounces right onto the Acorn Ball!`,
+    (n) => `${n} nudges the Acorn Ball rolling across the grass!`,
+    (n) => `Clack-clack! ${n} loves batting the Acorn Ball around!`,
   ],
   toy_ember_ball: [
     (n) => `${n} leaps after the glowing Ember Ball!`,
     (n) => `Whoosh! ${n} swats the Ember Ball into a fiery bounce!`,
-    (n) => `${n} can't get enough of the bouncy Ember Ball!`,
-  ],
-  toy_bouncy_orb: [
-    (n) => `${n} hops excitedly after the bouncing orb!`,
-    (n) => `Boing! ${n} bats the bouncy orb into the air!`,
+    (n) => `Sparks trail behind as ${n} chases the Ember Ball!`,
+    (n) => `${n} can't get enough of the warm, bouncy Ember Ball!`,
   ],
   toy_celestial_orb: [
-    (n) => `${n} gazes in wonder at the floating Celestial Orb!`,
-    (n) => `The Celestial Orb shimmers as ${n} bats at its starlight!`,
-    (n) => `${n} chases the levitating Celestial Orb!`,
+    (n) => `${n} gazes in wonder at the swirling Celestial Orb!`,
+    (n) => `The Celestial Orb shimmers as ${n} bats its starlight!`,
+    (n) => `${n} bounds after the glittering Celestial Orb!`,
+    (n) => `Starlight trails across the grass as ${n} nudges the Celestial Orb!`,
   ],
   toy_feather_wand: [
     (n) => `${n} leaps high to swat the fluttering Feather Wand!`,
     (n) => `Swish! ${n} pounces right at the Feather Wand!`,
-    (n) => `${n} tracks every swoop of the Feather Wand!`,
+    (n) => `${n} tracks every swoop of the jingling Feather Wand!`,
+    (n) => `Jingle-jingle! ${n} can't resist those shimmering feathers!`,
   ],
   toy_spark_ribbon: [
     (n) => `${n} spins and leaps after the twirling Spark Ribbon!`,
-    (n) => `Dazzling! ${n} tries to catch the sparkling ribbon!`,
+    (n) => `Dazzling! ${n} tries to catch the rainbow Spark Ribbon!`,
     (n) => `${n} bounds playfully through the Spark Ribbon trails!`,
+    (n) => `Shimmering arcs! ${n} swats at the dancing Spark Ribbon!`,
   ],
   treat_ember_berry: [
     (n) => `${n} happily munches the warm Ember Berry!`,
     (n) => `Yum! ${n} savors the spicy-sweet Ember Berry!`,
-    (n) => `${n} does a joyful wiggle after tasting the Ember Berry!`,
+    (n) => `Toasty and sweet! ${n} gobbles up the Ember Berry!`,
   ],
   treat_cloud_puff: [
     (n) => `${n} nibbles the fluffy Cloud Puff!`,
-    (n) => `So light and sweet! ${n} loves the Cloud Puff!`,
-    (n) => `${n} bounces happily after a bite of Cloud Puff!`,
+    (n) => `So light and airy! ${n} loves the Cloud Puff!`,
+    (n) => `Like biting into a sweet sky cloud, ${n} devours the Cloud Puff!`,
   ],
   treat_star_fruit: [
     (n) => `${n} gobbles up a sparkling bite of Star Fruit!`,
     (n) => `Cosmic crunch! ${n} beams over the Star Fruit!`,
-    (n) => `${n} twinkles with delight after eating Star Fruit!`,
+    (n) => `Juicy stardust! ${n} munches the Star Fruit with delight!`,
+  ],
+  treat_sunburst_peach: [
+    (n) => `${n} takes a juicy bite of Sunburst Peach!`,
+    (n) => `Sweet golden nectar! ${n} loves the Sunburst Peach!`,
+    (n) => `Warm as sunshine, ${n} happily munches the Sunburst Peach!`,
+  ],
+  treat_honey_cake: [
+    (n) => `${n} munches a rich slice of Mythic Honey Cake!`,
+    (n) => `Sticky-sweet perfection! ${n} savors the Honey Cake!`,
+    (n) => `Golden honey goodness! ${n} licks every crumb of the Honey Cake!`,
+  ],
+  treat_skyberry_tart: [
+    (n) => `${n} nibbles the flaky Skyberry Tart!`,
+    (n) => `Crisp pastry and sweet berries! ${n} adores the Skyberry Tart!`,
+    (n) => `${n} happily crunches into the Skyberry Tart!`,
+  ],
+  treat_moonlight_melon: [
+    (n) => `${n} takes a cool, glowing bite of Moonlight Melon!`,
+    (n) => `Refreshing and sweet! ${n} savors the Moonlight Melon!`,
+    (n) => `Silvery-sweet juice! ${n} gobbles up the Moonlight Melon!`,
+  ],
+  treat_golden_fig: [
+    (n) => `${n} nibbles the honeyed Golden Sun Fig!`,
+    (n) => `Caramel-sweet and warm! ${n} loves the Golden Sun Fig!`,
+    (n) => `${n} munches every bite of the shimmering Golden Sun Fig!`,
+  ],
+  treat_volcanic_cake: [
+    (n) => `${n} takes a bold bite of the Volcanic Crown Cake!`,
+    (n) => `Rich cocoa and warm spice! ${n} devours the Volcanic Crown Cake!`,
+    (n) => `A royal feast! ${n} gobbles up the Volcanic Crown Cake!`,
+  ],
+  treat_zephyr_macarons: [
+    (n) => `${n} crunches happily into the Zephyr Macaron Tower!`,
+    (n) => `Pastel clouds of sweetness! ${n} adores the Zephyr Macarons!`,
+    (n) => `Delicate and dreamy! ${n} nibbles through the Zephyr Macarons!`,
+  ],
+  treat_ambrosia_tart: [
+    (n) => `${n} savors the celestial Astral Ambrosia Tart!`,
+    (n) => `Fit for a myth! ${n} feasts on the Astral Ambrosia Tart!`,
+    (n) => `Starry glaze and sweet cream! ${n} loves the Ambrosia Tart!`,
+  ],
+  treat_solar_platter: [
+    (n) => `${n} dives into the dazzling Solar Dawn Platter!`,
+    (n) => `A legendary banquet! ${n} devours the Solar Dawn Platter!`,
+    (n) => `Radiant fruits and treats! ${n} feasts on the Solar Dawn Platter!`,
   ],
   default: [
     (n) => `${n} pounces playfully on its favorite toy!`,
     (n) => `${n} is having a blast playing!`,
+  ],
+};
+
+const ITEM_HAPPY_MESSAGES: Record<string, Array<(name: string) => string>> = {
+  toy_acorn_ball: [
+    (n) => `${n} beams proudly after batting the Acorn Ball around!`,
+    (n) => `What a bounce! ${n} loves chasing that Acorn Ball!`,
+    (n) => `${n} does a happy hop - Acorn Ball playtime is the best!`,
+  ],
+  toy_ember_ball: [
+    (n) => `${n} glows with excitement after swatting the Ember Ball!`,
+    (n) => `Fiery fun! ${n} is thrilled after chasing the Ember Ball!`,
+    (n) => `${n} hops joyfully - that Ember Ball never gets old!`,
+  ],
+  toy_celestial_orb: [
+    (n) => `${n} twinkles with joy after batting the Celestial Orb!`,
+    (n) => `Starry fun! ${n} is beaming over the Celestial Orb!`,
+    (n) => `${n} lets out a happy chirp after playing with the Celestial Orb!`,
+  ],
+  toy_feather_wand: [
+    (n) => `${n} proudly drops the Feather Wand like a prized catch!`,
+    (n) => `All that feather-pouncing made ${n} super happy!`,
+    (n) => `${n} chirps with delight - the Feather Wand is a huge hit!`,
+  ],
+  toy_spark_ribbon: [
+    (n) => `${n} prances happily after chasing the Spark Ribbon!`,
+    (n) => `Rainbow ribbons and happy hops! ${n} is over the moon!`,
+    (n) => `${n} beams brightly after twirling with the Spark Ribbon!`,
   ],
 };
 
@@ -156,6 +240,12 @@ export const SanctuaryScreen: React.FC = () => {
     clearJustHatched,
     clearJustUnlockedVariants,
     updateSettings,
+    consumeTreat,
+    setToyPosition,
+    putToyAway,
+    setPlacedHotspots,
+    setPlacedDecor,
+    equipShopItem,
   } = useSanctuary();
 
   const [isPetCelebrating, setIsPetCelebrating] = useState(false);
@@ -177,9 +267,309 @@ export const SanctuaryScreen: React.FC = () => {
   >(null);
   const [dailyChestCoins, setDailyChestCoins] = useState(0);
   const [dailyChestGuideOpen, setDailyChestGuideOpen] = useState(false);
+  const [externalTreatDrag, setExternalTreatDrag] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const [externalTreatDrop, setExternalTreatDrop] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+    vx: number;
+    vy: number;
+    id: number;
+  } | null>(null);
+  const [treatDragInBounds, setTreatDragInBounds] = useState(false);
+  const [treatDragEating, setTreatDragEating] = useState(false);
+  const [pantryOpen, setPantryOpen] = useState(false);
+  const [pantryHelpOpen, setPantryHelpOpen] = useState(false);
+  const [pantryTierFilter, setPantryTierFilter] = useState<0 | 1 | 2 | 3>(0);
+  const [toyBoxOpen, setToyBoxOpen] = useState(false);
+  const [toyBoxHelpOpen, setToyBoxHelpOpen] = useState(false);
+  const [toyBoxTierFilter, setToyBoxTierFilter] = useState<0 | 1 | 2 | 3>(0);
+  const [toyBoxTypeFilter, setToyBoxTypeFilter] = useState<'all' | 'Stick Toy' | 'Ball Toy'>('all');
+  const [decorOpen, setDecorOpen] = useState(false);
+  const [decorArrangeMode, setDecorArrangeMode] = useState(false);
+  const [decorHelpOpen, setDecorHelpOpen] = useState(false);
+  const [decorTierFilter, setDecorTierFilter] = useState<0 | 1 | 2 | 3>(0);
+  const [decorTypeFilter, setDecorTypeFilter] = useState<
+    'all' | 'standing_decor' | 'hanging_decor' | 'sky_backdrop'
+  >('all');
+  const [externalDecorDrag, setExternalDecorDrag] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const [externalDecorDrop, setExternalDecorDrop] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+    id: number;
+  } | null>(null);
+  const [decorDragInBounds, setDecorDragInBounds] = useState(false);
+  const decorDragInBoundsRef = useRef(false);
+  const decorDrawerRef = useRef<HTMLDivElement | null>(null);
+  const [drawerButtonsReady, setDrawerButtonsReady] = useState(true);
+  const [isOverPantry, setIsOverPantry] = useState(false);
+  const pantryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pantryDrawerRef = useRef<HTMLDivElement | null>(null);
+  const toyBoxDrawerRef = useRef<HTMLDivElement | null>(null);
+  const isOverPantryRef = useRef(false);
+  const [externalToyDrag, setExternalToyDrag] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const [externalToyDrop, setExternalToyDrop] = useState<{
+    itemId: string;
+    clientX: number;
+    clientY: number;
+    startClientX: number;
+    startClientY: number;
+    vx: number;
+    vy: number;
+    id: number;
+  } | null>(null);
+  const toyStartClientRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [toyDragInBounds, setToyDragInBounds] = useState(false);
+  const [isDraggingArenaToy, setIsDraggingArenaToy] = useState(false);
+  const [isOverToyBox, setIsOverToyBox] = useState(false);
+  const toyDragInBoundsRef = useRef(false);
+  const toyBoxButtonRef = useRef<HTMLButtonElement | null>(null);
+  const isOverToyBoxRef = useRef(false);
+  const toyPointerHistRef = useRef<Array<{ x: number; y: number; t: number }>>([]);
+  const treatDragInBoundsRef = useRef(false);
+  const treatDragEatingRef = useRef(false);
+  const treatPointerHistRef = useRef<Array<{ x: number; y: number; t: number }>>([]);
   const chestSequenceRunningRef = useRef(false);
   const chestTimersRef = useRef<number[]>([]);
   const celebrateTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if ((!pantryOpen && !toyBoxOpen && !decorOpen) || pantryHelpOpen || toyBoxHelpOpen || decorHelpOpen) return;
+    const handleOutsideClick = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (target.closest?.('[data-decor-control="true"]')) return;
+      if (pantryDrawerRef.current?.contains(target)) return;
+      if (toyBoxDrawerRef.current?.contains(target)) return;
+      if (decorDrawerRef.current?.contains(target)) return;
+      soundEngine.playTap();
+      setPantryOpen(false);
+      setToyBoxOpen(false);
+      setDecorOpen(false);
+    };
+    window.addEventListener('pointerdown', handleOutsideClick);
+    return () => window.removeEventListener('pointerdown', handleOutsideClick);
+  }, [pantryOpen, toyBoxOpen, decorOpen, pantryHelpOpen, toyBoxHelpOpen, decorHelpOpen]);
+
+  useEffect(() => {
+    if (pantryOpen || toyBoxOpen || decorOpen) {
+      setDrawerButtonsReady(false);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setDrawerButtonsReady(true);
+    }, 220);
+    return () => window.clearTimeout(id);
+  }, [pantryOpen, toyBoxOpen, decorOpen]);
+
+  useEffect(() => {
+    if (!externalDecorDrag) return;
+    const itemId = externalDecorDrag.itemId;
+    const handleMove = (e: PointerEvent) => {
+      setExternalDecorDrag({ itemId, clientX: e.clientX, clientY: e.clientY });
+    };
+    const handleCancel = () => {
+      setExternalDecorDrag(null);
+      setDecorDragInBounds(false);
+      decorDragInBoundsRef.current = false;
+    };
+    const handleUp = (e: PointerEvent) => {
+      if (decorDragInBoundsRef.current) {
+        setExternalDecorDrop({
+          itemId,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          id: Date.now(),
+        });
+      }
+      handleCancel();
+    };
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+    };
+  }, [Boolean(externalDecorDrag), externalDecorDrag?.itemId]);
+
+  useEffect(() => {
+    if (!externalTreatDrag) return;
+    const itemId = externalTreatDrag.itemId;
+
+    const handleMove = (e: PointerEvent) => {
+      const now = performance.now();
+      treatPointerHistRef.current.push({ x: e.clientX, y: e.clientY, t: now });
+      if (treatPointerHistRef.current.length > 5) {
+        treatPointerHistRef.current.shift();
+      }
+      const pRect = pantryButtonRef.current?.getBoundingClientRect();
+      const overPantry = Boolean(
+        pRect &&
+          e.clientX >= pRect.left - 18 &&
+          e.clientX <= pRect.right + 18 &&
+          e.clientY >= pRect.top - 18 &&
+          e.clientY <= pRect.bottom + 18
+      );
+      isOverPantryRef.current = overPantry;
+      setIsOverPantry(overPantry);
+      setExternalTreatDrag({ itemId, clientX: e.clientX, clientY: e.clientY });
+    };
+
+    const handleCancel = () => {
+      setExternalTreatDrag(null);
+      setTreatDragInBounds(false);
+      setTreatDragEating(false);
+      setIsOverPantry(false);
+      isOverPantryRef.current = false;
+      treatDragInBoundsRef.current = false;
+      treatDragEatingRef.current = false;
+      treatPointerHistRef.current = [];
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const pRect = pantryButtonRef.current?.getBoundingClientRect();
+      const overPantry = Boolean(
+        isOverPantryRef.current ||
+          (pRect &&
+            e.clientX >= pRect.left - 18 &&
+            e.clientX <= pRect.right + 18 &&
+            e.clientY >= pRect.top - 18 &&
+            e.clientY <= pRect.bottom + 18)
+      );
+      if (overPantry && !treatDragEatingRef.current) {
+        soundEngine.playTap();
+        handleCancel();
+        return;
+      }
+      if (!treatDragEatingRef.current && treatDragInBoundsRef.current) {
+        const hist = treatPointerHistRef.current;
+        const now = performance.now();
+        const oldest = hist.find((p) => now - p.t <= 110) ?? hist[0];
+        let vx = 0;
+        let vy = 0;
+        if (oldest) {
+          const dtSec = Math.max(0.016, (now - oldest.t) / 1000);
+          vx = (e.clientX - oldest.x) / dtSec;
+          vy = (e.clientY - oldest.y) / dtSec;
+        }
+        setExternalTreatDrop({
+          itemId,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          vx,
+          vy,
+          id: Date.now(),
+        });
+      }
+      handleCancel();
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+    };
+  }, [Boolean(externalTreatDrag)]);
+
+  useEffect(() => {
+    if (!externalToyDrag) return;
+    const itemId = externalToyDrag.itemId;
+
+    const handleMove = (e: PointerEvent) => {
+      const now = performance.now();
+      toyPointerHistRef.current.push({ x: e.clientX, y: e.clientY, t: now });
+      if (toyPointerHistRef.current.length > 5) {
+        toyPointerHistRef.current.shift();
+      }
+      const boxRect = toyBoxButtonRef.current?.getBoundingClientRect();
+      const overBox = Boolean(
+        boxRect &&
+          e.clientX >= boxRect.left - 16 &&
+          e.clientX <= boxRect.right + 16 &&
+          e.clientY >= boxRect.top - 16 &&
+          e.clientY <= boxRect.bottom + 16
+      );
+      isOverToyBoxRef.current = overBox;
+      setIsOverToyBox(overBox);
+      setExternalToyDrag({ itemId, clientX: e.clientX, clientY: e.clientY });
+    };
+
+    const handleCancel = () => {
+      setExternalToyDrag(null);
+      setToyDragInBounds(false);
+      setIsOverToyBox(false);
+      isOverToyBoxRef.current = false;
+      toyDragInBoundsRef.current = false;
+      toyPointerHistRef.current = [];
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const boxRect = toyBoxButtonRef.current?.getBoundingClientRect();
+      const overBox = Boolean(
+        isOverToyBoxRef.current ||
+          (boxRect &&
+            e.clientX >= boxRect.left - 18 &&
+            e.clientX <= boxRect.right + 18 &&
+            e.clientY >= boxRect.top - 18 &&
+            e.clientY <= boxRect.bottom + 18)
+      );
+      if (overBox) {
+        soundEngine.playTap();
+        if (state.profile) {
+          void putToyAway(state.profile.activePenId, itemId);
+        }
+      } else if (toyDragInBoundsRef.current) {
+        const hist = toyPointerHistRef.current;
+        const now = performance.now();
+        const oldest = hist.find((p) => now - p.t <= 110) ?? hist[0];
+        let vx = 0;
+        let vy = 0;
+        if (oldest) {
+          const dtSec = Math.max(0.016, (now - oldest.t) / 1000);
+          vx = (e.clientX - oldest.x) / dtSec;
+          vy = (e.clientY - oldest.y) / dtSec;
+        }
+        setExternalToyDrop({
+          itemId,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          startClientX: toyStartClientRef.current.x,
+          startClientY: toyStartClientRef.current.y,
+          vx,
+          vy,
+          id: Date.now(),
+        });
+      }
+      handleCancel();
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+    };
+  }, [Boolean(externalToyDrag), externalToyDrag?.itemId, state.profile?.activePenId, putToyAway]);
 
   useEffect(() => {
     const handleFsChange = () => {
@@ -664,16 +1054,31 @@ export const SanctuaryScreen: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 mt-1.5 min-h-[26px]">
               <span
                 title="Cozy Level increases as you equip decorations in this habitat"
-                className="inline-flex items-center leading-5 rounded-full bg-rose-50 dark:bg-rose-900/40 border border-rose-200 dark:border-rose-700 px-3 py-0.5 text-xs font-extrabold text-rose-700 dark:text-rose-200"
+                className="inline-flex items-center gap-1.5 leading-5 rounded-full bg-rose-50 dark:bg-rose-900/40 border border-rose-200 dark:border-rose-700 px-3 py-0.5 text-xs font-extrabold text-rose-700 dark:text-rose-200"
               >
-                💖 Cozy Lv.{activePen.cozyLevel} · Decorate
+                <GameIcon name="sparkle" className="w-3.5 h-3.5" />
+                <span>Cozy Lv.{activePen.cozyLevel} · Decorate</span>
               </span>
               <span
                 title="Bond Level increases every 20 maths questions you practice with this companion"
-                className="inline-flex items-center leading-5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-700 px-3 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-200"
+                className="inline-flex items-center gap-1.5 leading-5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-700 px-3 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-200"
               >
-                🤝 Bond Lv.{activePet.bondLevel} · Practice
+                <GameIcon name="bond" className="w-3.5 h-3.5" />
+                <span>Bond Lv.{activePet.bondLevel} · Practice</span>
               </span>
+              {activePet.wellFedBoost && activePet.wellFedBoost.questsRemaining > 0 && (
+                <span
+                  title="Feeding treats gives extra bonus coins on each completed maths quest!"
+                  className="inline-flex items-center gap-1.5 leading-5 rounded-full bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200"
+                >
+                  <GameIcon name="coin" className="w-3.5 h-3.5" />
+                  <span>
+                    Well-Fed · +{activePet.wellFedBoost.bonusPerQuest} coins (
+                    {activePet.wellFedBoost.questsRemaining}{' '}
+                    {activePet.wellFedBoost.questsRemaining === 1 ? 'quest' : 'quests'} left)
+                  </span>
+                </span>
+              )}
               {(() => {
                 const eggStage = getPetEggStage(activePet);
                 if (!eggStage) return null;
@@ -683,9 +1088,10 @@ export const SanctuaryScreen: React.FC = () => {
                     type="button"
                     onClick={() => setManualEggGuideOpen(true)}
                     title="Complete 3 maths quests to hatch your companion! Tap for guide"
-                    className="inline-flex items-center leading-5 rounded-full bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200 hover:brightness-95 transition-colors"
+                    className="inline-flex items-center gap-1.5 leading-5 rounded-full bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-600 px-3 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200 hover:brightness-95 transition-colors"
                   >
-                    🥚 Egg · {done}/3 Quests to Hatch
+                    <GameIcon name="egg" className="w-3.5 h-3.5" />
+                    <span>Egg · {done}/3 Quests to Hatch</span>
                   </button>
                 );
               })()}
@@ -726,35 +1132,805 @@ export const SanctuaryScreen: React.FC = () => {
             ? '!mt-0 fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-2 sm:p-4'
             : hatchAnim !== null || dailyChestStage !== null
             ? 'relative z-50 overflow-hidden rounded-3xl'
-            : 'relative'
+            : 'relative overflow-hidden rounded-3xl'
         }
       >
         {dailyChestStage === null && hatchAnim === null && (
-          <button
-            type="button"
-            onClick={() => {
-              void toggleFullscreen();
-            }}
-            aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-            title={isFullscreen ? 'Exit full screen' : 'Full screen'}
-            className="absolute top-4 right-4 sm:top-5 sm:right-5 z-30 h-10 w-10 rounded-xl bg-neutral-900/75 hover:bg-neutral-900/90 text-white border border-white/25 backdrop-blur-xs shadow-md flex items-center justify-center transition-all active:scale-95"
-          >
-            {isFullscreen ? (
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M8 3v3a2 2 0 0 1-2 2H3" />
-                <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
-                <path d="M3 16h3a2 2 0 0 1 2 2v3" />
-                <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M15 3h6v6" />
-                <path d="M9 21H3v-6" />
-                <path d="M21 3l-7 7" />
-                <path d="M3 21l7-7" />
-              </svg>
-            )}
-          </button>
+          <>
+            {/* Left-edge Treat Pantry icon button & full-height slide-out overlay */}
+            {(() => {
+              const isEgg = getPetEggStage(activePet) !== null;
+              const allPantryEntries = Object.entries(activePen.treatInventory ?? {})
+                .filter(([id, qty]) => qty > 0 && Boolean(SHOP_ITEMS_BY_ID[id]))
+                .sort(([idA], [idB]) => {
+                  const a = SHOP_ITEMS_BY_ID[idA]!;
+                  const b = SHOP_ITEMS_BY_ID[idB]!;
+                  return a.tier - b.tier || a.displayName.localeCompare(b.displayName);
+                });
+              const pantryEntries = allPantryEntries.filter(([id]) => {
+                if (pantryTierFilter === 0) return true;
+                return SHOP_ITEMS_BY_ID[id]?.tier === pantryTierFilter;
+              });
+
+              return (
+                <>
+                  {!pantryOpen && !toyBoxOpen && !decorOpen && !decorArrangeMode && (
+                    <button
+                      ref={pantryButtonRef}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setPantryOpen(true);
+                        try {
+                          if (localStorage.getItem('mythic_maths_pantry_intro_seen') !== '1') {
+                            localStorage.setItem('mythic_maths_pantry_intro_seen', '1');
+                            setPantryHelpOpen(true);
+                          }
+                        } catch {
+                          // ignore storage errors
+                        }
+                      }}
+                      aria-label="Open Treat Pantry"
+                      title={
+                        externalTreatDrag && !treatDragEating
+                          ? 'Drop here to put treat back in Pantry'
+                          : 'Treat Pantry'
+                      }
+                      className={`absolute top-4 left-4 sm:top-5 sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
+                        !drawerButtonsReady
+                          ? 'opacity-0 pointer-events-none'
+                          : externalTreatDrag && !treatDragEating
+                          ? isOverPantry
+                            ? 'opacity-100 scale-125 bg-emerald-500/90 border-emerald-200 ring-4 ring-emerald-300/60'
+                            : 'opacity-100 scale-110 bg-neutral-900/85 border-amber-300 ring-2 ring-amber-400/50'
+                          : 'opacity-100 bg-neutral-900/75 hover:bg-neutral-900/90 border-white/25 active:scale-95'
+                      }`}
+                    >
+                      <GameIcon name="pantry" className="w-8 h-8" />
+                    </button>
+                  )}
+
+                  <div
+                    ref={pantryDrawerRef}
+                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                      pantryOpen
+                        ? 'translate-x-0 pointer-events-auto'
+                        : '-translate-x-full pointer-events-none'
+                    }`}
+                    aria-hidden={!pantryOpen}
+                  >
+                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                          Treat Pantry
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setPantryHelpOpen(true);
+                          }}
+                          aria-label="How to feed treats"
+                          title="How to feed treats"
+                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                        >
+                          ?
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTap();
+                          setPantryOpen(false);
+                        }}
+                        aria-label="Close Treat Pantry"
+                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="flex gap-1 px-3 pb-2">
+                      {([0, 1, 2, 3] as const).map((tier) => (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setPantryTierFilter(tier);
+                          }}
+                          style={
+                            pantryTierFilter === tier
+                              ? { backgroundColor: 'var(--accent-500)' }
+                              : undefined
+                          }
+                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                            pantryTierFilter === tier
+                              ? 'text-white'
+                              : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                          }`}
+                        >
+                          {tier === 0 ? 'All' : `T${tier}`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                      {pantryEntries.length === 0 ? (
+                        <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
+                          {isEgg
+                            ? 'Hatch your egg to feed treats!'
+                            : allPantryEntries.length > 0
+                            ? `No Tier ${pantryTierFilter} treats in your pantry.`
+                            : 'No treats in your pantry yet.'}
+                        </div>
+                      ) : (
+                        pantryEntries.map(([treatId, qty]) => {
+                          const item = SHOP_ITEMS_BY_ID[treatId];
+                          if (!item) return null;
+                          const isFav = Boolean(
+                            activePet?.discoveredFavouriteTreats?.includes(treatId)
+                          );
+                          return (
+                            <div
+                              key={treatId}
+                              onPointerDown={
+                                isEgg
+                                  ? undefined
+                                  : (e) => {
+                                      e.preventDefault();
+                                      soundEngine.playTap();
+                                      treatDragInBoundsRef.current = false;
+                                      treatDragEatingRef.current = false;
+                                      treatPointerHistRef.current = [
+                                        { x: e.clientX, y: e.clientY, t: performance.now() },
+                                      ];
+                                      setExternalTreatDrag({
+                                        itemId: treatId,
+                                        clientX: e.clientX,
+                                        clientY: e.clientY,
+                                      });
+                                      setPantryOpen(false);
+                                      setPantryHelpOpen(false);
+                                    }
+                              }
+                              style={{ touchAction: isEgg ? undefined : 'none' }}
+                              title={
+                                isEgg
+                                  ? 'Hatch your egg first to feed treats!'
+                                  : `Drag ${item.displayName} into the habitat`
+                              }
+                              className={`select-none flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+                                isFav
+                                  ? 'border-amber-300/60 bg-amber-400/15'
+                                  : 'border-white/15 bg-white/10'
+                              } ${
+                                isEgg
+                                  ? 'opacity-60 cursor-not-allowed'
+                                  : 'cursor-grab active:cursor-grabbing hover:bg-white/20'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {item.imageUrl && (
+                                  <img
+                                    src={item.imageUrl}
+                                    alt={item.displayName}
+                                    draggable={false}
+                                    className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                  />
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold truncate">
+                                    {item.displayName}
+                                  </div>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                    <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                      Tier {item.tier}
+                                    </span>
+                                    {isFav && (
+                                      <span className="inline-block rounded-full bg-amber-400/90 px-1.5 py-0.5 text-[9px] font-black text-amber-950 leading-none">
+                                        ★ Favorite
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <span
+                                style={{ backgroundColor: 'var(--accent-500)' }}
+                                className="shrink-0 rounded-full text-white px-2 py-0.5 text-[10px] font-black leading-none"
+                              >
+                                ×{qty}
+                              </span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                  </div>
+                </>
+              );
+            })()}
+
+            {/* Left-edge Toy Box icon button & full-height slide-out overlay */}
+            {(() => {
+              const isEgg = getPetEggStage(activePet) !== null;
+              const outToyIds = new Set((activePen.activeToys ?? []).map((t) => t.itemId));
+              const allOwnedToyItems = (activePen.ownedItems ?? [])
+                .map((id) => SHOP_ITEMS_BY_ID[id])
+                .filter(
+                  (item): item is NonNullable<typeof item> =>
+                    Boolean(item && item.slot === 'interactive_toy' && !outToyIds.has(item.id))
+                )
+                .sort((a, b) => a.tier - b.tier || a.displayName.localeCompare(b.displayName));
+              const ownedToyItems = allOwnedToyItems.filter(
+                (item) =>
+                  (toyBoxTierFilter === 0 || item.tier === toyBoxTierFilter) &&
+                  (toyBoxTypeFilter === 'all' ||
+                    getToyCategoryLabel(item.id) === toyBoxTypeFilter)
+              );
+
+              return (
+                <>
+                  {!toyBoxOpen && !pantryOpen && !decorOpen && !decorArrangeMode && (
+                    <button
+                      ref={toyBoxButtonRef}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        soundEngine.playTap();
+                        if (externalToyDrag) {
+                          void putToyAway(profile.activePenId, externalToyDrag.itemId);
+                          setExternalToyDrag(null);
+                          setToyDragInBounds(false);
+                          setIsOverToyBox(false);
+                          isOverToyBoxRef.current = false;
+                          return;
+                        }
+                        setToyBoxOpen(true);
+                        try {
+                          if (localStorage.getItem('mythic_maths_toybox_intro_seen') !== '1') {
+                            localStorage.setItem('mythic_maths_toybox_intro_seen', '1');
+                            setToyBoxHelpOpen(true);
+                          }
+                        } catch {
+                          // ignore storage errors
+                        }
+                      }}
+                      aria-label="Open Toy Box"
+                      title={
+                        externalToyDrag || isDraggingArenaToy
+                          ? 'Click to put toy away'
+                          : 'Toy Box'
+                      }
+                      className={`absolute top-[74px] left-4 sm:top-[80px] sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
+                        !drawerButtonsReady
+                          ? 'opacity-0 pointer-events-none'
+                          : externalToyDrag || isDraggingArenaToy
+                          ? isOverToyBox
+                            ? 'opacity-100 scale-125 bg-emerald-500/90 border-emerald-200 ring-4 ring-emerald-300/60'
+                            : 'opacity-100 scale-110 bg-neutral-900/85 border-amber-300 ring-2 ring-amber-400/50'
+                          : 'opacity-100 bg-neutral-900/75 hover:bg-neutral-900/90 border-white/25 active:scale-95'
+                      }`}
+                    >
+                      {(externalToyDrag || isDraggingArenaToy) && isOverToyBox ? (
+                        <img
+                          src="/assets/props/toy_box_open.png"
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          className="w-8 h-8 object-contain select-none pointer-events-none"
+                        />
+                      ) : (
+                        <GameIcon name="toybox" className="w-8 h-8" />
+                      )}
+                    </button>
+                  )}
+
+                  <div
+                    ref={toyBoxDrawerRef}
+                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                      toyBoxOpen
+                        ? 'translate-x-0 pointer-events-auto'
+                        : '-translate-x-full pointer-events-none'
+                    }`}
+                    aria-hidden={!toyBoxOpen}
+                  >
+                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                          Toy Box
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setToyBoxHelpOpen(true);
+                          }}
+                          aria-label="How the Toy Box works"
+                          title="How the Toy Box works"
+                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                        >
+                          ?
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTap();
+                          setToyBoxOpen(false);
+                        }}
+                        aria-label="Close Toy Box"
+                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="flex gap-1 px-3 pb-2">
+                      {([0, 1, 2, 3] as const).map((tier) => (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setToyBoxTierFilter(tier);
+                          }}
+                          style={
+                            toyBoxTierFilter === tier
+                              ? { backgroundColor: 'var(--accent-500)' }
+                              : undefined
+                          }
+                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                            toyBoxTierFilter === tier
+                              ? 'text-white'
+                              : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                          }`}
+                        >
+                          {tier === 0 ? 'All' : `T${tier}`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-1 px-3 pb-2">
+                      {(
+                        [
+                          { id: 'all', label: 'All Toys' },
+                          { id: 'Stick Toy', label: 'Stick' },
+                          { id: 'Ball Toy', label: 'Ball' },
+                        ] as const
+                      ).map((tt) => (
+                        <button
+                          key={tt.id}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setToyBoxTypeFilter(tt.id);
+                          }}
+                          style={
+                            toyBoxTypeFilter === tt.id
+                              ? { backgroundColor: 'var(--accent-500)' }
+                              : undefined
+                          }
+                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                            toyBoxTypeFilter === tt.id
+                              ? 'text-white'
+                              : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                          }`}
+                        >
+                          {tt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                      {ownedToyItems.length === 0 ? (
+                        <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
+                          {allOwnedToyItems.length > 0
+                            ? 'No matching toys in your Toy Box.'
+                            : (activePen.activeToys ?? []).length > 0
+                            ? 'All your toys are out in the habitat! Drag a toy back to the Toy Box icon to put it away.'
+                            : 'No toys in your Toy Box yet.'}
+                        </div>
+                      ) : (
+                        ownedToyItems.map((item) => (
+                          <div
+                            key={item.id}
+                            onPointerDown={
+                              isEgg
+                                ? undefined
+                                : (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    soundEngine.playTap();
+                                    toyDragInBoundsRef.current = false;
+                                    isOverToyBoxRef.current = false;
+                                    toyStartClientRef.current = { x: e.clientX, y: e.clientY };
+                                    toyPointerHistRef.current = [
+                                      { x: e.clientX, y: e.clientY, t: performance.now() },
+                                    ];
+                                    setExternalToyDrag({
+                                      itemId: item.id,
+                                      clientX: e.clientX,
+                                      clientY: e.clientY,
+                                    });
+                                    setToyBoxOpen(false);
+                                  }
+                            }
+                            style={{ touchAction: isEgg ? undefined : 'none' }}
+                            title={
+                              isEgg
+                                ? 'Hatch your egg first to play with toys!'
+                                : `Drag ${item.displayName} into the habitat`
+                            }
+                            className={`select-none flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 transition-colors ${
+                              isEgg
+                                ? 'opacity-60 cursor-not-allowed'
+                                : 'cursor-grab active:cursor-grabbing hover:bg-white/20'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {item.imageUrl && (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.displayName}
+                                  draggable={false}
+                                  className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold truncate">
+                                  {item.displayName}
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                  {(() => {
+                                    const toyLabel = getToyCategoryLabel(item.id);
+                                    if (!toyLabel) return null;
+                                    return (
+                                      <span
+                                        style={{ backgroundColor: 'var(--accent-500)' }}
+                                        className="inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white leading-none"
+                                      >
+                                        {toyLabel}
+                                      </span>
+                                    );
+                                  })()}
+                                  <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                    Tier {item.tier}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+
+            {/* Left-edge Decorations icon button & full-height slide-out overlay */}
+            {(() => {
+              const placedIds = new Set([
+                ...Object.values(activePen.equippedSlots.placedHotspots ?? {}).filter(
+                  (v): v is string => Boolean(v)
+                ),
+                ...(activePen.equippedSlots.placedDecor ?? []).map((d) => d.itemId),
+              ]);
+              const ownedBackdropItems = SHOP_CATALOG.filter((item) => {
+                if (item.slot !== 'sky_backdrop') return false;
+                if (item.tier === 1) {
+                  const isStarterBg = (
+                    ['ember_nest', 'windspire_roost', 'starlight_glade', 'phoenix_sanctum'] as const
+                  ).some(
+                    (p) => profile.pens[p]?.unlocked && getDefaultPenBackgroundId(p) === item.id
+                  );
+                  return profile.unlockedItems.includes(item.id) || isStarterBg;
+                }
+                return (activePen.ownedItems ?? []).includes(item.id);
+              });
+              const ownedRegularDecor = (activePen.ownedItems ?? [])
+                .map((id) => SHOP_ITEMS_BY_ID[id])
+                .filter(
+                  (item): item is NonNullable<typeof item> =>
+                    Boolean(item && isDecorationItem(item))
+                );
+              const allOwnedDecorItems = [...ownedRegularDecor, ...ownedBackdropItems].sort(
+                (a, b) => a.tier - b.tier || a.displayName.localeCompare(b.displayName)
+              );
+              const decorItems = allOwnedDecorItems.filter(
+                (item) =>
+                  (decorTierFilter === 0 || item.tier === decorTierFilter) &&
+                  (decorTypeFilter === 'all' ||
+                    (decorTypeFilter === 'standing_decor'
+                      ? item.slot === 'standing_decor' || item.slot === 'floor_rug'
+                      : item.slot === decorTypeFilter))
+              );
+
+              return (
+                <>
+                  {!decorOpen && !pantryOpen && !toyBoxOpen && !decorArrangeMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setDecorOpen(true);
+                        try {
+                          if (localStorage.getItem('mythic_maths_decor_intro_seen') !== '1') {
+                            localStorage.setItem('mythic_maths_decor_intro_seen', '1');
+                            setDecorHelpOpen(true);
+                          }
+                        } catch {
+                          // ignore storage errors
+                        }
+                      }}
+                      aria-label="Open Decorations"
+                      title="Decorations"
+                      className={`absolute top-[132px] left-4 sm:top-[140px] sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
+                        !drawerButtonsReady
+                          ? 'opacity-0 pointer-events-none'
+                          : 'opacity-100 bg-neutral-900/75 hover:bg-neutral-900/90 border-white/25 active:scale-95'
+                      }`}
+                    >
+                      <GameIcon name="decor" className="w-8 h-8" />
+                    </button>
+                  )}
+
+                  {decorArrangeMode && !decorOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setDecorArrangeMode(false);
+                      }}
+                      style={{ backgroundColor: 'var(--accent-500)' }}
+                      className="absolute top-4 left-4 sm:top-5 sm:left-5 z-30 h-10 px-3.5 rounded-xl text-white font-black text-xs shadow-lg border border-white/25 hover:brightness-110 active:scale-95 transition-all"
+                    >
+                      Save
+                    </button>
+                  )}
+
+                  <div
+                    ref={decorDrawerRef}
+                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                      decorOpen
+                        ? 'translate-x-0 pointer-events-auto'
+                        : '-translate-x-full pointer-events-none'
+                    }`}
+                    aria-hidden={!decorOpen}
+                  >
+                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                          Decorations
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setDecorHelpOpen(true);
+                          }}
+                          aria-label="How Decorations work"
+                          title="How Decorations work"
+                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                        >
+                          ?
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTap();
+                          setDecorOpen(false);
+                        }}
+                        aria-label="Close Decorations"
+                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="flex gap-1.5 px-3 pb-2 items-center">
+                      <div className="flex gap-1 flex-1">
+                        {([0, 1, 2, 3] as const).map((tier) => (
+                          <button
+                            key={tier}
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playTap();
+                              setDecorTierFilter(tier);
+                            }}
+                            style={
+                              decorTierFilter === tier
+                                ? { backgroundColor: 'var(--accent-500)' }
+                                : undefined
+                            }
+                            className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                              decorTierFilter === tier
+                                ? 'text-white'
+                                : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                            }`}
+                          >
+                            {tier === 0 ? 'All' : `T${tier}`}
+                          </button>
+                        ))}
+                      </div>
+                      {placedIds.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setDecorOpen(false);
+                            setDecorArrangeMode(true);
+                          }}
+                          style={{ backgroundColor: 'var(--accent-500)' }}
+                          title="Enter Edit Mode to flip or remove any placed decorations"
+                          className="shrink-0 rounded-full px-3 py-1 text-[10px] font-black text-white shadow-xs hover:brightness-110 transition-all"
+                        >
+                          Edit Mode
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1 px-3 pb-2">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'standing_decor', label: 'Standing' },
+                          { id: 'hanging_decor', label: 'Hanging' },
+                          { id: 'sky_backdrop', label: 'Backdrops' },
+                        ] as const
+                      ).map((dt) => (
+                        <button
+                          key={dt.id}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playTap();
+                            setDecorTypeFilter(dt.id);
+                          }}
+                          style={
+                            decorTypeFilter === dt.id
+                              ? { backgroundColor: 'var(--accent-500)' }
+                              : undefined
+                          }
+                          className={`rounded-full px-2 py-1 text-[10px] font-black transition-colors ${
+                            decorTypeFilter === dt.id
+                              ? 'text-white'
+                              : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                          }`}
+                        >
+                          {dt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                      {decorItems.length === 0 ? (
+                        <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
+                          {allOwnedDecorItems.length > 0
+                            ? 'No matching decorations owned.'
+                            : 'Buy decorations in the Shop to spruce up your habitat!'}
+                        </div>
+                      ) : (
+                        decorItems.map((item) => {
+                          const isBackdrop = item.slot === 'sky_backdrop';
+                          const isPlaced = isBackdrop
+                            ? activePen.equippedSlots.sky_backdrop === item.id
+                            : placedIds.has(item.id);
+                          const catLabel = getDecorCategoryLabel(item.id);
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={
+                                isBackdrop
+                                  ? () => {
+                                      soundEngine.playToyChime();
+                                      void equipShopItem(
+                                        profile.activePenId,
+                                        'sky_backdrop',
+                                        item.id
+                                      );
+                                    }
+                                  : undefined
+                              }
+                              onPointerDown={
+                                isBackdrop
+                                  ? undefined
+                                  : (e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      soundEngine.playTap();
+                                      decorDragInBoundsRef.current = false;
+                                      setExternalDecorDrag({
+                                        itemId: item.id,
+                                        clientX: e.clientX,
+                                        clientY: e.clientY,
+                                      });
+                                      setDecorOpen(false);
+                                    }
+                              }
+                              style={isBackdrop ? undefined : { touchAction: 'none' }}
+                              title={
+                                isBackdrop
+                                  ? `Tap to apply ${item.displayName}`
+                                  : `Drag ${item.displayName} into the habitat to place it`
+                              }
+                              className={`${
+                                isBackdrop
+                                  ? 'cursor-pointer'
+                                  : 'cursor-grab active:cursor-grabbing'
+                              } select-none flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/10 hover:bg-white/20 px-2.5 py-2 transition-colors`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {item.imageUrl && (
+                                  <img
+                                    src={item.imageUrl}
+                                    alt={item.displayName}
+                                    draggable={false}
+                                    className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                  />
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold truncate">
+                                    {item.displayName}
+                                  </div>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                    {catLabel && (
+                                      <span
+                                        style={{ backgroundColor: 'var(--accent-500)' }}
+                                        className="inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white leading-none"
+                                      >
+                                        {catLabel}
+                                      </span>
+                                    )}
+                                    <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                      Tier {item.tier}
+                                    </span>
+                                    {isPlaced && (
+                                      <span className="inline-block rounded-full bg-emerald-500/80 px-1.5 py-0.5 text-[9px] font-bold text-white leading-none">
+                                        Placed
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+
+            <button
+              type="button"
+              onClick={() => {
+                void toggleFullscreen();
+              }}
+              aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+              title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+              className="absolute top-4 right-4 sm:top-5 sm:right-5 z-30 h-10 w-10 rounded-xl bg-neutral-900/75 hover:bg-neutral-900/90 text-white border border-white/25 backdrop-blur-xs shadow-md flex items-center justify-center transition-all active:scale-95"
+            >
+              {isFullscreen ? (
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                  <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                  <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                  <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M15 3h6v6" />
+                  <path d="M9 21H3v-6" />
+                  <path d="M21 3l-7 7" />
+                  <path d="M3 21l7-7" />
+                </svg>
+              )}
+            </button>
+          </>
         )}
         <div className={isFullscreen ? 'relative w-full max-w-[166.67vh]' : 'relative w-full'}>
         {petTapToasts.length > 0 && !dailyChestStage && hatchAnim === null && (
@@ -835,8 +2011,20 @@ export const SanctuaryScreen: React.FC = () => {
             }
           }}
           onInteractItem={(itemId, phase) => {
+            if (itemId.startsWith('treat_')) {
+              if (phase === 'play') {
+                const pool = ITEM_INTERACT_MESSAGES[itemId] ?? ITEM_INTERACT_MESSAGES.default;
+                const texts = pool.map((fn) => fn(activePet.customName));
+                const latest = petTapToasts[petTapToasts.length - 1]?.text;
+                const choices = texts.filter((t) => t !== latest);
+                const chosen = choices[Math.floor(Math.random() * choices.length)] ?? texts[0];
+                pushFlavorToast(chosen);
+              }
+              return;
+            }
             if (phase === 'happy') {
-              const texts = POST_PLAY_HAPPY_MESSAGES.map((fn) => fn(activePet.customName));
+              const pool = ITEM_HAPPY_MESSAGES[itemId] ?? POST_PLAY_HAPPY_MESSAGES;
+              const texts = pool.map((fn) => fn(activePet.customName));
               const latest = petTapToasts[petTapToasts.length - 1]?.text;
               const choices = texts.filter((t) => t !== latest);
               const chosen = choices[Math.floor(Math.random() * choices.length)] ?? texts[0];
@@ -850,6 +2038,212 @@ export const SanctuaryScreen: React.FC = () => {
             const chosen = choices[Math.floor(Math.random() * choices.length)] ?? texts[0];
             pushFlavorToast(chosen);
           }}
+          onConsumeTreat={(itemId) => {
+            void consumeTreat(profile.activePenId, itemId).then((res) => {
+              if (!res) return;
+              if (res.isFavourite) {
+                pushFlavorToast(
+                  `Favourite Treat! ${activePet.customName} is Well-Fed: +${res.bonusPerQuest} coins for ${res.questsRemaining} quests!`
+                );
+              } else {
+                pushFlavorToast(
+                  `Yum! ${activePet.customName} is Well-Fed: +${res.bonusPerQuest} coins for ${res.questsRemaining} quests!`
+                );
+              }
+            });
+          }}
+          canEatTreat={(itemId) => {
+            const boost = activePet.wellFedBoost;
+            if (!boost || boost.questsRemaining <= 0) return true;
+            const cfg = TREAT_CONFIG_BY_ID[itemId];
+            if (!cfg) return false;
+            const newQuests =
+              cfg.favouriteSpecies === activePet.speciesId
+                ? cfg.favouriteQuests
+                : cfg.baseQuests;
+            return newQuests > boost.questsRemaining;
+          }}
+          onRefuseTreat={() => {
+            const rem = activePet.wellFedBoost?.questsRemaining ?? 0;
+            pushFlavorToast(
+              `${activePet.customName} is already Well-Fed (${rem} quests left), saving this treat for later!`
+            );
+          }}
+          isDecorMode={decorArrangeMode}
+          externalDecorDrag={externalDecorDrag}
+          externalDecorDrop={externalDecorDrop}
+          onExternalDecorDropHandled={() => setExternalDecorDrop(null)}
+          onExternalDecorStateChange={(inBounds) => {
+            decorDragInBoundsRef.current = inBounds;
+            setDecorDragInBounds(inBounds);
+          }}
+          onPlaceDecorHotspot={(hotspotId: HotspotId, itemId: string) => {
+            const nextHotspots = { ...(activePen.equippedSlots.placedHotspots ?? {}) };
+            const nextFlipped = { ...(activePen.equippedSlots.placedHotspotsFlipped ?? {}) };
+            // If this decoration was already placed elsewhere, move it cleanly
+            for (const [k, v] of Object.entries(nextHotspots) as Array<[HotspotId, string | undefined]>) {
+              if (v === itemId) {
+                delete nextHotspots[k];
+                delete nextFlipped[k];
+              }
+            }
+            nextHotspots[hotspotId] = itemId;
+            void setPlacedHotspots(profile.activePenId, nextHotspots, nextFlipped);
+          }}
+          onSwapDecorHotspot={(fromHid: HotspotId, toHid: HotspotId) => {
+            const nextHotspots = { ...(activePen.equippedSlots.placedHotspots ?? {}) };
+            const nextFlipped = { ...(activePen.equippedSlots.placedHotspotsFlipped ?? {}) };
+            const fromItem = nextHotspots[fromHid];
+            const toItem = nextHotspots[toHid];
+            const fromFlip = nextFlipped[fromHid];
+            const toFlip = nextFlipped[toHid];
+            if (toItem) {
+              nextHotspots[fromHid] = toItem;
+            } else {
+              delete nextHotspots[fromHid];
+            }
+            if (fromItem) {
+              nextHotspots[toHid] = fromItem;
+            } else {
+              delete nextHotspots[toHid];
+            }
+            if (toFlip !== undefined) {
+              nextFlipped[fromHid] = toFlip;
+            } else {
+              delete nextFlipped[fromHid];
+            }
+            if (fromFlip !== undefined) {
+              nextFlipped[toHid] = fromFlip;
+            } else {
+              delete nextFlipped[toHid];
+            }
+            void setPlacedHotspots(profile.activePenId, nextHotspots, nextFlipped);
+          }}
+          onRemoveDecorHotspot={(hotspotId: HotspotId) => {
+            const nextHotspots = { ...(activePen.equippedSlots.placedHotspots ?? {}) };
+            const nextFlipped = { ...(activePen.equippedSlots.placedHotspotsFlipped ?? {}) };
+            delete nextHotspots[hotspotId];
+            delete nextFlipped[hotspotId];
+            void setPlacedHotspots(profile.activePenId, nextHotspots, nextFlipped);
+          }}
+          onFlipDecorHotspot={(hotspotId: HotspotId) => {
+            const nextHotspots = { ...(activePen.equippedSlots.placedHotspots ?? {}) };
+            const nextFlipped = { ...(activePen.equippedSlots.placedHotspotsFlipped ?? {}) };
+            nextFlipped[hotspotId] = !nextFlipped[hotspotId];
+            void setPlacedHotspots(profile.activePenId, nextHotspots, nextFlipped);
+          }}
+          onPlaceFreeDecor={(itemId: string, x: number, y: number) => {
+            const current = activePen.equippedSlots.placedDecor ?? [];
+            const existing = current.find((d) => d.itemId === itemId);
+            const next = [
+              ...current.filter((d) => d.itemId !== itemId),
+              { itemId, x, y, flipped: existing?.flipped ?? false },
+            ];
+            void setPlacedDecor(profile.activePenId, next);
+          }}
+          onMoveFreeDecor={(itemId: string, x: number, y: number) => {
+            const current = activePen.equippedSlots.placedDecor ?? [];
+            const existing = current.find((d) => d.itemId === itemId);
+            if (existing) {
+              const next = [
+                ...current.filter((d) => d.itemId !== itemId),
+                { ...existing, x, y },
+              ];
+              void setPlacedDecor(profile.activePenId, next);
+            } else {
+              // Migrating from a legacy standing/rug hotspot
+              const legacyEntry = Object.entries(
+                activePen.equippedSlots.placedHotspots ?? {}
+              ).find(([, v]) => v === itemId);
+              const legacyFlipped = legacyEntry
+                ? Boolean(
+                    activePen.equippedSlots.placedHotspotsFlipped?.[
+                      legacyEntry[0] as HotspotId
+                    ]
+                  )
+                : false;
+              void setPlacedDecor(profile.activePenId, [
+                ...current,
+                { itemId, x, y, flipped: legacyFlipped },
+              ]);
+            }
+          }}
+          onRemoveFreeDecor={(itemId: string) => {
+            const current = activePen.equippedSlots.placedDecor ?? [];
+            const next = current.filter((d) => d.itemId !== itemId);
+            void setPlacedDecor(profile.activePenId, next);
+          }}
+          onFlipFreeDecor={(itemId: string) => {
+            const current = activePen.equippedSlots.placedDecor ?? [];
+            const existing = current.find((d) => d.itemId === itemId);
+            if (existing) {
+              const next = [
+                ...current.filter((d) => d.itemId !== itemId),
+                { ...existing, flipped: !existing.flipped },
+              ];
+              void setPlacedDecor(profile.activePenId, next);
+            } else {
+              // Migrating from legacy hotspot if needed
+              const legacyEntry = Object.entries(
+                activePen.equippedSlots.placedHotspots ?? {}
+              ).find(([, v]) => v === itemId);
+              const legacyFlipped = legacyEntry
+                ? Boolean(
+                    activePen.equippedSlots.placedHotspotsFlipped?.[
+                      legacyEntry[0] as HotspotId
+                    ]
+                  )
+                : false;
+              const isRug = SHOP_ITEMS_BY_ID[itemId]?.slot === 'floor_rug';
+              void setPlacedDecor(profile.activePenId, [
+                ...current,
+                {
+                  itemId,
+                  x: 600,
+                  y: isRug ? 667 : 580,
+                  flipped: !legacyFlipped,
+                },
+              ]);
+            }
+          }}
+          externalTreatDrag={externalTreatDrag}
+          externalTreatDrop={externalTreatDrop}
+          onExternalTreatDropHandled={() => setExternalTreatDrop(null)}
+          onExternalTreatStateChange={(inBounds, isEating) => {
+            treatDragInBoundsRef.current = inBounds;
+            treatDragEatingRef.current = isEating;
+            setTreatDragInBounds(inBounds);
+            setTreatDragEating(isEating);
+          }}
+          activeToys={activePen.activeToys ?? []}
+          externalToyDrag={externalToyDrag}
+          externalToyDrop={externalToyDrop}
+          onExternalToyDropHandled={() => setExternalToyDrop(null)}
+          onExternalToyStateChange={(inBounds) => {
+            toyDragInBoundsRef.current = inBounds;
+            setToyDragInBounds(inBounds);
+          }}
+          onToyDragStateChange={(isDragging, overBox) => {
+            setIsDraggingArenaToy(isDragging);
+            setIsOverToyBox(overBox);
+          }}
+          onSetToyPosition={(itemId, x, y, rotation) => {
+            void setToyPosition(profile.activePenId, itemId, x, y, rotation);
+          }}
+          onPutToyAway={(itemId) => {
+            void putToyAway(profile.activePenId, itemId);
+          }}
+          onPickUpToy={(itemId, clientX, clientY) => {
+            soundEngine.playTap();
+            toyDragInBoundsRef.current = true;
+            isOverToyBoxRef.current = false;
+            toyStartClientRef.current = { x: clientX, y: clientY };
+            toyPointerHistRef.current = [
+              { x: clientX, y: clientY, t: performance.now() },
+            ];
+            setExternalToyDrag({ itemId, clientX, clientY });
+          }}
+          toyBoxDropRectRef={toyBoxButtonRef}
         />
         {(hatchAnim !== null || dailyChestStage !== null) && (
           <div
@@ -863,6 +2257,60 @@ export const SanctuaryScreen: React.FC = () => {
         )}
         </div>
       </div>
+
+      {/* Floating dragged treat preview while outside diorama */}
+      {externalTreatDrag && !treatDragInBounds && !treatDragEating && (() => {
+        const item = SHOP_ITEMS_BY_ID[externalTreatDrag.itemId];
+        if (!item?.imageUrl) return null;
+        return (
+          <img
+            src={item.imageUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: externalTreatDrag.clientX,
+              top: externalTreatDrag.clientY,
+            }}
+          />
+        );
+      })()}
+
+      {/* Floating dragged toy preview while outside diorama */}
+      {externalToyDrag && !toyDragInBounds && (() => {
+        const item = SHOP_ITEMS_BY_ID[externalToyDrag.itemId];
+        if (!item?.imageUrl) return null;
+        return (
+          <img
+            src={item.imageUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: externalToyDrag.clientX,
+              top: externalToyDrag.clientY,
+            }}
+          />
+        );
+      })()}
+
+      {/* Floating dragged decoration preview while outside diorama */}
+      {externalDecorDrag && !decorDragInBounds && (() => {
+        const item = SHOP_ITEMS_BY_ID[externalDecorDrag.itemId];
+        if (!item?.imageUrl) return null;
+        return (
+          <img
+            src={item.imageUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: externalDecorDrag.clientX,
+              top: externalDecorDrag.clientY,
+            }}
+          />
+        );
+      })()}
 
       {/* Standalone Elemental Styles Progress */}
       <TrophyStandCard
@@ -945,7 +2393,10 @@ export const SanctuaryScreen: React.FC = () => {
                     <span className="text-[10px] font-bold">
                       {day === 7 ? 'Day 7+' : `Day ${day}`}
                     </span>
-                    <span className="text-xs font-black">🪙 {coins}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-black">
+                      <GameIcon name="coin" className="w-3.5 h-3.5" />
+                      <span>{coins}</span>
+                    </span>
                   </div>
                 );
               })}
@@ -958,6 +2409,93 @@ export const SanctuaryScreen: React.FC = () => {
         isOpen={stylesOpen}
         onClose={() => setStylesOpen(false)}
       />
+
+      <Modal
+        open={pantryHelpOpen}
+        onClose={() => setPantryHelpOpen(false)}
+        title="Treat Pantry"
+      >
+        <div className="space-y-4 text-center">
+          <div className="flex items-center justify-center">
+            <GameIcon name="pantry" className="w-20 h-20" />
+          </div>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Buy treats in the <strong className="font-black text-neutral-900 dark:text-neutral-100">Treats</strong> tab of the Shop to stock your habitat&apos;s Pantry!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Toss to Feed:</strong> Drag a treat into the habitat and release it to toss it onto the ground for your companion to eat.
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Hand-Feed:</strong> Drag a treat into the habitat and hold it still, and your companion will walk up and eat it right out of your hand!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Well-Fed Bonus:</strong> Feeding a treat grants extra bonus coins on completed maths quests (scaled by quest length). Higher-tier treats and secret favourite treats last for more quests!
+          </p>
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={() => setPantryHelpOpen(false)}
+          >
+            Got It!
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={toyBoxHelpOpen}
+        onClose={() => setToyBoxHelpOpen(false)}
+        title="Toy Box"
+      >
+        <div className="space-y-4 text-center">
+          <div className="flex items-center justify-center">
+            <GameIcon name="toybox" className="w-20 h-20" />
+          </div>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Buy toys in the <strong className="font-black text-neutral-900 dark:text-neutral-100">Toys</strong> tab of the Shop to keep them in your habitat&apos;s Toy Box!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Drag &amp; Play:</strong> Drag a toy out of the Toy Box into the habitat. Toss balls for your companion to fetch, or waggle wands &amp; ribbons to make them happy!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Put Away:</strong> Drag any toy from the habitat back onto the Toy Box icon at the top-left to tidy it away.
+          </p>
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={() => setToyBoxHelpOpen(false)}
+          >
+            Got It!
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={decorHelpOpen}
+        onClose={() => setDecorHelpOpen(false)}
+        title="Decorations"
+      >
+        <div className="space-y-4 text-center">
+          <div className="flex items-center justify-center">
+            <GameIcon name="decor" className="w-20 h-20" />
+          </div>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Buy decorations in the <strong className="font-black text-neutral-900 dark:text-neutral-100">Decor</strong> tab of the Shop to boost your habitat&apos;s Cozy Level!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Drag to Place:</strong> Drag any Floor Rug or Standing Decor anywhere onto the floor (bottom 30%), or Hanging Decor across the top!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode:</strong> Tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode</strong> in the Decorations drawer to drag items around, Flip (⇄), or Remove (✕) them, then tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Save</strong> when finished!
+          </p>
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={() => setDecorHelpOpen(false)}
+          >
+            Got It!
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         open={dailyChestGuideOpen}

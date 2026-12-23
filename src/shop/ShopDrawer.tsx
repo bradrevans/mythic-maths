@@ -1,10 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
+import { GameIcon } from '../components/common/GameIcon';
 import { Modal } from '../components/common/Modal';
 import { PetActorSvg } from '../components/pen/PetActorSvg';
 import { PRESET_PET_NAMES, sanitizePetNickname } from '../data/constants';
 import { getLockedPenUnlockPrices, PEN_LIST, PenDefinition } from '../data/pens';
-import { getDefaultPenBackgroundId, SHOP_CATALOG } from '../data/shopCatalog';
+import {
+  getDefaultPenBackgroundId,
+  getToyCategoryLabel,
+  isConsumableTreat,
+  isDecorationItem,
+  SHOP_CATALOG,
+} from '../data/shopCatalog';
 import { EquippedSlots, ShopItem } from '../engine/types';
 import { useSanctuary } from '../state/SanctuaryContext';
 import { ItemCard } from './ItemCard';
@@ -15,6 +22,12 @@ export const ShopDrawer: React.FC = () => {
   const { state, setShopOpen, setShopTab, buyShopItem, equipShopItem, setPlacedHotspots, unlockPen } = useSanctuary();
   const tab = state.shopTab;
   const [tierFilter, setTierFilter] = useState<0 | 1 | 2 | 3>(0);
+  const [decorTypeFilter, setDecorTypeFilter] = useState<
+    'all' | 'standing_decor' | 'hanging_decor'
+  >('all');
+  const [toyTypeFilter, setToyTypeFilter] = useState<
+    'all' | 'Stick Toy' | 'Ball Toy'
+  >('all');
   const [adoptingPen, setAdoptingPen] = useState<PenDefinition | null>(null);
   const [petName, setPetName] = useState('');
   const [placingItem, setPlacingItem] = useState<ShopItem | null>(null);
@@ -36,14 +49,37 @@ export const ShopDrawer: React.FC = () => {
   const visibleItems = decorItems.filter((item) => {
     if (tab === 'backgrounds') {
       if (item.slot !== 'sky_backdrop') return false;
+    } else if (tab === 'treats') {
+      if (!isConsumableTreat(item.id)) return false;
+    } else if (tab === 'decorations') {
+      if (!isDecorationItem(item)) return false;
+      if (decorTypeFilter === 'standing_decor') {
+        if (item.slot !== 'standing_decor' && item.slot !== 'floor_rug') return false;
+      } else if (decorTypeFilter !== 'all' && item.slot !== decorTypeFilter) {
+        return false;
+      }
     } else if (tab === 'universal') {
-      if (item.scope !== 'universal' || item.slot === 'sky_backdrop') return false;
+      if (
+        item.scope !== 'universal' ||
+        item.slot === 'sky_backdrop' ||
+        isConsumableTreat(item.id) ||
+        isDecorationItem(item)
+      ) {
+        return false;
+      }
+      if (toyTypeFilter !== 'all' && getToyCategoryLabel(item.id) !== toyTypeFilter) {
+        return false;
+      }
     } else {
       return false;
     }
     if (tierFilter !== 0 && item.tier !== tierFilter) return false;
     return true;
   });
+
+  if (tab === 'decorations') {
+    visibleItems.sort((a, b) => a.tier - b.tier);
+  }
 
   return (
     <>
@@ -58,7 +94,10 @@ export const ShopDrawer: React.FC = () => {
         <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-5 py-4">
           <div>
             <h2 className="text-xl font-black text-neutral-900 dark:text-neutral-100">Sanctuary Shop</h2>
-            <p className="text-xs font-bold text-amber-700 dark:text-amber-300">🪙 {profile.coins} coins available</p>
+            <p className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+              <GameIcon name="coin" className="w-3.5 h-3.5" />
+              <span>{profile.coins} coins available</span>
+            </p>
           </div>
           <button
             type="button"
@@ -75,9 +114,11 @@ export const ShopDrawer: React.FC = () => {
           <div className="flex gap-1.5">
             {(
               [
-                { id: 'universal', label: 'Accessories' },
+                { id: 'treats', label: 'Treats' },
+                { id: 'universal', label: 'Toys' },
+                { id: 'decorations', label: 'Decor' },
                 { id: 'backgrounds', label: 'Backgrounds' },
-                { id: 'new_pens', label: 'New Habitats' },
+                { id: 'new_pens', label: 'Habitats' },
               ] as const
             ).map((t) => (
               <button
@@ -92,7 +133,7 @@ export const ShopDrawer: React.FC = () => {
                       }
                     : undefined
                 }
-                className={`min-h-[44px] flex-1 rounded-2xl text-xs font-black border-2 transition-colors ${
+                className={`min-h-[44px] flex-1 px-1.5 rounded-2xl text-[11px] sm:text-xs font-black border-2 transition-colors ${
                   tab === t.id
                     ? 'text-white'
                     : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
@@ -127,6 +168,72 @@ export const ShopDrawer: React.FC = () => {
               </button>
             ))}
           </div>
+
+          {tab === 'universal' && (
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All Toys' },
+                  { id: 'Stick Toy', label: 'Stick Toys' },
+                  { id: 'Ball Toy', label: 'Ball Toys' },
+                ] as const
+              ).map((tt) => (
+                <button
+                  key={tt.id}
+                  type="button"
+                  onClick={() => setToyTypeFilter(tt.id)}
+                  style={
+                    toyTypeFilter === tt.id
+                      ? {
+                          backgroundColor: 'var(--accent-500)',
+                          borderColor: 'var(--accent-600)',
+                        }
+                      : undefined
+                  }
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border ${
+                    toyTypeFilter === tt.id
+                      ? 'text-white'
+                      : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                  }`}
+                >
+                  {tt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === 'decorations' && (
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All Decor' },
+                  { id: 'standing_decor', label: 'Standing' },
+                  { id: 'hanging_decor', label: 'Hanging' },
+                ] as const
+              ).map((dt) => (
+                <button
+                  key={dt.id}
+                  type="button"
+                  onClick={() => setDecorTypeFilter(dt.id)}
+                  style={
+                    decorTypeFilter === dt.id
+                      ? {
+                          backgroundColor: 'var(--accent-500)',
+                          borderColor: 'var(--accent-600)',
+                        }
+                      : undefined
+                  }
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border ${
+                    decorTypeFilter === dt.id
+                      ? 'text-white'
+                      : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                  }`}
+                >
+                  {dt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Item Grid */}
@@ -163,16 +270,23 @@ export const ShopDrawer: React.FC = () => {
             })()
           ) : (
             visibleItems.map((item) => {
+              const isTier1Bg = item.slot === 'sky_backdrop' && item.tier === 1;
               const isStarterBg = (
                 ['ember_nest', 'windspire_roost', 'starlight_glade', 'phoenix_sanctum'] as const
               ).some(
                 (p) => profile.pens[p]?.unlocked && getDefaultPenBackgroundId(p) === item.id
               );
-              const owned = profile.unlockedItems.includes(item.id) || isStarterBg;
+              const isConsumable = isConsumableTreat(item.id);
+              const treatCount = isConsumable ? (activePen.treatInventory?.[item.id] ?? 0) : 0;
+              const owned = isConsumable
+                ? false
+                : isTier1Bg
+                ? profile.unlockedItems.includes(item.id) || isStarterBg
+                : (activePen.ownedItems ?? []).includes(item.id);
               const slotKey = item.slot as keyof EquippedSlots;
               const equipped = activePen.equippedSlots[slotKey] === item.id;
               const unlockingPen =
-                item.slot === 'sky_backdrop' && item.tier === 1
+                isTier1Bg
                   ? PEN_LIST.find((p) => getDefaultPenBackgroundId(p.penId) === item.id)
                   : undefined;
               return (
@@ -184,6 +298,8 @@ export const ShopDrawer: React.FC = () => {
                   canAfford={profile.coins >= item.price}
                   unlockHint={!owned && unlockingPen ? `Unlocks with ${unlockingPen.displayName}` : undefined}
                   placedHotspots={activePen.equippedSlots.placedHotspots}
+                  isConsumable={isConsumable}
+                  treatCount={treatCount}
                   onBuy={(it) => buyShopItem(it.id)}
                   onToggleEquip={(it) => {
                     const sk = it.slot as keyof EquippedSlots;
@@ -246,7 +362,7 @@ export const ShopDrawer: React.FC = () => {
                 aria-label="Roll a random mythical name"
                 className="h-[48px] w-[48px] rounded-2xl text-xl bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 hover:border-amber-400 active:scale-95 transition-transform flex items-center justify-center"
               >
-                🎲
+                <GameIcon name="dice" className="w-6 h-6" />
               </button>
             </div>
             <div className="flex gap-2.5 pt-1">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mythic-maths-v1';
+const CACHE_NAME = 'mythic-maths-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

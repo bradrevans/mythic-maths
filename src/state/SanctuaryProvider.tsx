@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { getLockedPenUnlockPrices, PENS } from '../data/pens';
-import { getDefaultPenBackgroundId, SHOP_ITEMS_BY_ID } from '../data/shopCatalog';
+import {
+  getDefaultPenBackgroundId,
+  isConsumableTreat,
+  SHOP_ITEMS_BY_ID,
+  TREAT_CONFIG_BY_ID,
+} from '../data/shopCatalog';
 import { systemClock } from '../engine/clock';
 import { calculateDailyStreakBonus } from '../engine/economy';
 import { computeAllFactStats } from '../engine/mastery';
@@ -21,6 +26,7 @@ import {
   LearnerSettings,
   PenId,
   PetVariant,
+  PlacedDecorItem,
   PracticeSession,
   SavedCustomPreset,
   SpeciesId,
@@ -106,7 +112,7 @@ function getInitialState(): SanctuaryState {
     dailyBonusCoins: 0,
     activeScreen: initial.screen,
     shopOpen: initial.shopOpen,
-    shopTab: 'universal',
+    shopTab: 'treats',
     activeQuestConfig: null,
     activeQuestLabel: 'Custom Quest',
     lastSessionSummary: null,
@@ -152,7 +158,7 @@ function reducer(state: SanctuaryState, action: Action): SanctuaryState {
       return {
         ...state,
         shopOpen: action.open,
-        shopTab: action.open ? action.tab ?? 'universal' : state.shopTab,
+        shopTab: action.open ? action.tab ?? 'treats' : state.shopTab,
       };
     case 'SET_SHOP_TAB':
       return {
@@ -459,9 +465,30 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         pet: activePet,
       }).unlocked;
 
+      const activeBoost = activePet.wellFedBoost;
+      const wellFedBonus =
+        activeBoost &&
+        activeBoost.questsRemaining > 0 &&
+        params.session.completionBonus > 0 &&
+        params.session.totalQuestions > 0
+          ? params.session.totalQuestions >= 5
+            ? activeBoost.bonusPerQuest
+            : Math.max(
+                1,
+                Math.round(activeBoost.bonusPerQuest * (params.session.totalQuestions / 5))
+              )
+          : 0;
+      const nextWellFedBoost =
+        activeBoost && wellFedBonus > 0
+          ? activeBoost.questsRemaining > 1
+            ? { ...activeBoost, questsRemaining: activeBoost.questsRemaining - 1 }
+            : undefined
+          : activeBoost;
+
       const allAttempts = [...state.attempts, ...params.sessionAttempts];
       const allSessions = [...state.sessions, params.session];
-      const totalEarned = params.session.coinsEarned + params.session.completionBonus;
+      const totalEarned =
+        params.session.coinsEarned + params.session.completionBonus + wellFedBonus;
       const updatedQuestionsWithPet =
         activePet.totalQuestionsWithPet + params.session.totalQuestions;
       const newBondLevel = getBondLevelForQuestions(updatedQuestionsWithPet);
@@ -475,6 +502,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         totalQuestionsWithPet: updatedQuestionsWithPet,
         bondLevel: newBondLevel,
         hatchQuestsCompleted: nextHatchQuests,
+        wellFedBoost: nextWellFedBoost,
       };
 
       const mergedRelics = Array.from(
@@ -576,7 +604,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           newlyUnlockedVariants,
           earnedDailyKey: earnedDailyChestCoins > 0,
           upgradedFactKeys: params.upgradedFactKeys,
-          coinsBreakdown: params.coinsBreakdown,
+          coinsBreakdown: {
+            ...params.coinsBreakdown,
+            wellFedBonus,
+          },
         },
       });
     },
@@ -649,28 +680,58 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const item = SHOP_ITEMS_BY_ID[itemId];
       if (!item || item.slot === 'pen_unlock') return false;
       if (item.slot === 'sky_backdrop' && item.tier === 1) return false;
-      if (state.profile.unlockedItems.includes(itemId)) return true;
+
+      const activePen = state.profile.pens[state.profile.activePenId];
+      const isTreat = isConsumableTreat(itemId);
+      const penOwned = activePen.ownedItems ?? [];
+
+      if (!isTreat && penOwned.includes(itemId)) return true;
       if (state.profile.coins < item.price) return false;
 
-      // Auto-equip into active pen if compatible
-      const activePen = state.profile.pens[state.profile.activePenId];
-      const canEquipInActive =
-        item.scope === 'universal' || item.penId === state.profile.activePenId;
-      const nextEquipped = canEquipInActive
-        ? { ...activePen.equippedSlots, [item.slot]: itemId }
-        : activePen.equippedSlots;
+      if (isTreat) {
+        const prevInv = activePen.treatInventory ?? {};
+        const nextInv = {
+          ...prevInv,
+          [itemId]: (prevInv[itemId] ?? 0) + 1,
+        };
+        const nextProfile: LearnerProfile = {
+          ...state.profile,
+          coins: state.profile.coins - item.price,
+          pens: {
+            ...state.profile.pens,
+            [state.profile.activePenId]: {
+              ...activePen,
+              treatInventory: nextInv,
+            },
+          },
+        };
+        await persistProfile(nextProfile);
+        soundEngine.playPurchase();
+        return true;
+      }
 
-      const equippedCount = Object.values(nextEquipped).filter(Boolean).length;
+      const nextEquipped = activePen.equippedSlots;
+
+      const hotspotCount = Object.values(nextEquipped.placedHotspots ?? {}).filter(Boolean).length;
+      const decorCount = (nextEquipped.placedDecor ?? []).length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
+      ).length;
+
       const nextProfile: LearnerProfile = {
         ...state.profile,
         coins: state.profile.coins - item.price,
-        unlockedItems: [...state.profile.unlockedItems, itemId],
         pens: {
           ...state.profile.pens,
           [state.profile.activePenId]: {
             ...activePen,
+            ownedItems: [...penOwned, itemId],
             equippedSlots: nextEquipped,
-            cozyLevel: 1 + equippedCount,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
           },
         },
       };
@@ -687,14 +748,25 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const pen = state.profile.pens[penId];
       if (!pen?.unlocked) return;
       const nextEquipped: EquippedSlots = { ...pen.equippedSlots };
-      if (itemId && slot !== 'placedHotspots') {
-        nextEquipped[slot] = itemId;
-      } else if (slot !== 'placedHotspots') {
-        delete nextEquipped[slot];
+      if (
+        slot !== 'placedHotspots' &&
+        slot !== 'placedHotspotsFlipped' &&
+        slot !== 'placedDecor'
+      ) {
+        if (itemId) {
+          nextEquipped[slot] = itemId;
+        } else {
+          delete nextEquipped[slot];
+        }
       }
       const hotspotCount = Object.values(nextEquipped.placedHotspots ?? {}).filter(Boolean).length;
+      const decorCount = (nextEquipped.placedDecor ?? []).length;
       const slotCount = Object.entries(nextEquipped).filter(
-        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
       ).length;
       await persistProfile({
         ...state.profile,
@@ -703,7 +775,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           [penId]: {
             ...pen,
             equippedSlots: nextEquipped,
-            cozyLevel: 1 + slotCount + hotspotCount,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
           },
         },
       });
@@ -732,8 +804,13 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         placedHotspots: nextHotspots,
       };
       const hotspotCount = Object.values(nextHotspots).filter(Boolean).length;
+      const decorCount = (nextEquipped.placedDecor ?? []).length;
       const slotCount = Object.entries(nextEquipped).filter(
-        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
       ).length;
       await persistProfile({
         ...state.profile,
@@ -742,7 +819,7 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           [penId]: {
             ...pen,
             equippedSlots: nextEquipped,
-            cozyLevel: 1 + slotCount + hotspotCount,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
           },
         },
       });
@@ -779,8 +856,13 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       delete nextEquipped.interactive_toy;
       delete nextEquipped.foreground_prop;
       const hotspotCount = Object.keys(cleaned).length;
+      const decorCount = (nextEquipped.placedDecor ?? []).length;
       const slotCount = Object.entries(nextEquipped).filter(
-        ([k, v]) => k !== 'placedHotspots' && Boolean(v)
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
       ).length;
       await persistProfile({
         ...state.profile,
@@ -789,7 +871,191 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           [penId]: {
             ...pen,
             equippedSlots: nextEquipped,
-            cozyLevel: 1 + slotCount + hotspotCount,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const setPlacedDecor = useCallback(
+    async (penId: PenId, placedDecor: PlacedDecorItem[]) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      // Also strip any legacy floor_rug or standing-decor hotspot entries so they don't duplicate
+      const nextHotspots = { ...(pen.equippedSlots.placedHotspots ?? {}) };
+      const nextFlipped = { ...(pen.equippedSlots.placedHotspotsFlipped ?? {}) };
+      (['left_front', 'left_mid', 'left_back', 'right_back', 'right_mid', 'right_front', 'floor_rug'] as HotspotId[]).forEach(
+        (hid) => {
+          const itemId = nextHotspots[hid];
+          const slot = itemId ? SHOP_ITEMS_BY_ID[itemId]?.slot : undefined;
+          if (slot === 'standing_decor' || slot === 'floor_rug') {
+            delete nextHotspots[hid];
+            delete nextFlipped[hid];
+          }
+        }
+      );
+      const nextEquipped: EquippedSlots = {
+        ...pen.equippedSlots,
+        placedHotspots: nextHotspots,
+        placedHotspotsFlipped: nextFlipped,
+        placedDecor,
+      };
+      const hotspotCount = Object.values(nextHotspots).filter(Boolean).length;
+      const decorCount = placedDecor.length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
+      ).length;
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const consumeTreat = useCallback(
+    async (
+      penId: PenId,
+      treatId: string
+    ): Promise<{ isFavourite: boolean; bonusPerQuest: number; questsRemaining: number } | null> => {
+      if (!state.profile) return null;
+      const pen = state.profile.pens[penId];
+      const treatCfg = TREAT_CONFIG_BY_ID[treatId];
+      if (!pen?.unlocked || !treatCfg) return null;
+
+      const speciesId = PENS[penId].speciesId;
+      const pet = state.profile.pets[speciesId];
+      if (!pet) return null;
+
+      const isFavourite = treatCfg.favouriteSpecies === speciesId;
+      const questsRemaining = isFavourite ? treatCfg.favouriteQuests : treatCfg.baseQuests;
+
+      if (pet.wellFedBoost && pet.wellFedBoost.questsRemaining >= questsRemaining) {
+        return null;
+      }
+
+      // Also clear any legacy treat placed on hotspots
+      const nextHotspots = { ...(pen.equippedSlots.placedHotspots ?? {}) };
+      const nextFlipped = { ...(pen.equippedSlots.placedHotspotsFlipped ?? {}) };
+      for (const [hid, itemId] of Object.entries(nextHotspots) as Array<[HotspotId, string | undefined]>) {
+        if (itemId && itemId.startsWith('treat_')) {
+          delete nextHotspots[hid];
+          delete nextFlipped[hid];
+        }
+      }
+
+      const prevInv = pen.treatInventory ?? {};
+      const nextQty = Math.max(0, (prevInv[treatId] ?? 1) - 1);
+      const nextInv = { ...prevInv };
+      if (nextQty > 0) {
+        nextInv[treatId] = nextQty;
+      } else {
+        delete nextInv[treatId];
+      }
+
+      const nextEquipped: EquippedSlots = {
+        ...pen.equippedSlots,
+        placedHotspots: nextHotspots,
+        placedHotspotsFlipped: nextFlipped,
+      };
+      const hotspotCount = Object.values(nextHotspots).filter(Boolean).length;
+      const decorCount = (nextEquipped.placedDecor ?? []).length;
+      const slotCount = Object.entries(nextEquipped).filter(
+        ([k, v]) =>
+          k !== 'placedHotspots' &&
+          k !== 'placedHotspotsFlipped' &&
+          k !== 'placedDecor' &&
+          Boolean(v)
+      ).length;
+
+      const nextDiscovered = isFavourite
+        ? Array.from(new Set([...(pet.discoveredFavouriteTreats ?? []), treatId]))
+        : pet.discoveredFavouriteTreats;
+
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            treatInventory: nextInv,
+            equippedSlots: nextEquipped,
+            cozyLevel: 1 + slotCount + hotspotCount + decorCount,
+          },
+        },
+        pets: {
+          ...state.profile.pets,
+          [speciesId]: {
+            ...pet,
+            wellFedBoost: {
+              treatId,
+              bonusPerQuest: treatCfg.bonusPerQuest,
+              questsRemaining,
+              isFavourite,
+            },
+            discoveredFavouriteTreats: nextDiscovered,
+          },
+        },
+      });
+
+      return {
+        isFavourite,
+        bonusPerQuest: treatCfg.bonusPerQuest,
+        questsRemaining,
+      };
+    },
+    [persistProfile, state.profile]
+  );
+
+  const setToyPosition = useCallback(
+    async (penId: PenId, itemId: string, x: number, y: number, rotation?: number) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const prev = pen.activeToys ?? [];
+      const next = [...prev.filter((t) => t.itemId !== itemId), { itemId, x, y, rotation }];
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            activeToys: next,
+          },
+        },
+      });
+    },
+    [persistProfile, state.profile]
+  );
+
+  const putToyAway = useCallback(
+    async (penId: PenId, itemId: string) => {
+      if (!state.profile) return;
+      const pen = state.profile.pens[penId];
+      if (!pen?.unlocked) return;
+      const prev = pen.activeToys ?? [];
+      const next = prev.filter((t) => t.itemId !== itemId);
+      await persistProfile({
+        ...state.profile,
+        pens: {
+          ...state.profile.pens,
+          [penId]: {
+            ...pen,
+            activeToys: next,
           },
         },
       });
@@ -984,6 +1250,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       equipShopItem,
       placeHotspotItem,
       setPlacedHotspots,
+      setPlacedDecor,
+      consumeTreat,
+      setToyPosition,
+      putToyAway,
       unlockPen,
       setPetVariant,
       unlockPetVariant,
@@ -1013,6 +1283,10 @@ export const SanctuaryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       equipShopItem,
       placeHotspotItem,
       setPlacedHotspots,
+      setPlacedDecor,
+      consumeTreat,
+      setToyPosition,
+      putToyAway,
       unlockPen,
       setPetVariant,
       unlockPetVariant,
