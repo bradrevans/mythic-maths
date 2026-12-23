@@ -121,7 +121,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             </Button>
           ) : isDecorationItem(item) || item.slot === 'sky_backdrop' ? (
             <Button size="sm" variant="secondary" disabled className="w-full">
-              ✓ In Decor Box
+              In Decor Box
             </Button>
           ) : onOpenPlacement ? (
             <Button

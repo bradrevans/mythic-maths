@@ -43,8 +43,7 @@ export const PenUnlockCard: React.FC<PenUnlockCardProps> = ({
       </div>
 
       {unlocked ? (
-        <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1.5 text-xs font-black text-emerald-800 dark:text-emerald-200">
-          <span>✓</span>
+        <span className="shrink-0 whitespace-nowrap inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1.5 text-xs font-black text-emerald-800 dark:text-emerald-200">
           <span>Unlocked</span>
         </span>
       ) : (
