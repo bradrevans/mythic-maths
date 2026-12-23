@@ -641,6 +641,20 @@ export const SanctuaryScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!pantryHelpOpen && !toyBoxHelpOpen && !decorHelpOpen) return;
+    if (!document.fullscreenElement) return;
+    try {
+      (screen.orientation as { unlock?: () => void } | undefined)?.unlock?.();
+    } catch {
+      // ignore
+    }
+    void document.exitFullscreen().catch(() => {
+      // ignore
+    });
+    setIsFullscreen(false);
+  }, [pantryHelpOpen, toyBoxHelpOpen, decorHelpOpen]);
+
+  useEffect(() => {
     return () => {
       chestTimersRef.current.forEach((id) => window.clearTimeout(id));
       chestTimersRef.current = [];
