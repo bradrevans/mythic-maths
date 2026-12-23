@@ -1842,6 +1842,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     if (!isChasingBall) return;
     let rafId = 0;
     let lastTime = performance.now();
+    let hasReached = false;
     const chaseStep = (ts: number) => {
       const dt = Math.min(0.04, Math.max(0.004, (ts - lastTime) / 1000));
       lastTime = ts;
@@ -1855,7 +1856,14 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       if (Math.abs(target.x - (petPosRef.current.x + 120)) > 24) {
         setPetFacingRight(target.x >= petPosRef.current.x + 120);
       }
-      if (dist > 28) {
+      if (hasReached) {
+        if (dist > 64) {
+          hasReached = false;
+        }
+      } else if (dist <= 24) {
+        hasReached = true;
+      }
+      if (!hasReached) {
         const move = Math.min(dist, 340 * dt);
         const nx = petPosRef.current.x + (dx / dist) * move;
         const ny = petPosRef.current.y + (dy / dist) * move;
