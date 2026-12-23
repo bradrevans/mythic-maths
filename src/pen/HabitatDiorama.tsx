@@ -3379,21 +3379,35 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           })}
 
         {/* Held toy being pulled out of the Toy Box or picked up */}
-        {heldToyPreview && (() => {
-          const shopItem = SHOP_ITEMS_BY_ID[heldToyPreview.itemId];
+        {(() => {
+          const activeHeldToy =
+            heldToyPreview ??
+            (externalToyDrag && eggStage === null && dailyChestStage === null && svgRef.current
+              ? (() => {
+                  const pt = toSvgCoords(externalToyDrag.clientX, externalToyDrag.clientY);
+                  return {
+                    itemId: externalToyDrag.itemId,
+                    x: Math.max(58, Math.min(1142, pt.x)),
+                    y: Math.max(58, Math.min(585, pt.y)),
+                    rotation: 0,
+                  };
+                })()
+              : null);
+          if (!activeHeldToy) return null;
+          const shopItem = SHOP_ITEMS_BY_ID[activeHeldToy.itemId];
           if (!shopItem?.imageUrl) return null;
-          const isWand = isWandToy(heldToyPreview.itemId);
+          const isWand = isWandToy(activeHeldToy.itemId);
           const existingBallRot = !isWand
-            ? (activeToys.find((t) => t.itemId === heldToyPreview.itemId)?.rotation ?? 0)
+            ? (activeToys.find((t) => t.itemId === activeHeldToy.itemId)?.rotation ?? 0)
             : 0;
-          const groundY = Math.max(545, heldToyPreview.y);
-          const heightAbove = Math.max(0, groundY - heldToyPreview.y);
+          const groundY = Math.max(545, activeHeldToy.y);
+          const heightAbove = Math.max(0, groundY - activeHeldToy.y);
           const shadowScale = Math.max(0.4, 1 - heightAbove / 420);
           return (
             <g style={{ pointerEvents: 'none' }}>
               <ellipse
-                cx={heldToyPreview.x}
-                cy={Math.min(600, Math.max(555, heldToyPreview.y + (isWand ? 10 : 42)))}
+                cx={activeHeldToy.x}
+                cy={Math.min(600, Math.max(555, activeHeldToy.y + (isWand ? 10 : 42)))}
                 rx={44 * shadowScale}
                 ry={14 * shadowScale}
                 fill="url(#softGroundShadow)"
@@ -3402,8 +3416,8 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
               <g
                 transform={
                   isWand
-                    ? `translate(${heldToyPreview.x}, ${heldToyPreview.y}) rotate(${-42 + heldToyPreview.rotation}) translate(-19, -88)`
-                    : `translate(${heldToyPreview.x}, ${heldToyPreview.y}) rotate(${existingBallRot}) translate(-52, -52)`
+                    ? `translate(${activeHeldToy.x}, ${activeHeldToy.y}) rotate(${-42 + activeHeldToy.rotation}) translate(-19, -88)`
+                    : `translate(${activeHeldToy.x}, ${activeHeldToy.y}) rotate(${existingBallRot}) translate(-52, -52)`
                 }
               >
                 <image
