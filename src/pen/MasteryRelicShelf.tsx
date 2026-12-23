@@ -57,7 +57,7 @@ export const ElementalStylesHelpModal: React.FC<{
         <strong className="font-black text-neutral-900 dark:text-neutral-100">Bond Level:</strong> Answer questions in maths quests with your companion selected to grow their Bond Level.
       </p>
       <p className="text-sm text-neutral-600 dark:text-neutral-300">
-        Once both targets for a style are met, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Styles</strong> to switch your companion&apos;s look anytime!
+        Once both targets for a style are met, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Styles</strong> on the Sanctuary to switch your companion&apos;s look anytime!
       </p>
       <Button variant="primary" className="w-full" onClick={onClose}>
         Got It!
@@ -654,10 +654,9 @@ export const TrophyStandCard: React.FC<
               <button
                 type="button"
                 onClick={onOpenStyles}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-black text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 border-b-4 border-purple-700 active:border-b-2 active:translate-y-[1px] hover:brightness-110 shadow-md transition-all"
+                className="inline-flex items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-black text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 border-b-4 border-purple-700 active:border-b-2 active:translate-y-[1px] hover:brightness-110 shadow-md transition-all"
               >
-                <GameIcon name="sparkle" className="w-4 h-4" />
-                <span>Styles</span>
+                Styles
               </button>
             )}
             {onOpenTrophies && (
