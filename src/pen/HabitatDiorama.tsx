@@ -2282,6 +2282,8 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         className="block w-full h-auto"
         style={{
           touchAction:
+            activeToys.length > 0 ||
+            isDecorMode ||
             draggedToy?.isDragging ||
             Boolean(externalToyDrag) ||
             Boolean(externalTreatDrag) ||
