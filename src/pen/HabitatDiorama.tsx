@@ -251,6 +251,9 @@ interface HabitatDioramaProps {
   onRemoveFreeDecor?: (itemId: string) => void;
   onFlipFreeDecor?: (itemId: string) => void;
   onEnterDecorMode?: () => void;
+  onExitDecorMode?: () => void;
+  decorBoxDropRectRef?: React.RefObject<HTMLButtonElement | null>;
+  onDecorDragStateChange?: (isDragging: boolean, isOverDecorBox: boolean) => void;
   activeToys?: ActiveToyPlacement[];
   externalToyDrag?: { itemId: string; clientX: number; clientY: number } | null;
   externalToyDrop?: {
@@ -310,6 +313,9 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   onRemoveFreeDecor,
   onFlipFreeDecor,
   onEnterDecorMode,
+  onExitDecorMode,
+  decorBoxDropRectRef,
+  onDecorDragStateChange,
   activeToys = [],
   externalToyDrag = null,
   externalToyDrop = null,
@@ -369,6 +375,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     clientY: number;
   } | null>(null);
   const suppressNextGroundTapRef = useRef(false);
+  const pendingExitDecorModeRef = useRef<{ x: number; y: number } | null>(null);
   const [draggedToy, setDraggedToy] = useState<{
     hotspotId?: HotspotId;
     fromActiveToy?: boolean;
@@ -1586,9 +1593,59 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     });
   };
 
+  const isOverDecorBoxClient = (clientX: number, clientY: number): boolean => {
+    const boxRect = decorBoxDropRectRef?.current?.getBoundingClientRect();
+    if (!boxRect) return false;
+    return (
+      clientX >= boxRect.left - 18 &&
+      clientX <= boxRect.right + 18 &&
+      clientY >= boxRect.top - 18 &&
+      clientY <= boxRect.bottom + 18
+    );
+  };
+
   const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (isDecorMode) {
+      const targetEl = e.target as Element | null;
+      if (targetEl?.closest('[data-decor-control="true"]')) {
+        return;
+      }
+      if (!svgRef.current) return;
+      const rect = getSvgContentRect(svgRef.current);
+      const rawX = ((e.clientX - rect.left) / rect.width) * 1200;
+      const rawY = ((e.clientY - rect.top) / rect.height) * 720;
+      const hangId = placed?.hanging_top;
+      if (hangId && rawY >= 0 && rawY <= 150) {
+        soundEngine.playTap();
+        const pt = toSvgCoords(e.clientX, e.clientY);
+        const nextDrag = {
+          fromHotspotId: 'hanging_top' as HotspotId,
+          itemId: hangId,
+          x: pt.x,
+          y: pt.y,
+          nearestHotspot: 'hanging_top' as HotspotId,
+        };
+        draggingDecorRef.current = nextDrag;
+        setDraggingDecor(nextDrag);
+        onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
+        return;
+      }
+      const hitsFree =
+        freeStanding.some((d) => {
+          const { width, height } = getDecorRenderBox(d.itemId);
+          return Math.abs(rawX - d.x) <= width / 2 && rawY >= d.y - height && rawY <= d.y;
+        }) ||
+        freeRugs.some((d) => {
+          const { width, height } = getDecorRenderBox(d.itemId);
+          return Math.abs(rawX - d.x) <= width / 2 && rawY >= d.y - height && rawY <= d.y;
+        });
+      if (!hitsFree) {
+        pendingExitDecorModeRef.current = { x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
+
     if (
-      isDecorMode ||
       eggStage !== null ||
       dailyChestStage !== null ||
       externalToyDrag ||
@@ -1639,11 +1696,14 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       if (hitFreeItemId) {
         const { height } = getDecorRenderBox(hitFreeItemId);
         const clamped = clampFreeDecorCoords(rawX, rawY + height / 2, hitFreeItemId);
-        setDraggingFreeDecor({
+        const nextFreeDrag = {
           itemId: hitFreeItemId,
           x: clamped.x,
           y: clamped.y,
-        });
+        };
+        draggingFreeDecorRef.current = nextFreeDrag;
+        setDraggingFreeDecor(nextFreeDrag);
+        onDecorDragStateChange?.(true, false);
       }
     }, 450);
     decorLongPressRef.current = {
@@ -1674,34 +1734,28 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         pt.y + height / 2,
         activeFreeDrag.itemId
       );
-      setDraggingFreeDecor({
+      const nextFreeDrag = {
         ...activeFreeDrag,
         x: clamped.x,
         y: clamped.y,
-      });
+      };
+      draggingFreeDecorRef.current = nextFreeDrag;
+      setDraggingFreeDecor(nextFreeDrag);
+      onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
       return;
     }
 
     const activeDecorDrag = draggingDecorRef.current;
     if (activeDecorDrag) {
       const pt = toSvgCoords(e.clientX, e.clientY);
-      const compatible = getCompatibleHotspotsForItem(activeDecorDrag.itemId);
-      let nearest = activeDecorDrag.fromHotspotId;
-      let bestDist = Infinity;
-      for (const hid of compatible) {
-        const c = getHotspotCenter(hid);
-        const d = Math.hypot(pt.x - c.x, pt.y - c.y);
-        if (d < bestDist) {
-          bestDist = d;
-          nearest = hid;
-        }
-      }
-      setDraggingDecor({
+      const nextDrag = {
         ...activeDecorDrag,
         x: pt.x,
         y: pt.y,
-        nearestHotspot: nearest,
-      });
+      };
+      draggingDecorRef.current = nextDrag;
+      setDraggingDecor(nextDrag);
+      onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
       return;
     }
 
@@ -1764,18 +1818,41 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
 
     const activeFreeDrag = draggingFreeDecorRef.current;
     if (activeFreeDrag) {
+      draggingFreeDecorRef.current = null;
       setDraggingFreeDecor(null);
+      const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
+      onDecorDragStateChange?.(false, false);
       soundEngine.playTap();
-      onMoveFreeDecor?.(activeFreeDrag.itemId, activeFreeDrag.x, activeFreeDrag.y);
+      if (overBox) {
+        onRemoveFreeDecor?.(activeFreeDrag.itemId);
+      } else {
+        onMoveFreeDecor?.(activeFreeDrag.itemId, activeFreeDrag.x, activeFreeDrag.y);
+      }
       return;
     }
 
     const activeDecorDrag = draggingDecorRef.current;
     if (activeDecorDrag) {
+      draggingDecorRef.current = null;
       setDraggingDecor(null);
-      if (activeDecorDrag.nearestHotspot !== activeDecorDrag.fromHotspotId) {
+      const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
+      onDecorDragStateChange?.(false, false);
+      if (overBox) {
+        soundEngine.playTap();
+        onRemoveDecorHotspot?.(activeDecorDrag.fromHotspotId);
+      } else if (activeDecorDrag.nearestHotspot !== activeDecorDrag.fromHotspotId) {
         soundEngine.playTap();
         onSwapDecorHotspot?.(activeDecorDrag.fromHotspotId, activeDecorDrag.nearestHotspot);
+      }
+      return;
+    }
+
+    if (pendingExitDecorModeRef.current) {
+      const start = pendingExitDecorModeRef.current;
+      pendingExitDecorModeRef.current = null;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 12) {
+        soundEngine.playTap();
+        onExitDecorMode?.();
       }
       return;
     }
@@ -2247,11 +2324,14 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                     pt.y + height / 2,
                     decor.itemId
                   );
-                  setDraggingFreeDecor({
+                  const nextFreeDrag = {
                     itemId: decor.itemId,
                     x: clamped.x,
                     y: clamped.y,
-                  });
+                  };
+                  draggingFreeDecorRef.current = nextFreeDrag;
+                  setDraggingFreeDecor(nextFreeDrag);
+                  onDecorDragStateChange?.(true, isOverDecorBoxClient(e.clientX, e.clientY));
                 }
               : undefined
           }
@@ -2430,6 +2510,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         className="block w-full h-auto"
         style={{
           touchAction:
+            (eggStage === null && dailyChestStage === null) ||
             activeToys.length > 0 ||
             isDecorMode ||
             draggedToy?.isDragging ||
@@ -3104,11 +3185,11 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           !draggingFreeDecor &&
           hotspotEntries.map(([hid]) => {
             const c = getHotspotCenter(hid);
-            const btnY = hid === 'hanging_top' ? 95 : c.y - 88;
+            const btnY = hid === 'hanging_top' ? 86 : Math.max(12, c.y - 104);
             return (
               <g key={`ctrl_${hid}`} transform={`translate(${c.x}, ${btnY})`} data-decor-control="true">
                 <g
-                  transform="translate(-34, 0)"
+                  transform="translate(-24, 0)"
                   data-decor-control="true"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -3120,55 +3201,24 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                   <rect
                     x="0"
                     y="0"
-                    width="30"
-                    height="30"
-                    rx="9"
+                    width="48"
+                    height="48"
+                    rx="14"
                     fill="#171717"
-                    fillOpacity="0.85"
+                    fillOpacity="0.88"
                     stroke="#FFFFFF"
-                    strokeOpacity="0.4"
-                    strokeWidth="1.5"
+                    strokeOpacity="0.5"
+                    strokeWidth="2"
                   />
                   <text
-                    x="15"
-                    y="20"
+                    x="24"
+                    y="32"
                     textAnchor="middle"
                     fill="#FFFFFF"
-                    fontSize="16"
+                    fontSize="24"
                     fontWeight="900"
                   >
                     ⇄
-                  </text>
-                </g>
-                <g
-                  transform="translate(4, 0)"
-                  data-decor-control="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    soundEngine.playTap();
-                    onRemoveDecorHotspot?.(hid);
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <rect
-                    x="0"
-                    y="0"
-                    width="30"
-                    height="30"
-                    rx="9"
-                    fill="#F43F5E"
-                    stroke="#BE123C"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x="15"
-                    y="20"
-                    textAnchor="middle"
-                    fill="#FFFFFF"
-                    fontSize="14"
-                    fontWeight="900"
-                  >
-                    ✕
                   </text>
                 </g>
               </g>
@@ -3182,7 +3232,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           resolvedFreeDecor.map((decor) => {
             const { height } = getDecorRenderBox(decor.itemId);
             const btnX = Math.max(48, Math.min(1152, decor.x));
-            const btnY = Math.max(18, decor.y - height - 26);
+            const btnY = Math.max(12, decor.y - height - 42);
             return (
               <g
                 key={`ctrl_free_${decor.itemId}`}
@@ -3190,7 +3240,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                 data-decor-control="true"
               >
                 <g
-                  transform="translate(-34, 0)"
+                  transform="translate(-24, 0)"
                   data-decor-control="true"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -3202,55 +3252,24 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                   <rect
                     x="0"
                     y="0"
-                    width="30"
-                    height="30"
-                    rx="9"
+                    width="48"
+                    height="48"
+                    rx="14"
                     fill="#171717"
-                    fillOpacity="0.85"
+                    fillOpacity="0.88"
                     stroke="#FFFFFF"
-                    strokeOpacity="0.4"
-                    strokeWidth="1.5"
+                    strokeOpacity="0.5"
+                    strokeWidth="2"
                   />
                   <text
-                    x="15"
-                    y="20"
+                    x="24"
+                    y="32"
                     textAnchor="middle"
                     fill="#FFFFFF"
-                    fontSize="16"
+                    fontSize="24"
                     fontWeight="900"
                   >
                     ⇄
-                  </text>
-                </g>
-                <g
-                  transform="translate(4, 0)"
-                  data-decor-control="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    soundEngine.playTap();
-                    onRemoveFreeDecor?.(decor.itemId);
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <rect
-                    x="0"
-                    y="0"
-                    width="30"
-                    height="30"
-                    rx="9"
-                    fill="#F43F5E"
-                    stroke="#BE123C"
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x="15"
-                    y="20"
-                    textAnchor="middle"
-                    fill="#FFFFFF"
-                    fontSize="14"
-                    fontWeight="900"
-                  >
-                    ✕
                   </text>
                 </g>
               </g>

@@ -311,6 +311,9 @@ export const SanctuaryScreen: React.FC = () => {
   const [decorDragInBounds, setDecorDragInBounds] = useState(false);
   const decorDragInBoundsRef = useRef(false);
   const decorDrawerRef = useRef<HTMLDivElement | null>(null);
+  const decorButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [isDraggingArenaDecor, setIsDraggingArenaDecor] = useState(false);
+  const [isOverDecorBox, setIsOverDecorBox] = useState(false);
   const [drawerButtonsReady, setDrawerButtonsReady] = useState(true);
   const [isOverPantry, setIsOverPantry] = useState(false);
   const pantryButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -1384,7 +1387,7 @@ export const SanctuaryScreen: React.FC = () => {
                                 </span>
                                 {!isEgg && (
                                   <span className="text-[10px] font-bold text-white/60">
-                                    Drag →
+                                    Drag
                                   </span>
                                 )}
                               </div>
@@ -1649,7 +1652,7 @@ export const SanctuaryScreen: React.FC = () => {
                             </div>
                             {!isEgg && (
                               <span className="shrink-0 text-[10px] font-bold text-white/60">
-                                Drag →
+                                Drag
                               </span>
                             )}
                           </div>
@@ -1701,36 +1704,35 @@ export const SanctuaryScreen: React.FC = () => {
 
               return (
                 <>
-                  {!decorOpen && !pantryOpen && !toyBoxOpen && !decorArrangeMode && (
+                  {!decorOpen && !pantryOpen && !toyBoxOpen && (
                     <button
+                      ref={decorButtonRef}
                       type="button"
                       onClick={() => {
                         soundEngine.playTap();
-                        setDecorOpen(true);
+                        if (decorArrangeMode) {
+                          setDecorArrangeMode(false);
+                        } else {
+                          setDecorOpen(true);
+                        }
                       }}
                       aria-label="Open Decorations"
-                      title="Decorations"
+                      title={
+                        isDraggingArenaDecor
+                          ? 'Drop here to put decoration away'
+                          : 'Decorations'
+                      }
                       className={`absolute top-[132px] left-4 sm:top-[140px] sm:left-5 z-30 h-12 w-12 rounded-xl text-white border backdrop-blur-xs shadow-md flex items-center justify-center transition-all duration-200 ${
                         !drawerButtonsReady
                           ? 'opacity-0 pointer-events-none'
+                          : isDraggingArenaDecor
+                          ? isOverDecorBox
+                            ? 'opacity-100 scale-125 bg-emerald-500/90 border-emerald-200 ring-4 ring-emerald-300/60'
+                            : 'opacity-100 scale-110 bg-neutral-900/85 border-amber-300 ring-2 ring-amber-400/50'
                           : 'opacity-100 bg-neutral-900/75 hover:bg-neutral-900/90 border-white/25 active:scale-95'
                       }`}
                     >
                       <GameIcon name="decor" className="w-8 h-8" />
-                    </button>
-                  )}
-
-                  {decorArrangeMode && !decorOpen && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playTap();
-                        setDecorArrangeMode(false);
-                      }}
-                      style={{ backgroundColor: 'var(--accent-500)' }}
-                      className="absolute top-4 left-4 sm:top-5 sm:left-5 z-30 h-10 px-3.5 rounded-xl text-white font-black text-xs shadow-lg border border-white/25 hover:brightness-110 active:scale-95 transition-all"
-                    >
-                      Save
                     </button>
                   )}
 
@@ -1929,7 +1931,7 @@ export const SanctuaryScreen: React.FC = () => {
                                 </div>
                               </div>
                               <span className="shrink-0 text-[10px] font-bold text-white/60">
-                                {isBackdrop ? 'Tap' : 'Drag →'}
+                                {isBackdrop ? 'Tap' : 'Drag'}
                               </span>
                             </div>
                           );
@@ -2243,6 +2245,16 @@ export const SanctuaryScreen: React.FC = () => {
             }
           }}
           onEnterDecorMode={() => setDecorArrangeMode(true)}
+          onExitDecorMode={() => {
+            setDecorArrangeMode(false);
+            setIsDraggingArenaDecor(false);
+            setIsOverDecorBox(false);
+          }}
+          decorBoxDropRectRef={decorButtonRef}
+          onDecorDragStateChange={(isDragging, overBox) => {
+            setIsDraggingArenaDecor(isDragging);
+            setIsOverDecorBox(overBox);
+          }}
           externalTreatDrag={externalTreatDrag}
           externalTreatDrop={externalTreatDrop}
           onExternalTreatDropHandled={() => setExternalTreatDrop(null)}
@@ -2542,7 +2554,7 @@ export const SanctuaryScreen: React.FC = () => {
             <strong className="font-black text-neutral-900 dark:text-neutral-100">Drag to Place:</strong> Drag any Floor Rug or Standing Decor anywhere onto the floor (bottom 30%), or Hanging Decor across the top!
           </p>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode:</strong> Press and hold any placed decoration for a moment to drag items around, Flip (⇄), or Remove (✕) them, then tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Save</strong> when finished!
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit &amp; Remove:</strong> Press and hold any placed decoration to drag it around, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">⇄</strong> to flip it, drag it onto the Decorations icon to put it away, or tap anywhere empty when finished!
           </p>
           <Button
             variant="primary"
