@@ -82,6 +82,41 @@ function clampFreeDecorCoords(
   };
 }
 
+function getSvgContentRect(svg: SVGSVGElement): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+} {
+  const rect = svg.getBoundingClientRect();
+  const targetAspect = 1200 / 720;
+  const actualAspect = rect.width / Math.max(1, rect.height);
+  if (actualAspect > targetAspect) {
+    const w = rect.height * targetAspect;
+    const left = rect.left + (rect.width - w) / 2;
+    return {
+      left,
+      top: rect.top,
+      right: left + w,
+      bottom: rect.bottom,
+      width: w,
+      height: rect.height,
+    };
+  }
+  const h = rect.width / targetAspect;
+  const top = rect.top + (rect.height - h) / 2;
+  return {
+    left: rect.left,
+    top,
+    right: rect.right,
+    bottom: top + h,
+    width: rect.width,
+    height: h,
+  };
+}
+
 function getDecorRenderSize(itemId: string): number {
   if (itemId === 'decor_birdbath') return 185;
   if (itemId === 'decor_bonsai') return 165;
@@ -645,7 +680,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onExternalDecorStateChange?.(false);
       return;
     }
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const inBounds =
       externalDecorDrag.clientX >= rect.left &&
       externalDecorDrag.clientX <= rect.right &&
@@ -706,7 +741,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     lastHandledDecorDropIdRef.current = externalDecorDrop.id;
     onExternalDecorDropHandled?.();
 
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const svgX = ((externalDecorDrop.clientX - rect.left) / rect.width) * 1200;
     const svgY = ((externalDecorDrop.clientY - rect.top) / rect.height) * 720;
     const dropItem = SHOP_ITEMS_BY_ID[externalDecorDrop.itemId];
@@ -764,7 +799,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onExternalToyStateChange?.(false);
       return;
     }
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const inBounds =
       externalToyDrag.clientX >= rect.left &&
       externalToyDrag.clientX <= rect.right &&
@@ -863,7 +898,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       toyBoxDropRef.current = null;
     }
 
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const startSvgX =
       externalToyDrop.startClientX !== undefined
         ? ((externalToyDrop.startClientX - rect.left) / rect.width) * 1200
@@ -1218,7 +1253,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onExternalTreatStateChange?.(false, false);
       return;
     }
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const inBounds =
       externalTreatDrag.clientX >= rect.left &&
       externalTreatDrag.clientX <= rect.right &&
@@ -1398,7 +1433,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       feedRafRef.current = null;
     }
 
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     let bx = Math.max(
       58,
       Math.min(1142, ((externalTreatDrop.clientX - rect.left) / rect.width) * 1200)
@@ -1492,7 +1527,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
 
   const toSvgCoords = (clientX: number, clientY: number) => {
     if (!svgRef.current) return { x: 600, y: 360 };
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     return {
       x: Math.max(52, Math.min(1148, ((clientX - rect.left) / rect.width) * 1200)),
       y: Math.max(52, Math.min(640, ((clientY - rect.top) / rect.height) * 720)),
@@ -1888,7 +1923,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
 
   const handleTapGround = (e: React.MouseEvent<SVGRectElement>) => {
     if (eggStage !== null || dailyChestStage !== null || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
+    const rect = getSvgContentRect(svgRef.current);
     const tapX = ((e.clientX - rect.left) / rect.width) * 1200;
     const tapY = ((e.clientY - rect.top) / rect.height) * 720;
     if (tapY < 504) return;
@@ -2311,6 +2346,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
               ? 'none'
               : undefined,
         }}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerMove={handleSvgPointerMove}
         onPointerUp={handleSvgPointerUp}
         onPointerCancel={handleSvgPointerUp}

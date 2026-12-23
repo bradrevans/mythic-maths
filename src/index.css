@@ -56,6 +56,14 @@
   --accent-700: #9A3412;
 }
 
+img,
+svg,
+svg image {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .font-logo {
   font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
 }

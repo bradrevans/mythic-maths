@@ -1225,16 +1225,16 @@ export const SanctuaryScreen: React.FC = () => {
 
                   <div
                     ref={pantryDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       pantryOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
                     }`}
                     aria-hidden={!pantryOpen}
                   >
-                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                    <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2 gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                        <span className="text-lg sm:text-xl font-black tracking-tight text-white truncate">
                           Treat Pantry
                         </span>
                         <button
@@ -1245,7 +1245,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How to feed treats"
                           title="How to feed treats"
-                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
                         >
                           ?
                         </button>
@@ -1257,13 +1257,13 @@ export const SanctuaryScreen: React.FC = () => {
                           setPantryOpen(false);
                         }}
                         aria-label="Close Treat Pantry"
-                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                        className="h-9 w-9 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-base flex items-center justify-center shadow-sm transition-all"
                       >
                         ✕
                       </button>
                     </div>
 
-                    <div className="flex gap-1 px-3 pb-2">
+                    <div className="flex gap-1.5 px-3.5 pb-2">
                       {([0, 1, 2, 3] as const).map((tier) => (
                         <button
                           key={tier}
@@ -1277,7 +1277,7 @@ export const SanctuaryScreen: React.FC = () => {
                               ? { backgroundColor: 'var(--accent-500)' }
                               : undefined
                           }
-                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                          className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
                             pantryTierFilter === tier
                               ? 'text-white'
                               : 'bg-white/10 hover:bg-white/20 text-neutral-300'
@@ -1288,7 +1288,13 @@ export const SanctuaryScreen: React.FC = () => {
                       ))}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                    <div className="px-3.5 pb-2">
+                      <div className="rounded-lg bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 text-center">
+                        Hold &amp; drag a treat onto your habitat
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 space-y-2.5">
                       {pantryEntries.length === 0 ? (
                         <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
                           {isEgg
@@ -1307,6 +1313,7 @@ export const SanctuaryScreen: React.FC = () => {
                           return (
                             <div
                               key={treatId}
+                              onContextMenu={(e) => e.preventDefault()}
                               onPointerDown={
                                 isEgg
                                   ? undefined
@@ -1333,7 +1340,7 @@ export const SanctuaryScreen: React.FC = () => {
                                   ? 'Hatch your egg first to feed treats!'
                                   : `Drag ${item.displayName} into the habitat`
                               }
-                              className={`select-none flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+                              className={`select-none flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
                                 isFav
                                   ? 'border-amber-300/60 bg-amber-400/15'
                                   : 'border-white/15 bg-white/10'
@@ -1343,37 +1350,44 @@ export const SanctuaryScreen: React.FC = () => {
                                   : 'cursor-grab active:cursor-grabbing hover:bg-white/20'
                               }`}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex items-center gap-3 min-w-0">
                                 {item.imageUrl && (
                                   <img
                                     src={item.imageUrl}
                                     alt={item.displayName}
                                     draggable={false}
-                                    className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                    className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0 pointer-events-none"
                                   />
                                 )}
                                 <div className="min-w-0">
-                                  <div className="text-xs font-bold truncate">
+                                  <div className="text-sm font-extrabold truncate">
                                     {item.displayName}
                                   </div>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                                    <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                                    <span className="inline-block rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-neutral-200 leading-none">
                                       Tier {item.tier}
                                     </span>
                                     {isFav && (
-                                      <span className="inline-block rounded-full bg-amber-400/90 px-1.5 py-0.5 text-[9px] font-black text-amber-950 leading-none">
+                                      <span className="inline-block rounded-full bg-amber-400/90 px-2 py-0.5 text-[11px] font-black text-amber-950 leading-none">
                                         ★ Favorite
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </div>
-                              <span
-                                style={{ backgroundColor: 'var(--accent-500)' }}
-                                className="shrink-0 rounded-full text-white px-2 py-0.5 text-[10px] font-black leading-none"
-                              >
-                                ×{qty}
-                              </span>
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                <span
+                                  style={{ backgroundColor: 'var(--accent-500)' }}
+                                  className="rounded-full text-white px-2.5 py-0.5 text-xs font-black leading-none"
+                                >
+                                  ×{qty}
+                                </span>
+                                {!isEgg && (
+                                  <span className="text-[10px] font-bold text-white/60">
+                                    Drag →
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           );
                         })
@@ -1454,16 +1468,16 @@ export const SanctuaryScreen: React.FC = () => {
 
                   <div
                     ref={toyBoxDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       toyBoxOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
                     }`}
                     aria-hidden={!toyBoxOpen}
                   >
-                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                    <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2 gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                        <span className="text-lg sm:text-xl font-black tracking-tight text-white truncate">
                           Toy Box
                         </span>
                         <button
@@ -1474,7 +1488,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How the Toy Box works"
                           title="How the Toy Box works"
-                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
                         >
                           ?
                         </button>
@@ -1486,13 +1500,13 @@ export const SanctuaryScreen: React.FC = () => {
                           setToyBoxOpen(false);
                         }}
                         aria-label="Close Toy Box"
-                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                        className="h-9 w-9 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-base flex items-center justify-center shadow-sm transition-all"
                       >
                         ✕
                       </button>
                     </div>
 
-                    <div className="flex gap-1 px-3 pb-2">
+                    <div className="flex gap-1.5 px-3.5 pb-2">
                       {([0, 1, 2, 3] as const).map((tier) => (
                         <button
                           key={tier}
@@ -1506,7 +1520,7 @@ export const SanctuaryScreen: React.FC = () => {
                               ? { backgroundColor: 'var(--accent-500)' }
                               : undefined
                           }
-                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                          className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
                             toyBoxTierFilter === tier
                               ? 'text-white'
                               : 'bg-white/10 hover:bg-white/20 text-neutral-300'
@@ -1517,7 +1531,7 @@ export const SanctuaryScreen: React.FC = () => {
                       ))}
                     </div>
 
-                    <div className="flex gap-1 px-3 pb-2">
+                    <div className="flex gap-1.5 px-3.5 pb-2">
                       {(
                         [
                           { id: 'all', label: 'All Toys' },
@@ -1537,7 +1551,7 @@ export const SanctuaryScreen: React.FC = () => {
                               ? { backgroundColor: 'var(--accent-500)' }
                               : undefined
                           }
-                          className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                          className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
                             toyBoxTypeFilter === tt.id
                               ? 'text-white'
                               : 'bg-white/10 hover:bg-white/20 text-neutral-300'
@@ -1548,7 +1562,13 @@ export const SanctuaryScreen: React.FC = () => {
                       ))}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                    <div className="px-3.5 pb-2">
+                      <div className="rounded-lg bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 text-center">
+                        Hold &amp; drag a toy onto your habitat
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 space-y-2.5">
                       {ownedToyItems.length === 0 ? (
                         <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
                           {allOwnedToyItems.length > 0
@@ -1561,6 +1581,7 @@ export const SanctuaryScreen: React.FC = () => {
                         ownedToyItems.map((item) => (
                           <div
                             key={item.id}
+                            onContextMenu={(e) => e.preventDefault()}
                             onPointerDown={
                               isEgg
                                 ? undefined
@@ -1588,44 +1609,49 @@ export const SanctuaryScreen: React.FC = () => {
                                 ? 'Hatch your egg first to play with toys!'
                                 : `Drag ${item.displayName} into the habitat`
                             }
-                            className={`select-none flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 transition-colors ${
+                            className={`select-none flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 transition-colors ${
                               isEgg
                                 ? 'opacity-60 cursor-not-allowed'
                                 : 'cursor-grab active:cursor-grabbing hover:bg-white/20'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0">
                               {item.imageUrl && (
                                 <img
                                   src={item.imageUrl}
                                   alt={item.displayName}
                                   draggable={false}
-                                  className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                  className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0 pointer-events-none"
                                 />
                               )}
                               <div className="min-w-0">
-                                <div className="text-xs font-bold truncate">
+                                <div className="text-sm font-extrabold truncate">
                                   {item.displayName}
                                 </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
                                   {(() => {
                                     const toyLabel = getToyCategoryLabel(item.id);
                                     if (!toyLabel) return null;
                                     return (
                                       <span
                                         style={{ backgroundColor: 'var(--accent-500)' }}
-                                        className="inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white leading-none"
+                                        className="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold text-white leading-none"
                                       >
                                         {toyLabel}
                                       </span>
                                     );
                                   })()}
-                                  <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                  <span className="inline-block rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-neutral-200 leading-none">
                                     Tier {item.tier}
                                   </span>
                                 </div>
                               </div>
                             </div>
+                            {!isEgg && (
+                              <span className="shrink-0 text-[10px] font-bold text-white/60">
+                                Drag →
+                              </span>
+                            )}
                           </div>
                         ))
                       )}
@@ -1710,16 +1736,16 @@ export const SanctuaryScreen: React.FC = () => {
 
                   <div
                     ref={decorDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-56 sm:w-64 flex flex-col bg-neutral-950/65 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       decorOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
                     }`}
                     aria-hidden={!decorOpen}
                   >
-                    <div className="flex items-center justify-between px-3 pt-3 pb-2 gap-2">
+                    <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2 gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                        <span className="text-lg sm:text-xl font-black tracking-tight text-white truncate">
                           Decorations
                         </span>
                         <button
@@ -1730,7 +1756,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How Decorations work"
                           title="How Decorations work"
-                          className="h-6 w-6 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
                         >
                           ?
                         </button>
@@ -1742,14 +1768,14 @@ export const SanctuaryScreen: React.FC = () => {
                           setDecorOpen(false);
                         }}
                         aria-label="Close Decorations"
-                        className="h-8 w-8 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-sm flex items-center justify-center shadow-sm transition-all"
+                        className="h-9 w-9 shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-base flex items-center justify-center shadow-sm transition-all"
                       >
                         ✕
                       </button>
                     </div>
 
-                    <div className="flex gap-1.5 px-3 pb-2 items-center">
-                      <div className="flex gap-1 flex-1">
+                    <div className="flex gap-1.5 px-3.5 pb-2 items-center">
+                      <div className="flex gap-1.5 flex-1">
                         {([0, 1, 2, 3] as const).map((tier) => (
                           <button
                             key={tier}
@@ -1763,7 +1789,7 @@ export const SanctuaryScreen: React.FC = () => {
                                 ? { backgroundColor: 'var(--accent-500)' }
                                 : undefined
                             }
-                            className={`flex-1 rounded-full py-1 text-[10px] font-black transition-colors ${
+                            className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
                               decorTierFilter === tier
                                 ? 'text-white'
                                 : 'bg-white/10 hover:bg-white/20 text-neutral-300'
@@ -1783,14 +1809,14 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           style={{ backgroundColor: 'var(--accent-500)' }}
                           title="Enter Edit Mode to flip or remove any placed decorations"
-                          className="shrink-0 rounded-full px-3 py-1 text-[10px] font-black text-white shadow-xs hover:brightness-110 transition-all"
+                          className="shrink-0 rounded-full px-3 py-1.5 text-xs font-black text-white shadow-xs hover:brightness-110 transition-all"
                         >
                           Edit Mode
                         </button>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-1 px-3 pb-2">
+                    <div className="flex flex-wrap gap-1.5 px-3.5 pb-2">
                       {(
                         [
                           { id: 'all', label: 'All' },
@@ -1811,7 +1837,7 @@ export const SanctuaryScreen: React.FC = () => {
                               ? { backgroundColor: 'var(--accent-500)' }
                               : undefined
                           }
-                          className={`rounded-full px-2 py-1 text-[10px] font-black transition-colors ${
+                          className={`rounded-full px-2.5 py-1.5 text-xs font-black transition-colors ${
                             decorTypeFilter === dt.id
                               ? 'text-white'
                               : 'bg-white/10 hover:bg-white/20 text-neutral-300'
@@ -1822,7 +1848,13 @@ export const SanctuaryScreen: React.FC = () => {
                       ))}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                    <div className="px-3.5 pb-2">
+                      <div className="rounded-lg bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 text-center">
+                        Hold &amp; drag decor onto habitat · Tap Backdrops
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-3.5 pb-3.5 space-y-2.5">
                       {decorItems.length === 0 ? (
                         <div className="px-2 py-8 text-center text-xs font-semibold text-neutral-300">
                           {allOwnedDecorItems.length > 0
@@ -1839,6 +1871,7 @@ export const SanctuaryScreen: React.FC = () => {
                           return (
                             <div
                               key={item.id}
+                              onContextMenu={(e) => e.preventDefault()}
                               onClick={
                                 isBackdrop
                                   ? () => {
@@ -1877,41 +1910,44 @@ export const SanctuaryScreen: React.FC = () => {
                                 isBackdrop
                                   ? 'cursor-pointer'
                                   : 'cursor-grab active:cursor-grabbing'
-                              } select-none flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/10 hover:bg-white/20 px-2.5 py-2 transition-colors`}
+                              } select-none flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/20 px-3 py-2.5 transition-colors`}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex items-center gap-3 min-w-0">
                                 {item.imageUrl && (
                                   <img
                                     src={item.imageUrl}
                                     alt={item.displayName}
                                     draggable={false}
-                                    className="w-8 h-8 object-contain shrink-0 pointer-events-none"
+                                    className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0 pointer-events-none"
                                   />
                                 )}
                                 <div className="min-w-0">
-                                  <div className="text-xs font-bold truncate">
+                                  <div className="text-sm font-extrabold truncate">
                                     {item.displayName}
                                   </div>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                  <div className="mt-1 flex flex-wrap items-center gap-1">
                                     {catLabel && (
                                       <span
                                         style={{ backgroundColor: 'var(--accent-500)' }}
-                                        className="inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white leading-none"
+                                        className="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold text-white leading-none"
                                       >
                                         {catLabel}
                                       </span>
                                     )}
-                                    <span className="inline-block rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-neutral-200 leading-none">
+                                    <span className="inline-block rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-neutral-200 leading-none">
                                       Tier {item.tier}
                                     </span>
                                     {isPlaced && (
-                                      <span className="inline-block rounded-full bg-emerald-500/80 px-1.5 py-0.5 text-[9px] font-bold text-white leading-none">
+                                      <span className="inline-block rounded-full bg-emerald-500/80 px-2 py-0.5 text-[11px] font-bold text-white leading-none">
                                         Placed
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </div>
+                              <span className="shrink-0 text-[10px] font-bold text-white/60">
+                                {isBackdrop ? 'Tap' : 'Drag →'}
+                              </span>
                             </div>
                           );
                         })
@@ -2272,62 +2308,59 @@ export const SanctuaryScreen: React.FC = () => {
             }`}
           />
         )}
+        {/* Floating dragged treat/toy/decor previews inside dioramaContainerRef so they stay visible in fullscreen & over black side bars */}
+        {externalTreatDrag && !treatDragInBounds && !treatDragEating && (() => {
+          const item = SHOP_ITEMS_BY_ID[externalTreatDrag.itemId];
+          if (!item?.imageUrl) return null;
+          return (
+            <img
+              src={item.imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: externalTreatDrag.clientX,
+                top: externalTreatDrag.clientY,
+              }}
+            />
+          );
+        })()}
+
+        {externalToyDrag && !toyDragInBounds && (() => {
+          const item = SHOP_ITEMS_BY_ID[externalToyDrag.itemId];
+          if (!item?.imageUrl) return null;
+          return (
+            <img
+              src={item.imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: externalToyDrag.clientX,
+                top: externalToyDrag.clientY,
+              }}
+            />
+          );
+        })()}
+
+        {externalDecorDrag && !decorDragInBounds && (() => {
+          const item = SHOP_ITEMS_BY_ID[externalDecorDrag.itemId];
+          if (!item?.imageUrl) return null;
+          return (
+            <img
+              src={item.imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: externalDecorDrag.clientX,
+                top: externalDecorDrag.clientY,
+              }}
+            />
+          );
+        })()}
         </div>
       </div>
-
-      {/* Floating dragged treat preview while outside diorama */}
-      {externalTreatDrag && !treatDragInBounds && !treatDragEating && (() => {
-        const item = SHOP_ITEMS_BY_ID[externalTreatDrag.itemId];
-        if (!item?.imageUrl) return null;
-        return (
-          <img
-            src={item.imageUrl}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
-            style={{
-              left: externalTreatDrag.clientX,
-              top: externalTreatDrag.clientY,
-            }}
-          />
-        );
-      })()}
-
-      {/* Floating dragged toy preview while outside diorama */}
-      {externalToyDrag && !toyDragInBounds && (() => {
-        const item = SHOP_ITEMS_BY_ID[externalToyDrag.itemId];
-        if (!item?.imageUrl) return null;
-        return (
-          <img
-            src={item.imageUrl}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
-            style={{
-              left: externalToyDrag.clientX,
-              top: externalToyDrag.clientY,
-            }}
-          />
-        );
-      })()}
-
-      {/* Floating dragged decoration preview while outside diorama */}
-      {externalDecorDrag && !decorDragInBounds && (() => {
-        const item = SHOP_ITEMS_BY_ID[externalDecorDrag.itemId];
-        if (!item?.imageUrl) return null;
-        return (
-          <img
-            src={item.imageUrl}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none fixed z-50 w-16 h-16 object-contain drop-shadow-lg -translate-x-1/2 -translate-y-1/2"
-            style={{
-              left: externalDecorDrag.clientX,
-              top: externalDecorDrag.clientY,
-            }}
-          />
-        );
-      })()}
 
       {/* Standalone Elemental Styles Progress */}
       <TrophyStandCard
