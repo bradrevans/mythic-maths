@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button } from '../components/common/Button';
 import { GameIcon } from '../components/common/GameIcon';
+import { Modal } from '../components/common/Modal';
 import {
   computeAllDivisionStats,
   computeOperationBandStats,
@@ -543,6 +544,7 @@ export const TrophyStandCard: React.FC<
   onOpenTrophies,
   onOpenStyles,
 }) => {
+  const [stylesHelpOpen, setStylesHelpOpen] = useState(false);
   const relicSet = useMemo(() => new Set(earnedRelics), [earnedRelics]);
   const hasCrown = relicSet.has(CROWN_144_RELIC_ID);
   const { unlocked, trophyPoints, nextVariant } = useMemo(
@@ -619,6 +621,15 @@ export const TrophyStandCard: React.FC<
               Trophies
             </Button>
           )}
+          <button
+            type="button"
+            onClick={() => setStylesHelpOpen(true)}
+            aria-label="How Elemental Styles work"
+            title="How Elemental Styles work"
+            className="h-8 w-8 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-black text-neutral-600 dark:text-neutral-300 hover:border-amber-400 flex items-center justify-center transition-colors"
+          >
+            ?
+          </button>
         </div>
       </div>
 
@@ -688,6 +699,37 @@ export const TrophyStandCard: React.FC<
           </div>
         )}
       </div>
+
+      <Modal
+        open={stylesHelpOpen}
+        onClose={() => setStylesHelpOpen(false)}
+        title="Elemental Styles"
+      >
+        <div className="space-y-4 text-center">
+          <div className="flex items-center justify-center">
+            <GameIcon name="sparkle" className="w-16 h-16" />
+          </div>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Unlock special elemental looks (<strong className="font-black text-neutral-900 dark:text-neutral-100">Frost, Solar, Storm, Celestial,</strong> and <strong className="font-black text-neutral-900 dark:text-neutral-100">Prismatic</strong>) for your hatched companions!
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophy Points:</strong> Earn and upgrade trophies on the <strong className="font-black text-neutral-900 dark:text-neutral-100">Trophies</strong> page (Bronze = 1 pt up to Diamond = 5 pts).
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Bond Level:</strong> Answer questions in maths quests with your companion selected to grow their Bond Level.
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Once both targets for a style are met, tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Styles</strong> to switch your companion&apos;s look anytime!
+          </p>
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={() => setStylesHelpOpen(false)}
+          >
+            Got It!
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 };

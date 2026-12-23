@@ -1341,7 +1341,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How to feed treats"
                           title="How to feed treats"
-                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 hover:border-amber-400 text-xs font-black text-white flex items-center justify-center transition-colors"
                         >
                           ?
                         </button>
@@ -1573,7 +1573,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How the Toy Box works"
                           title="How the Toy Box works"
-                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 hover:border-amber-400 text-xs font-black text-white flex items-center justify-center transition-colors"
                         >
                           ?
                         </button>
@@ -1837,7 +1837,7 @@ export const SanctuaryScreen: React.FC = () => {
                           }}
                           aria-label="How Decorations work"
                           title="How Decorations work"
-                          className="h-8 w-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-sm font-black text-white flex items-center justify-center transition-all"
+                          className="h-8 w-8 shrink-0 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 hover:border-amber-400 text-xs font-black text-white flex items-center justify-center transition-colors"
                         >
                           ?
                         </button>
