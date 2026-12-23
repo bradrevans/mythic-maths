@@ -1747,9 +1747,9 @@ export const SanctuaryScreen: React.FC = () => {
                       }}
                       aria-label="Exit Edit Mode"
                       title="Exit Edit Mode"
-                      className="absolute bottom-[32%] left-1/2 -translate-x-1/2 z-30 h-11 w-11 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-lg flex items-center justify-center shadow-lg transition-all"
+                      className="absolute bottom-[32%] left-1/2 -translate-x-1/2 z-30 h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-xs sm:text-sm flex items-center justify-center shadow-lg transition-all"
                     >
-                      ✕
+                      Exit Edit Mode
                     </button>
                   )}
 
