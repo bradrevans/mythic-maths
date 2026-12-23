@@ -809,6 +809,23 @@ export const SanctuaryScreen: React.FC = () => {
     };
   }, [clearJustHatched, state.justHatchedPetId, state.profile]);
 
+  useEffect(() => {
+    if (!state.profile || isFullscreen || dailyChestStage !== null || hatchAnim !== null || state.justHatchedPetId) {
+      return;
+    }
+    const pet = state.profile.pets[state.profile.activePetId];
+    if (!pet || getPetEggStage(pet) !== null) return;
+    try {
+      if (localStorage.getItem('mythic_maths_post_hatch_guides_seen') !== '1') {
+        localStorage.setItem('mythic_maths_post_hatch_guides_seen', '1');
+        setPostHatchTourActive(true);
+        setPantryHelpOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [dailyChestStage, hatchAnim, isFullscreen, state.justHatchedPetId, state.profile]);
+
   const profile = state.profile;
 
   const orderedPens = useMemo(() => {
