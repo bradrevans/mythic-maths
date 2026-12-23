@@ -2264,7 +2264,17 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         ref={svgRef}
         viewBox="0 0 1200 720"
         className="block w-full h-auto"
-        style={{ touchAction: draggedToy?.isDragging ? 'none' : undefined }}
+        style={{
+          touchAction:
+            draggedToy?.isDragging ||
+            Boolean(externalToyDrag) ||
+            Boolean(externalTreatDrag) ||
+            Boolean(externalDecorDrag) ||
+            Boolean(draggingFreeDecor) ||
+            Boolean(draggingDecor)
+              ? 'none'
+              : undefined,
+        }}
         onPointerMove={handleSvgPointerMove}
         onPointerUp={handleSvgPointerUp}
         onPointerCancel={handleSvgPointerUp}
@@ -2443,20 +2453,20 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           .filter(
             (t) =>
               t.y + 42 <= petBottomY &&
-              externalToyDrag?.itemId !== t.itemId &&
               carriedWand?.itemId !== t.itemId &&
               !(draggedToy?.fromActiveToy && draggedToy.itemId === t.itemId)
           )
           .map((toy) => {
             const shopItem = SHOP_ITEMS_BY_ID[toy.itemId];
             if (!shopItem?.imageUrl) return null;
+            const isPickedUpExternally = externalToyDrag?.itemId === toy.itemId;
             const isPlayingThis =
               activeInteraction?.hotspotId === null &&
               activeInteraction.itemId === toy.itemId &&
               activeInteraction.phase === 'playing';
             const animClass = getHotspotAnimClass(toy.itemId, isPlayingThis);
             const shadowAnimClass = getHotspotShadowAnimClass(toy.itemId, isPlayingThis);
-            const canClick = eggStage === null && dailyChestStage === null;
+            const canClick = eggStage === null && dailyChestStage === null && !isPickedUpExternally;
             return (
               <g
                 key={toy.itemId}
@@ -2473,6 +2483,8 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                 style={{
                   cursor: canClick ? 'grab' : 'default',
                   touchAction: canClick ? 'none' : undefined,
+                  opacity: isPickedUpExternally ? 0 : 1,
+                  pointerEvents: isPickedUpExternally ? 'none' : undefined,
                 }}
                 className="outline-none focus:outline-none"
                 role={canClick ? 'button' : undefined}
@@ -2677,20 +2689,20 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           .filter(
             (t) =>
               t.y + 42 > petBottomY &&
-              externalToyDrag?.itemId !== t.itemId &&
               carriedWand?.itemId !== t.itemId &&
               !(draggedToy?.fromActiveToy && draggedToy.itemId === t.itemId)
           )
           .map((toy) => {
             const shopItem = SHOP_ITEMS_BY_ID[toy.itemId];
             if (!shopItem?.imageUrl) return null;
+            const isPickedUpExternally = externalToyDrag?.itemId === toy.itemId;
             const isPlayingThis =
               activeInteraction?.hotspotId === null &&
               activeInteraction.itemId === toy.itemId &&
               activeInteraction.phase === 'playing';
             const animClass = getHotspotAnimClass(toy.itemId, isPlayingThis);
             const shadowAnimClass = getHotspotShadowAnimClass(toy.itemId, isPlayingThis);
-            const canClick = eggStage === null && dailyChestStage === null;
+            const canClick = eggStage === null && dailyChestStage === null && !isPickedUpExternally;
             return (
               <g
                 key={toy.itemId}
@@ -2707,6 +2719,8 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                 style={{
                   cursor: canClick ? 'grab' : 'default',
                   touchAction: canClick ? 'none' : undefined,
+                  opacity: isPickedUpExternally ? 0 : 1,
+                  pointerEvents: isPickedUpExternally ? 'none' : undefined,
                 }}
                 className="outline-none focus:outline-none"
                 role={canClick ? 'button' : undefined}
