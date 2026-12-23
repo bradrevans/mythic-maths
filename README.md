@@ -7,7 +7,10 @@ A positive-care maths practice app (Multiplication, Division, Addition, and Subt
 - **Creature Sanctuary & Shop**:
   - Adopt and hatch mythical companions (**Ember Dragon**, **Breeze Gryphon**, **Starlight Unicorn**, and **Solar Phoenix**) through a 3-quest egg hatching sequence.
   - Unlock **Elemental Styles** (**Frost**, **Solar**, **Storm**, **Celestial**, **Prismatic**) by earning **Trophy Points** and building your companion's **Bond Level**.
-  - Customise habitats with illustrated backgrounds and place up to 4 illustrated toys and treats using the interactive **Placement Preview** (tap to place, drag to swap, flip direction, or remove).
+  - Customise each habitat using three slide-out drawers:
+    - **Treat Pantry**: Toss or hand-feed consumable treats in 3 bites to earn a **Well-Fed** bonus (+15 coins per quest) and discover each companion's secret **Favorite** treats.
+    - **Toy Box**: Drag out **Ball Toys** (tossed with bounce physics for your companion to chase and bat around) and **Stick Toys** (waggled for your companion to track, or thrown for fetch).
+    - **Decorations**: Free-place **Standing Decor** and **Floor Rugs** anywhere in the bottom 30% of the habitat, drape **Hanging Decor** across the top, and switch unlocked **Backdrops**; press and hold any placed decoration to drag, flip (`⇄`), or put it away.
   - Creatures wander the sanctuary with subtle perspective depth scaling, respond to tapping the ground, play with placed items, and celebrate a **Daily Treasure Chest** key ceremony with a 7-day coin streak.
   - Includes a **Fullscreen** toggle (locking to landscape on supported mobile browsers). Positive-care loop only — no hunger, decay, or penalties.
 - **Practice Hub & Custom Quest Builder**:

@@ -117,7 +117,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         ) : owned ? (
           item.slot === 'interactive_toy' ? (
             <Button size="sm" variant="secondary" disabled className="w-full">
-              ✓ In Toy Box
+              In Toy Box
             </Button>
           ) : isDecorationItem(item) || item.slot === 'sky_backdrop' ? (
             <Button size="sm" variant="secondary" disabled className="w-full">
