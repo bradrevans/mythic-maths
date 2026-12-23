@@ -43,10 +43,10 @@ import {
 
 const SCREEN_PATHS: Record<AppScreen, string> = {
   sanctuary: '/sanctuary',
-  practice: '/practice',
+  practice: '/quests',
   atlas: '/trophies',
   parents: '/parents',
-  custom_setup: '/quests',
+  custom_setup: '/quest-manager',
   active_practice: '/play',
   session_summary: '/summary',
 };
@@ -55,6 +55,7 @@ function parseRouteFromPath(rawPathname: string): { screen: AppScreen; shopOpen:
   const pathname = rawPathname.replace(/\/+$/, '') || '/';
   if (pathname === '/shop') return { screen: 'sanctuary', shopOpen: true };
   if (pathname === '/atlas') return { screen: 'atlas', shopOpen: false };
+  if (pathname === '/practice') return { screen: 'practice', shopOpen: false };
   for (const [screen, path] of Object.entries(SCREEN_PATHS)) {
     if (pathname === path || pathname.startsWith(`${path}/`)) {
       return { screen: screen as AppScreen, shopOpen: false };

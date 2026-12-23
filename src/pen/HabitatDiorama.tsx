@@ -2602,9 +2602,6 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         className="block w-full h-auto"
         style={{
           touchAction:
-            (eggStage === null && dailyChestStage === null) ||
-            activeToys.length > 0 ||
-            isDecorMode ||
             draggedToy?.isDragging ||
             Boolean(externalToyDrag) ||
             Boolean(externalTreatDrag) ||
@@ -2612,7 +2609,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
             Boolean(draggingFreeDecor) ||
             Boolean(draggingDecor)
               ? 'none'
-              : undefined,
+              : 'pan-y',
         }}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={handleSvgPointerDown}
