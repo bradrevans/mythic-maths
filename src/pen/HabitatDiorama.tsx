@@ -250,6 +250,7 @@ interface HabitatDioramaProps {
   onMoveFreeDecor?: (itemId: string, x: number, y: number) => void;
   onRemoveFreeDecor?: (itemId: string) => void;
   onFlipFreeDecor?: (itemId: string) => void;
+  onEnterDecorMode?: () => void;
   activeToys?: ActiveToyPlacement[];
   externalToyDrag?: { itemId: string; clientX: number; clientY: number } | null;
   externalToyDrop?: {
@@ -308,6 +309,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   onMoveFreeDecor,
   onRemoveFreeDecor,
   onFlipFreeDecor,
+  onEnterDecorMode,
   activeToys = [],
   externalToyDrag = null,
   externalToyDrop = null,
@@ -361,6 +363,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   } | null>(null);
   const draggingFreeDecorRef = useRef(draggingFreeDecor);
   draggingFreeDecorRef.current = draggingFreeDecor;
+  const decorLongPressRef = useRef<{
+    timerId: number;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
+  const suppressNextGroundTapRef = useRef(false);
   const [draggedToy, setDraggedToy] = useState<{
     hotspotId?: HotspotId;
     fromActiveToy?: boolean;
@@ -1578,7 +1586,85 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     });
   };
 
+  const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (
+      isDecorMode ||
+      eggStage !== null ||
+      dailyChestStage !== null ||
+      externalToyDrag ||
+      externalTreatDrag ||
+      externalDecorDrag ||
+      !onEnterDecorMode ||
+      !svgRef.current
+    ) {
+      return;
+    }
+    const rect = getSvgContentRect(svgRef.current);
+    const rawX = ((e.clientX - rect.left) / rect.width) * 1200;
+    const rawY = ((e.clientY - rect.top) / rect.height) * 720;
+
+    let hitDecor: { freeItemId?: string } | null = null;
+    for (const d of [...freeStanding].reverse()) {
+      const { width, height } = getDecorRenderBox(d.itemId);
+      if (Math.abs(rawX - d.x) <= width / 2 && rawY >= d.y - height && rawY <= d.y) {
+        hitDecor = { freeItemId: d.itemId };
+        break;
+      }
+    }
+    if (!hitDecor) {
+      for (const d of [...freeRugs].reverse()) {
+        const { width, height } = getDecorRenderBox(d.itemId);
+        if (Math.abs(rawX - d.x) <= width / 2 && rawY >= d.y - height && rawY <= d.y) {
+          hitDecor = { freeItemId: d.itemId };
+          break;
+        }
+      }
+    }
+    if (!hitDecor && placed?.hanging_top && rawY >= 0 && rawY <= 150) {
+      hitDecor = {};
+    }
+    if (!hitDecor) return;
+
+    if (decorLongPressRef.current) {
+      window.clearTimeout(decorLongPressRef.current.timerId);
+    }
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const hitFreeItemId = hitDecor.freeItemId;
+    const timerId = window.setTimeout(() => {
+      decorLongPressRef.current = null;
+      suppressNextGroundTapRef.current = true;
+      soundEngine.playTap();
+      onEnterDecorMode();
+      if (hitFreeItemId) {
+        const { height } = getDecorRenderBox(hitFreeItemId);
+        const clamped = clampFreeDecorCoords(rawX, rawY + height / 2, hitFreeItemId);
+        setDraggingFreeDecor({
+          itemId: hitFreeItemId,
+          x: clamped.x,
+          y: clamped.y,
+        });
+      }
+    }, 450);
+    decorLongPressRef.current = {
+      timerId,
+      clientX: startClientX,
+      clientY: startClientY,
+    };
+  };
+
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (decorLongPressRef.current) {
+      const dist = Math.hypot(
+        e.clientX - decorLongPressRef.current.clientX,
+        e.clientY - decorLongPressRef.current.clientY
+      );
+      if (dist > 12) {
+        window.clearTimeout(decorLongPressRef.current.timerId);
+        decorLongPressRef.current = null;
+      }
+    }
+
     const activeFreeDrag = draggingFreeDecorRef.current;
     if (activeFreeDrag) {
       const pt = toSvgCoords(e.clientX, e.clientY);
@@ -1671,6 +1757,11 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   };
 
   const handleSvgPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (decorLongPressRef.current) {
+      window.clearTimeout(decorLongPressRef.current.timerId);
+      decorLongPressRef.current = null;
+    }
+
     const activeFreeDrag = draggingFreeDecorRef.current;
     if (activeFreeDrag) {
       setDraggingFreeDecor(null);
@@ -1922,6 +2013,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   }, [isChasingBall]);
 
   const handleTapGround = (e: React.MouseEvent<SVGRectElement>) => {
+    if (suppressNextGroundTapRef.current) {
+      suppressNextGroundTapRef.current = false;
+      return;
+    }
     if (eggStage !== null || dailyChestStage !== null || !svgRef.current) return;
     const rect = getSvgContentRect(svgRef.current);
     const tapX = ((e.clientX - rect.left) / rect.width) * 1200;
@@ -2347,6 +2442,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
               : undefined,
         }}
         onContextMenu={(e) => e.preventDefault()}
+        onPointerDown={handleSvgPointerDown}
         onPointerMove={handleSvgPointerMove}
         onPointerUp={handleSvgPointerUp}
         onPointerCancel={handleSvgPointerUp}

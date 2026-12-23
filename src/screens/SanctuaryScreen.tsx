@@ -1774,46 +1774,29 @@ export const SanctuaryScreen: React.FC = () => {
                       </button>
                     </div>
 
-                    <div className="flex gap-1.5 px-3.5 pb-2 items-center">
-                      <div className="flex gap-1.5 flex-1">
-                        {([0, 1, 2, 3] as const).map((tier) => (
-                          <button
-                            key={tier}
-                            type="button"
-                            onClick={() => {
-                              soundEngine.playTap();
-                              setDecorTierFilter(tier);
-                            }}
-                            style={
-                              decorTierFilter === tier
-                                ? { backgroundColor: 'var(--accent-500)' }
-                                : undefined
-                            }
-                            className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
-                              decorTierFilter === tier
-                                ? 'text-white'
-                                : 'bg-white/10 hover:bg-white/20 text-neutral-300'
-                            }`}
-                          >
-                            {tier === 0 ? 'All' : `T${tier}`}
-                          </button>
-                        ))}
-                      </div>
-                      {placedIds.size > 0 && (
+                    <div className="flex gap-1.5 px-3.5 pb-2">
+                      {([0, 1, 2, 3] as const).map((tier) => (
                         <button
+                          key={tier}
                           type="button"
                           onClick={() => {
                             soundEngine.playTap();
-                            setDecorOpen(false);
-                            setDecorArrangeMode(true);
+                            setDecorTierFilter(tier);
                           }}
-                          style={{ backgroundColor: 'var(--accent-500)' }}
-                          title="Enter Edit Mode to flip or remove any placed decorations"
-                          className="shrink-0 rounded-full px-3 py-1.5 text-xs font-black text-white shadow-xs hover:brightness-110 transition-all"
+                          style={
+                            decorTierFilter === tier
+                              ? { backgroundColor: 'var(--accent-500)' }
+                              : undefined
+                          }
+                          className={`flex-1 rounded-full py-1.5 text-xs font-black transition-colors ${
+                            decorTierFilter === tier
+                              ? 'text-white'
+                              : 'bg-white/10 hover:bg-white/20 text-neutral-300'
+                          }`}
                         >
-                          Edit Mode
+                          {tier === 0 ? 'All' : `T${tier}`}
                         </button>
-                      )}
+                      ))}
                     </div>
 
                     <div className="flex flex-wrap gap-1.5 px-3.5 pb-2">
@@ -1850,7 +1833,7 @@ export const SanctuaryScreen: React.FC = () => {
 
                     <div className="px-3.5 pb-2">
                       <div className="rounded-lg bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 text-center">
-                        Hold &amp; drag decor onto habitat · Tap Backdrops
+                        Hold &amp; drag decor · Hold placed decor to edit
                       </div>
                     </div>
 
@@ -2259,6 +2242,7 @@ export const SanctuaryScreen: React.FC = () => {
               ]);
             }
           }}
+          onEnterDecorMode={() => setDecorArrangeMode(true)}
           externalTreatDrag={externalTreatDrag}
           externalTreatDrop={externalTreatDrop}
           onExternalTreatDropHandled={() => setExternalTreatDrop(null)}
@@ -2558,7 +2542,7 @@ export const SanctuaryScreen: React.FC = () => {
             <strong className="font-black text-neutral-900 dark:text-neutral-100">Drag to Place:</strong> Drag any Floor Rug or Standing Decor anywhere onto the floor (bottom 30%), or Hanging Decor across the top!
           </p>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode:</strong> Tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode</strong> in the Decorations drawer to drag items around, Flip (⇄), or Remove (✕) them, then tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Save</strong> when finished!
+            <strong className="font-black text-neutral-900 dark:text-neutral-100">Edit Mode:</strong> Press and hold any placed decoration for a moment to drag items around, Flip (⇄), or Remove (✕) them, then tap <strong className="font-black text-neutral-900 dark:text-neutral-100">Save</strong> when finished!
           </p>
           <Button
             variant="primary"
