@@ -1175,8 +1175,8 @@ export const SanctuaryScreen: React.FC = () => {
           isFullscreen
             ? '!mt-0 fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-2 sm:p-4'
             : hatchAnim !== null || dailyChestStage !== null
-            ? 'relative z-50 overflow-hidden rounded-3xl'
-            : 'relative overflow-hidden rounded-3xl'
+            ? 'relative z-50 rounded-3xl'
+            : 'relative rounded-3xl'
         }
       >
         {dailyChestStage === null && hatchAnim === null && (
@@ -1228,7 +1228,11 @@ export const SanctuaryScreen: React.FC = () => {
 
                   <div
                     ref={pantryDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`${
+                      isFullscreen
+                        ? 'absolute inset-y-0 left-0 z-30'
+                        : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       pantryOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
@@ -1471,7 +1475,11 @@ export const SanctuaryScreen: React.FC = () => {
 
                   <div
                     ref={toyBoxDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`${
+                      isFullscreen
+                        ? 'absolute inset-y-0 left-0 z-30'
+                        : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       toyBoxOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
@@ -1737,25 +1745,21 @@ export const SanctuaryScreen: React.FC = () => {
                   )}
 
                   {decorArrangeMode && !decorOpen && !pantryOpen && !toyBoxOpen && !isDraggingArenaDecor && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playTap();
-                        setDecorArrangeMode(false);
-                        setIsDraggingArenaDecor(false);
-                        setIsOverDecorBox(false);
-                      }}
-                      aria-label="Exit Edit Mode"
-                      title="Exit Edit Mode"
-                      className="absolute bottom-[32%] left-1/2 -translate-x-1/2 z-30 h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-xs sm:text-sm flex items-center justify-center shadow-lg transition-all"
+                    <div
+                      aria-live="polite"
+                      className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 sm:top-4 z-30 whitespace-nowrap rounded-full bg-neutral-950/75 border border-white/15 backdrop-blur-md px-3.5 py-1.5 text-[11px] sm:text-xs font-bold text-white/95 shadow-md"
                     >
-                      Exit Edit Mode
-                    </button>
+                      Tap anywhere empty to exit Edit Mode
+                    </div>
                   )}
 
                   <div
                     ref={decorDrawerRef}
-                    className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-80 flex flex-col bg-neutral-950/75 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    className={`${
+                      isFullscreen
+                        ? 'absolute inset-y-0 left-0 z-30'
+                        : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
                       decorOpen
                         ? 'translate-x-0 pointer-events-auto'
                         : '-translate-x-full pointer-events-none'
