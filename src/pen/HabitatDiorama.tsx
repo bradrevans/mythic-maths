@@ -1050,11 +1050,21 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
         }, arriveMs);
 
         const tDropCenter = window.setTimeout(() => {
-          setCarriedWand(null);
           const dropStartX = 525;
           let wy = 532;
           let wvy = 0;
           let lastDropTs = performance.now();
+          setCarriedWand(null);
+          setDraggedToy({
+            fromActiveToy: true,
+            itemId: dropItemId,
+            x: dropStartX,
+            y: wy,
+            vx: 0,
+            vy: 0,
+            rotation: carryWorldRot,
+            isDragging: false,
+          });
 
           const stepWandFall = (ts: number) => {
             const dt = Math.min(0.032, Math.max(0.004, (ts - lastDropTs) / 1000));
