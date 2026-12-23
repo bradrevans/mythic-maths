@@ -51,8 +51,8 @@ function getCompatibleHotspotsForItem(itemId: string): HotspotId[] {
 
 const DECOR_MIN_X = 75;
 const DECOR_MAX_X = 1125;
-const DECOR_MIN_Y = 510;
-const DECOR_MAX_Y = 695;
+const DECOR_MIN_Y = 555;
+const DECOR_MAX_Y = 716;
 
 function isRugDecor(itemId: string): boolean {
   return SHOP_ITEMS_BY_ID[itemId]?.slot === 'floor_rug';
@@ -74,8 +74,8 @@ function clampFreeDecorCoords(
   const isRug = itemId ? isRugDecor(itemId) : false;
   const minX = isRug ? 140 : DECOR_MIN_X;
   const maxX = isRug ? 1060 : DECOR_MAX_X;
-  const minY = isRug ? 540 : DECOR_MIN_Y;
-  const maxY = isRug ? 710 : DECOR_MAX_Y;
+  const minY = isRug ? 585 : DECOR_MIN_Y;
+  const maxY = isRug ? 718 : DECOR_MAX_Y;
   return {
     x: Math.round(Math.max(minX, Math.min(maxX, x))),
     y: Math.round(Math.max(minY, Math.min(maxY, y))),
@@ -761,6 +761,9 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     const svgY = ((externalDecorDrop.clientY - rect.top) / rect.height) * 720;
     const dropItem = SHOP_ITEMS_BY_ID[externalDecorDrop.itemId];
     if (dropItem?.slot === 'standing_decor' || dropItem?.slot === 'floor_rug') {
+      if (svgY < 504) {
+        return;
+      }
       const { height } = getDecorRenderBox(externalDecorDrop.itemId);
       const clamped = clampFreeDecorCoords(
         svgX,
@@ -1540,12 +1543,17 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalTreatDrop?.id]);
 
-  const toSvgCoords = (clientX: number, clientY: number) => {
+  const toSvgCoords = (clientX: number, clientY: number, clamp = true) => {
     if (!svgRef.current) return { x: 600, y: 360 };
     const rect = getSvgContentRect(svgRef.current);
+    const rawX = ((clientX - rect.left) / rect.width) * 1200;
+    const rawY = ((clientY - rect.top) / rect.height) * 720;
+    if (!clamp) {
+      return { x: rawX, y: rawY };
+    }
     return {
-      x: Math.max(52, Math.min(1148, ((clientX - rect.left) / rect.width) * 1200)),
-      y: Math.max(52, Math.min(640, ((clientY - rect.top) / rect.height) * 720)),
+      x: Math.max(52, Math.min(1148, rawX)),
+      y: Math.max(52, Math.min(640, rawY)),
     };
   };
 
@@ -1695,11 +1703,10 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       onEnterDecorMode();
       if (hitFreeItemId) {
         const { height } = getDecorRenderBox(hitFreeItemId);
-        const clamped = clampFreeDecorCoords(rawX, rawY + height / 2, hitFreeItemId);
         const nextFreeDrag = {
           itemId: hitFreeItemId,
-          x: clamped.x,
-          y: clamped.y,
+          x: Math.round(rawX),
+          y: Math.round(rawY + height / 2),
         };
         draggingFreeDecorRef.current = nextFreeDrag;
         setDraggingFreeDecor(nextFreeDrag);
@@ -1727,17 +1734,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
 
     const activeFreeDrag = draggingFreeDecorRef.current;
     if (activeFreeDrag) {
-      const pt = toSvgCoords(e.clientX, e.clientY);
+      const pt = toSvgCoords(e.clientX, e.clientY, false);
       const { height } = getDecorRenderBox(activeFreeDrag.itemId);
-      const clamped = clampFreeDecorCoords(
-        pt.x,
-        pt.y + height / 2,
-        activeFreeDrag.itemId
-      );
       const nextFreeDrag = {
         ...activeFreeDrag,
-        x: clamped.x,
-        y: clamped.y,
+        x: Math.round(pt.x),
+        y: Math.round(pt.y + height / 2),
       };
       draggingFreeDecorRef.current = nextFreeDrag;
       setDraggingFreeDecor(nextFreeDrag);
@@ -1822,11 +1824,21 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       setDraggingFreeDecor(null);
       const overBox = isOverDecorBoxClient(e.clientX, e.clientY);
       onDecorDragStateChange?.(false, false);
-      soundEngine.playTap();
       if (overBox) {
+        soundEngine.playTap();
         onRemoveFreeDecor?.(activeFreeDrag.itemId);
-      } else {
-        onMoveFreeDecor?.(activeFreeDrag.itemId, activeFreeDrag.x, activeFreeDrag.y);
+        return;
+      }
+      const { height } = getDecorRenderBox(activeFreeDrag.itemId);
+      const cursorY = activeFreeDrag.y - height / 2;
+      if (cursorY >= 504) {
+        const clamped = clampFreeDecorCoords(
+          activeFreeDrag.x,
+          activeFreeDrag.y,
+          activeFreeDrag.itemId
+        );
+        soundEngine.playTap();
+        onMoveFreeDecor?.(activeFreeDrag.itemId, clamped.x, clamped.y);
       }
       return;
     }
@@ -2318,16 +2330,11 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                   } catch {
                     // ignore
                   }
-                  const pt = toSvgCoords(e.clientX, e.clientY);
-                  const clamped = clampFreeDecorCoords(
-                    pt.x,
-                    pt.y + height / 2,
-                    decor.itemId
-                  );
+                  const pt = toSvgCoords(e.clientX, e.clientY, false);
                   const nextFreeDrag = {
                     itemId: decor.itemId,
-                    x: clamped.x,
-                    y: clamped.y,
+                    x: Math.round(pt.x),
+                    y: Math.round(pt.y + height / 2),
                   };
                   draggingFreeDecorRef.current = nextFreeDrag;
                   setDraggingFreeDecor(nextFreeDrag);
@@ -3081,7 +3088,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
           const activeY =
             heldDecorPreview?.y ??
             draggingDecor?.y ??
-            draggingFreeDecor!.y;
+            draggingFreeDecor!.y - getDecorRenderBox(activeDragItemId).height / 2;
           const activeNearest =
             heldDecorPreview?.nearestHotspot ??
             draggingDecor?.nearestHotspot ??

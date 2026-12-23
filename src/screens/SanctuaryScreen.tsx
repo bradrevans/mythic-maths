@@ -1198,7 +1198,7 @@ export const SanctuaryScreen: React.FC = () => {
 
               return (
                 <>
-                  {!pantryOpen && !toyBoxOpen && !decorOpen && !decorArrangeMode && (
+                  {!pantryOpen && !toyBoxOpen && !decorOpen && (
                     <button
                       ref={pantryButtonRef}
                       type="button"
@@ -1422,7 +1422,7 @@ export const SanctuaryScreen: React.FC = () => {
 
               return (
                 <>
-                  {!toyBoxOpen && !pantryOpen && !decorOpen && !decorArrangeMode && (
+                  {!toyBoxOpen && !pantryOpen && !decorOpen && (
                     <button
                       ref={toyBoxButtonRef}
                       type="button"
