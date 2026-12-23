@@ -1175,8 +1175,8 @@ export const SanctuaryScreen: React.FC = () => {
           isFullscreen
             ? '!mt-0 fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-2 sm:p-4'
             : hatchAnim !== null || dailyChestStage !== null
-            ? 'relative z-50 rounded-3xl'
-            : 'relative rounded-3xl'
+            ? 'relative z-50 sm:overflow-hidden rounded-3xl'
+            : 'relative sm:overflow-hidden rounded-3xl'
         }
       >
         {dailyChestStage === null && hatchAnim === null && (
@@ -1232,10 +1232,10 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
                       pantryOpen
-                        ? 'translate-x-0 pointer-events-auto'
-                        : '-translate-x-full pointer-events-none'
+                        ? 'translate-x-0 opacity-100 pointer-events-auto'
+                        : '-translate-x-full opacity-0 pointer-events-none'
                     }`}
                     aria-hidden={!pantryOpen}
                   >
@@ -1479,10 +1479,10 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
                       toyBoxOpen
-                        ? 'translate-x-0 pointer-events-auto'
-                        : '-translate-x-full pointer-events-none'
+                        ? 'translate-x-0 opacity-100 pointer-events-auto'
+                        : '-translate-x-full opacity-0 pointer-events-none'
                     }`}
                     aria-hidden={!toyBoxOpen}
                   >
@@ -1759,10 +1759,10 @@ export const SanctuaryScreen: React.FC = () => {
                       isFullscreen
                         ? 'absolute inset-y-0 left-0 z-30'
                         : 'fixed inset-y-0 left-0 z-50 sm:z-30 sm:absolute'
-                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-transform duration-200 ease-out ${
+                    } w-72 sm:w-80 flex flex-col bg-neutral-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 ease-out ${
                       decorOpen
-                        ? 'translate-x-0 pointer-events-auto'
-                        : '-translate-x-full pointer-events-none'
+                        ? 'translate-x-0 opacity-100 pointer-events-auto'
+                        : '-translate-x-full opacity-0 pointer-events-none'
                     }`}
                     aria-hidden={!decorOpen}
                   >
