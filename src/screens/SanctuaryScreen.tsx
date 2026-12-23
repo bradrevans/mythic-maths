@@ -1727,8 +1727,8 @@ export const SanctuaryScreen: React.FC = () => {
                           ? 'opacity-0 pointer-events-none'
                           : isDraggingArenaDecor
                           ? isOverDecorBox
-                            ? 'opacity-100 scale-125 bg-emerald-500/90 border-emerald-200 ring-4 ring-emerald-300/60'
-                            : 'opacity-100 scale-110 bg-neutral-900/85 border-amber-300 ring-2 ring-amber-400/50'
+                            ? 'opacity-100 pointer-events-none scale-125 bg-emerald-500/90 border-emerald-200 ring-4 ring-emerald-300/60'
+                            : 'opacity-100 pointer-events-none scale-110 bg-neutral-900/85 border-amber-300 ring-2 ring-amber-400/50'
                           : 'opacity-100 bg-neutral-900/75 hover:bg-neutral-900/90 border-white/25 active:scale-95'
                       }`}
                     >

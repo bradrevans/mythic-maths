@@ -371,6 +371,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
   draggingFreeDecorRef.current = draggingFreeDecor;
   const decorLongPressRef = useRef<{
     timerId: number;
+    pointerId: number;
     clientX: number;
     clientY: number;
   } | null>(null);
@@ -1625,7 +1626,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       const hangId = placed?.hanging_top;
       if (hangId && rawY >= 0 && rawY <= 150) {
         soundEngine.playTap();
-        const pt = toSvgCoords(e.clientX, e.clientY);
+        try {
+          svgRef.current.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        const pt = toSvgCoords(e.clientX, e.clientY, false);
         const nextDrag = {
           fromHotspotId: 'hanging_top' as HotspotId,
           itemId: hangId,
@@ -1695,11 +1701,17 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     }
     const startClientX = e.clientX;
     const startClientY = e.clientY;
+    const pointerId = e.pointerId;
     const hitFreeItemId = hitDecor.freeItemId;
     const timerId = window.setTimeout(() => {
       decorLongPressRef.current = null;
       suppressNextGroundTapRef.current = true;
       soundEngine.playTap();
+      try {
+        svgRef.current?.setPointerCapture(pointerId);
+      } catch {
+        // ignore
+      }
       onEnterDecorMode();
       if (hitFreeItemId) {
         const { height } = getDecorRenderBox(hitFreeItemId);
@@ -1715,6 +1727,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     }, 450);
     decorLongPressRef.current = {
       timerId,
+      pointerId,
       clientX: startClientX,
       clientY: startClientY,
     };
@@ -1749,7 +1762,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
 
     const activeDecorDrag = draggingDecorRef.current;
     if (activeDecorDrag) {
-      const pt = toSvgCoords(e.clientX, e.clientY);
+      const pt = toSvgCoords(e.clientX, e.clientY, false);
       const nextDrag = {
         ...activeDecorDrag,
         x: pt.x,
