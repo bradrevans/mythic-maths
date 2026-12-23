@@ -403,6 +403,21 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
     return () => window.clearInterval(id);
   }, [isWalking]);
 
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handleTouchStart = (e: TouchEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-draggable-toy="true"], [data-draggable-decor="true"]')) {
+        e.preventDefault();
+      }
+    };
+    svg.addEventListener('touchstart', handleTouchStart, { passive: false });
+    return () => {
+      svg.removeEventListener('touchstart', handleTouchStart);
+    };
+  }, []);
+
   // Gentle idle wandering & autonomous ball batting when the pet is awake
   useEffect(() => {
     if (
@@ -2065,6 +2080,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
       return (
         <g
           key={`free_${decor.itemId}`}
+          data-draggable-decor={isDecorMode ? 'true' : undefined}
           transform={`translate(${drawX - halfW}, ${drawY - height})`}
           onPointerDown={
             isDecorMode
@@ -2470,6 +2486,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
             return (
               <g
                 key={toy.itemId}
+                data-draggable-toy={canClick ? 'true' : undefined}
                 transform={`translate(${toy.x - 52}, ${toy.y - 52})`}
                 onPointerDown={
                   canClick
@@ -2484,13 +2501,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                   cursor: canClick ? 'grab' : 'default',
                   touchAction: canClick ? 'none' : undefined,
                   opacity: isPickedUpExternally ? 0 : 1,
-                  pointerEvents: isPickedUpExternally ? 'none' : undefined,
                 }}
                 className="outline-none focus:outline-none"
                 role={canClick ? 'button' : undefined}
                 aria-label={canClick ? `Pick up ${shopItem.displayName}` : undefined}
               >
-                <circle cx="52" cy="52" r="58" fill="transparent" />
+                <circle cx="52" cy="52" r="64" fill="transparent" />
                 <ellipse
                   cx="52"
                   cy="87"
@@ -2550,7 +2566,9 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                 ? 0
                 : 1,
             pointerEvents:
-              isDecorMode || Boolean(heldDecorPreview) ? 'none' : undefined,
+              isDecorMode || Boolean(heldDecorPreview) || Boolean(externalToyDrag)
+                ? 'none'
+                : undefined,
             transition:
               dailyChestStage === 'entering_start'
                 ? 'none'
@@ -2706,6 +2724,7 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
             return (
               <g
                 key={toy.itemId}
+                data-draggable-toy={canClick ? 'true' : undefined}
                 transform={`translate(${toy.x - 52}, ${toy.y - 52})`}
                 onPointerDown={
                   canClick
@@ -2720,13 +2739,12 @@ export const HabitatDiorama: React.FC<HabitatDioramaProps> = ({
                   cursor: canClick ? 'grab' : 'default',
                   touchAction: canClick ? 'none' : undefined,
                   opacity: isPickedUpExternally ? 0 : 1,
-                  pointerEvents: isPickedUpExternally ? 'none' : undefined,
                 }}
                 className="outline-none focus:outline-none"
                 role={canClick ? 'button' : undefined}
                 aria-label={canClick ? `Pick up ${shopItem.displayName}` : undefined}
               >
-                <circle cx="52" cy="52" r="58" fill="transparent" />
+                <circle cx="52" cy="52" r="64" fill="transparent" />
                 <ellipse
                   cx="52"
                   cy="87"
