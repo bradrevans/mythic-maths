@@ -1736,7 +1736,7 @@ export const SanctuaryScreen: React.FC = () => {
                     </button>
                   )}
 
-                  {decorArrangeMode && !decorOpen && !pantryOpen && !toyBoxOpen && (
+                  {decorArrangeMode && !decorOpen && !pantryOpen && !toyBoxOpen && !isDraggingArenaDecor && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1745,10 +1745,11 @@ export const SanctuaryScreen: React.FC = () => {
                         setIsDraggingArenaDecor(false);
                         setIsOverDecorBox(false);
                       }}
-                      style={{ backgroundColor: 'var(--accent-500)' }}
-                      className="absolute top-4 left-1/2 -translate-x-1/2 sm:top-5 z-30 h-10 px-4 rounded-full text-white font-black text-xs sm:text-sm shadow-lg border-2 border-white/40 hover:brightness-110 active:scale-95 transition-all"
+                      aria-label="Exit Edit Mode"
+                      title="Exit Edit Mode"
+                      className="absolute bottom-[32%] left-1/2 -translate-x-1/2 z-30 h-11 w-11 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 active:border-b-2 active:translate-y-[1px] font-black text-lg flex items-center justify-center shadow-lg transition-all"
                     >
-                      Exit Edit Mode
+                      ✕
                     </button>
                   )}
 
